@@ -22,6 +22,8 @@ export interface ReviewItem {
   is_verified?: boolean;
 }
 
+const profileCache: Record<string, { profile: LawyerData & { is_demo?: boolean }; reviews: ReviewItem[] }> = {};
+
 export default function LawyerProfileView({
   id,
   onInvite,
@@ -33,19 +35,32 @@ export default function LawyerProfileView({
   onMessage?: (lawyer: LawyerData) => void;
   onBack?: () => void;
 }) {
-  const [lawyer, setLawyer] = useState<(LawyerData & { is_demo?: boolean }) | null>(null);
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cached = profileCache[id];
+  const [lawyer, setLawyer] = useState<(LawyerData & { is_demo?: boolean }) | null>(cached?.profile || null);
+  const [reviews, setReviews] = useState<ReviewItem[]>(cached?.reviews || []);
+  const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const hit = profileCache[id];
+    if (hit) {
+      setLawyer(hit.profile);
+      setReviews(hit.reviews);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     fetch(`/api/professionals/${id}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('not found'))))
       .then((data) => {
         if (active) {
-          if (data.profile) setLawyer(data.profile);
-          if (Array.isArray(data.reviews)) setReviews(data.reviews);
+          const nextProfile = data.profile || null;
+          const nextReviews = Array.isArray(data.reviews) ? data.reviews : [];
+          if (nextProfile) {
+            profileCache[id] = { profile: nextProfile, reviews: nextReviews };
+            setLawyer(nextProfile);
+          }
+          setReviews(nextReviews);
           setLoading(false);
         }
       })
@@ -59,8 +74,26 @@ export default function LawyerProfileView({
 
   if (loading && !lawyer) {
     return (
-      <div className="wrap profile-container" style={{ padding: '60px 0', textAlign: 'center' }}>
-        <p className="muted">Cargando perfil profesional…</p>
+      <div className={`lawyer-profile-page ${onBack ? 'is-embedded' : ''}`}>
+        <div className="wrap">
+          {onBack && (
+            <button
+              type="button"
+              className="back-link"
+              style={{ marginBottom: 20, display: 'inline-flex', background: 'none', border: 0, cursor: 'pointer' }}
+              onClick={onBack}
+            >
+              <ArrowLeft size={16} /> Volver al directorio de abogados
+            </button>
+          )}
+          <div className="case-detail-skeleton" aria-label="Cargando perfil profesional">
+            <div className="case-detail-skeleton-hero" />
+            <div className="case-detail-skeleton-grid">
+              <div className="case-detail-skeleton-main" />
+              <div className="case-detail-skeleton-aside" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -94,7 +127,7 @@ export default function LawyerProfileView({
       : ['Español'];
 
   return (
-    <div className="lawyer-profile-page">
+    <div className={`lawyer-profile-page ${onBack ? 'is-embedded' : ''}`}>
       <div className="wrap">
         {onBack ? (
           <button

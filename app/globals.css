@@ -13792,11 +13792,11 @@ input.auth-input-control.with-trailing {
 }
 
 .dashboard-content-flow {
-  animation: dashboardFadeIn 0.22s ease-out;
+  animation: dashboardFadeIn 0.16s ease-out;
 }
 
 .dashboard-skeleton-root {
-  animation: dashboardFadeIn 0.15s ease-out;
+  opacity: 1;
 }
 
 .skeleton-line {
@@ -13901,12 +13901,6 @@ input.auth-input-control.with-trailing {
 
 .client-landing-root {
   width: 100%;
-  animation: dashboardFadeIn 0.22s ease-out;
-}
-
-@keyframes dashboardFadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* 1. HERO BANNER: UN SOLO FONDO CONTINUO CON FOTOGRAFÍA PANORÁMICA */
@@ -18404,4 +18398,162 @@ input.auth-input-control.with-trailing {
     flex: 1;
     height: auto;
   }
+}
+
+/* ==========================================================================
+   LAYOUT STABILITY, SCROLLBAR GUTTER & WARM EDITORIAL POLISH
+   ========================================================================== */
+html {
+  scrollbar-gutter: stable;
+}
+
+.workspace-main {
+  width: 100%;
+}
+
+/* Prevent awkward downward bounce on nav tabs, cards, and list rows */
+.sidebar nav button:active:not(:disabled),
+.sidebar-bottom > button:active:not(:disabled),
+.lawyer-nav-item:active:not(:disabled),
+.inbox-row:active:not(:disabled),
+.case-card:active:not(:disabled),
+.tabs button:active:not(:disabled),
+.editorial-case-row:active:not(:disabled) {
+  transform: none;
+}
+
+/* Harmonize leftover cold-lavender workspace surfaces with warm parchment palette */
+.stat-grid > div:first-child {
+  background: #f6efe4;
+  border-color: #e6d9c7;
+}
+
+.case-card {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.case-card:hover {
+  border-color: #d2bdb0;
+  transform: translateY(-2px);
+}
+
+.empty-state {
+  background: #faf6ef;
+  border-color: #dfd3c3;
+}
+
+.empty-icon {
+  background: #f1e6d8;
+}
+
+.skeleton-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.skeleton-list > div {
+  height: 204px;
+  border-radius: 18px;
+  border: 1px solid #ebe2d5;
+  background: linear-gradient(110deg, #f6f0e7 25%, #fcf9f4 50%, #f6f0e7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Missing directory skeleton grid */
+.directory-skeleton {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.directory-skeleton .skeleton-card {
+  height: 290px;
+  border-radius: 20px;
+  border: 1px solid #ebe2d5;
+  background: linear-gradient(110deg, #f6f0e7 25%, #fcf9f4 50%, #f6f0e7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@media (max-width: 1100px) {
+  .directory-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .directory-skeleton,
+  .skeleton-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Embedded lawyer profile inside Workspace (avoid double padding / width jump) */
+.lawyer-profile-page.is-embedded {
+  background: transparent;
+  min-height: 0;
+  padding: 0;
+}
+
+.lawyer-profile-page.is-embedded .wrap {
+  width: 100%;
+  margin-inline: 0;
+}
+
+/* Calm, structured loading skeletons for CaseView and LawyerProfileView */
+.case-detail-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.case-detail-skeleton-hero {
+  height: 126px;
+  border-radius: 20px;
+  border: 1px solid #ebe2d5;
+  background: linear-gradient(110deg, #f6f0e7 25%, #fcf9f4 50%, #f6f0e7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.case-detail-skeleton-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  gap: 20px;
+}
+
+.case-detail-skeleton-main {
+  height: 320px;
+  border-radius: 20px;
+  border: 1px solid #ebe2d5;
+  background: linear-gradient(110deg, #f6f0e7 25%, #fcf9f4 50%, #f6f0e7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.case-detail-skeleton-aside {
+  height: 240px;
+  border-radius: 20px;
+  border: 1px solid #ebe2d5;
+  background: linear-gradient(110deg, #f6f0e7 25%, #fcf9f4 50%, #f6f0e7 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@media (max-width: 960px) {
+  .case-detail-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Smooth subtle fade only (no vertical jump) for case detail */
+.case-detail-root {
+  animation: none;
+}
+
+.spin-icon {
+  animation: spin 0.85s linear infinite;
 }

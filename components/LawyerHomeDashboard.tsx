@@ -129,6 +129,14 @@ function formatRelativeTime(iso?: string): string {
   }
 }
 
+const lawyerHomeCache: Record<string, {
+  cases?: CaseItem[];
+  proposals?: ProposalItem[];
+  activeCases?: ActiveCaseItem[];
+  directInvites?: Array<{ id: string; case_id: string; created_at: string; case: any }>;
+  realNotifications?: any[];
+}> = {};
+
 export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   const {
     userId,
@@ -150,18 +158,22 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
 
   const resolvedInitialProfile = propProfile || initialProfile || {};
   const [profile, setProfile] = useState<LawyerProfileData>(() => resolvedInitialProfile);
+  const cacheKey = userId || 'lawyer';
+  const cachedHome = lawyerHomeCache[cacheKey] || {};
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState('');
-  const [loadingCases, setLoadingCases] = useState(false);
+  const [loadingCases, setLoadingCases] = useState(() => !cachedHome.cases);
   const [cases, setCases] = useState<CaseItem[]>(() => {
     if (propCases && Array.isArray(propCases) && propCases.length > 0) return propCases;
     if (initialCases && Array.isArray(initialCases) && initialCases.length > 0) return initialCases;
-    return [];
+    return cachedHome.cases || [];
   });
-  const [proposals, setProposals] = useState<ProposalItem[]>([]);
-  const [activeCases, setActiveCases] = useState<ActiveCaseItem[]>([]);
-  const [directInvites, setDirectInvites] = useState<Array<{ id: string; case_id: string; created_at: string; case: any }>>([]);
-  const [realNotifications, setRealNotifications] = useState<any[]>([]);
+  const [proposals, setProposals] = useState<ProposalItem[]>(() => cachedHome.proposals || []);
+  const [activeCases, setActiveCases] = useState<ActiveCaseItem[]>(() => cachedHome.activeCases || []);
+  const [directInvites, setDirectInvites] = useState<Array<{ id: string; case_id: string; created_at: string; case: any }>>(
+    () => cachedHome.directInvites || []
+  );
+  const [realNotifications, setRealNotifications] = useState<any[]>(() => cachedHome.realNotifications || []);
   const savedStorageKey = `lexmarket.saved_cases.${userId || 'lawyer'}`;
   const [savedCases, setSavedCases] = useState<Set<string>>(() => {
     if (typeof window !== 'undefined') {
@@ -214,7 +226,8 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   useEffect(() => {
     if (!browserDB()) return;
     let active = true;
-    setLoadingCases(true);
+    const entry = (lawyerHomeCache[cacheKey] = lawyerHomeCache[cacheKey] || {});
+    if (!entry.cases) setLoadingCases(true);
 
     api('marketplace')
       .then((data) => {
@@ -234,6 +247,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             summary: it.summary || it.public_summary || '',
             is_curated: false,
           }));
+          entry.cases = mapped;
           setCases(mapped);
         }
       })
@@ -255,6 +269,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             submitted_at: it.created_at ? new Date(it.created_at).toLocaleDateString('es-CO') : 'Reciente',
             note: it.scope || it.message || it.summary,
           }));
+          entry.proposals = mappedProposals;
           setProposals(mappedProposals);
         }
       })
@@ -276,6 +291,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
               pending_docs: c.documents_count || 0,
               next_date: c.updated_at ? formatRelativeTime(c.updated_at) : undefined,
             }));
+          entry.activeCases = activeHired;
           setActiveCases(activeHired);
         }
       })
@@ -284,7 +300,9 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
     api('notifications')
       .then((data) => {
         if (active && Array.isArray(data?.items)) {
-          setRealNotifications(data.items.slice(0, 5));
+          const list = data.items.slice(0, 5);
+          entry.realNotifications = list;
+          setRealNotifications(list);
         }
       })
       .catch(() => {});
@@ -292,6 +310,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
     api('invites')
       .then((data) => {
         if (active && Array.isArray(data?.items)) {
+          entry.directInvites = data.items;
           setDirectInvites(data.items);
         }
       })
@@ -300,7 +319,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [cacheKey]);
 
   // Filter cases by search query and intelligent matching
   const hasSpecialties = Array.isArray(profile.specialties) && profile.specialties.length > 0;
@@ -585,10 +604,10 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             <div className="lawyer-profile-compact-banner verified-state">
               <div className="banner-left">
                 <div className="verified-badge-icon">
-                  <CheckCircle2 size={22} className="text-emerald-700" />
+                  <CheckCircle2 size={22} style={{ color: '#047857' }} />
                 </div>
                 <div>
-                  <h3 className="banner-title flex items-center gap-2">
+                  <h3 className="banner-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     ✓ Perfil verificado
                     <span className="verified-tag">✓ Habilitado</span>
                   </h3>
@@ -612,10 +631,10 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             <div className="lawyer-profile-compact-banner submitted-state">
               <div className="banner-left">
                 <div className="submitted-badge-icon">
-                  <Clock size={22} className="text-amber-700" />
+                  <Clock size={22} style={{ color: '#b45309' }} />
                 </div>
                 <div>
-                  <h3 className="banner-title flex items-center gap-2">
+                  <h3 className="banner-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     Tu perfil está siendo verificado
                     <span className="submitted-tag">En proceso</span>
                   </h3>
@@ -731,16 +750,16 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                         <div className="case-row-main">
                           <div className="case-row-meta-top">
                             <span className="case-category-badge">{inv.case?.category || 'Caso invitado'}</span>
-                            <span className="case-time-ago">
-                              <Clock size={13} className="inline mr-1" />
+                            <span className="case-time-ago" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <Clock size={13} />
                               {formatRelativeTime(inv.created_at)}
                             </span>
                           </div>
                           <h3 className="case-row-title">{inv.case?.title || 'Asunto legal'}</h3>
                           {inv.case?.summary && <p className="case-row-summary">{inv.case.summary}</p>}
                           <div className="case-row-meta-bottom">
-                            <span className="case-location-chip">
-                              <MapPin size={14} className="inline mr-1 text-[#8f8284]" />
+                            <span className="case-location-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <MapPin size={14} style={{ color: '#8f8284' }} />
                               {inv.case?.city || 'Colombia'}
                             </span>
                           </div>
@@ -841,13 +860,13 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                             {c.subcategory && (
                               <span className="case-subcategory-badge">· {c.subcategory}</span>
                             )}
-                            <span className="case-time-ago">
-                              <Clock size={13} className="inline mr-1" />
+                            <span className="case-time-ago" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <Clock size={13} />
                               {c.published_at}
                             </span>
                             {c.urgency === 'alta' && (
-                              <span className="case-urgency-badge">
-                                <Flame size={12} className="inline mr-1" /> Urgente
+                              <span className="case-urgency-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <Flame size={12} /> Urgente
                               </span>
                             )}
                           </div>
@@ -857,15 +876,15 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                           <p className="case-row-summary">{c.summary}</p>
 
                           <div className="case-row-meta-bottom">
-                            <span className="case-location-chip">
-                              <MapPin size={14} className="inline mr-1 text-[#8f8284]" />
+                            <span className="case-location-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <MapPin size={14} style={{ color: '#8f8284' }} />
                               {c.city}
                               {c.modality ? ` · ${c.modality}` : ''}
                             </span>
 
                             {c.budget_cop && (
                               <span className="case-budget-chip">
-                                Presupuesto: <strong>{c.budget_cop}</strong>
+                                Expediente: <strong>{c.budget_cop}</strong>
                               </span>
                             )}
 
@@ -1118,7 +1137,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
               {/* Verified Lawyer Guarantee Pill */}
               <div className="security-guarantee-box">
                 <div className="security-icon-circle">
-                  <ShieldCheck size={20} className="text-[#722f37]" />
+                  <ShieldCheck size={20} style={{ color: '#722f37' }} />
                 </div>
                 <div className="security-text">
                   <h5>Acuerdos claros y trazables</h5>

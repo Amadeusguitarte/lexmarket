@@ -231,6 +231,9 @@ function formatMoney(n?: number): string {
   }).format(n);
 }
 
+let cachedClientLawyers: RealLawyer[] | null = null;
+let cachedClientNotifications: Row[] | null = null;
+
 export default function ClientAdaptiveDashboard({
   loading,
   items,
@@ -243,9 +246,9 @@ export default function ClientAdaptiveDashboard({
   onExploreDirectory,
 }: ClientAdaptiveDashboardProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [lawyers, setLawyers] = useState<RealLawyer[]>([]);
-  const [lawyersLoaded, setLawyersLoaded] = useState(false);
-  const [notifications, setNotifications] = useState<Row[]>([]);
+  const [lawyers, setLawyers] = useState<RealLawyer[]>(() => cachedClientLawyers || []);
+  const [lawyersLoaded, setLawyersLoaded] = useState(() => cachedClientLawyers !== null);
+  const [notifications, setNotifications] = useState<Row[]>(() => cachedClientNotifications || []);
   const [selectedArticle, setSelectedArticle] = useState<ResourceArticle | null>(null);
 
   useEffect(() => {
@@ -254,7 +257,9 @@ export default function ClientAdaptiveDashboard({
       .then((res) => (res.ok ? res.json() : { items: [] }))
       .then((data) => {
         if (!active) return;
-        setLawyers(Array.isArray(data?.items) ? data.items : []);
+        const list = Array.isArray(data?.items) ? data.items : [];
+        cachedClientLawyers = list;
+        setLawyers(list);
         setLawyersLoaded(true);
       })
       .catch(() => {
@@ -265,7 +270,9 @@ export default function ClientAdaptiveDashboard({
       api('notifications')
         .then((d) => {
           if (active && Array.isArray(d?.items)) {
-            setNotifications(d.items.slice(0, 6));
+            const list = d.items.slice(0, 6);
+            cachedClientNotifications = list;
+            setNotifications(list);
           }
         })
         .catch(() => {});
@@ -417,6 +424,7 @@ export default function ClientAdaptiveDashboard({
           onCreateCase={onCreateCase}
           onOpenCase={onOpenCase}
           onNavigate={onNavigate}
+          onExploreDirectory={onExploreDirectory}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -431,6 +439,7 @@ export default function ClientAdaptiveDashboard({
           onContinueDraft={draftItem ? () => onOpenCase(draftItem.id) : onContinueDraft}
           onOpenCase={onOpenCase}
           onNavigate={onNavigate}
+          onExploreDirectory={onExploreDirectory}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -444,6 +453,7 @@ export default function ClientAdaptiveDashboard({
           onOpenCase={onOpenCase}
           onNavigate={onNavigate}
           onOpenChat={onOpenChat}
+          onExploreDirectory={onExploreDirectory}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -455,6 +465,7 @@ export default function ClientAdaptiveDashboard({
           onOpenCase={onOpenCase}
           onNavigate={onNavigate}
           onOpenChat={onOpenChat}
+          onExploreDirectory={onExploreDirectory}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -483,6 +494,7 @@ function EmptyStateArea({
   onCreateCase,
   onOpenCase,
   onNavigate,
+  onExploreDirectory,
   onSelectArticle,
 }: {
   lawyers: RealLawyer[];
@@ -491,6 +503,7 @@ function EmptyStateArea({
   onCreateCase: () => void;
   onOpenCase: (id: string) => void;
   onNavigate: (view: NavTarget) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   return (
@@ -532,7 +545,8 @@ function EmptyStateArea({
               type="button"
               className="section-link-button"
               onClick={() => {
-                if (typeof window !== 'undefined') window.location.href = '/abogados';
+                if (onExploreDirectory) onExploreDirectory();
+                else if (typeof window !== 'undefined') window.location.href = '/abogados';
                 else onNavigate('cases');
               }}
             >
@@ -545,6 +559,7 @@ function EmptyStateArea({
             loaded={lawyersLoaded}
             limit={3}
             onCreateCase={onCreateCase}
+            onExploreDirectory={onExploreDirectory}
           />
 
           <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
@@ -580,6 +595,7 @@ function DraftStateArea({
   onContinueDraft,
   onOpenCase,
   onNavigate,
+  onExploreDirectory,
   onSelectArticle,
 }: {
   draft: any;
@@ -590,6 +606,7 @@ function DraftStateArea({
   onContinueDraft: () => void;
   onOpenCase: (id: string) => void;
   onNavigate: (view: NavTarget) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const hasSummary = Boolean(draft?.summary && draft.summary.trim().length >= 30);
@@ -672,7 +689,8 @@ function DraftStateArea({
               type="button"
               className="section-link-button"
               onClick={() => {
-                if (typeof window !== 'undefined') window.location.href = '/abogados';
+                if (onExploreDirectory) onExploreDirectory();
+                else if (typeof window !== 'undefined') window.location.href = '/abogados';
                 else onNavigate('cases');
               }}
             >
@@ -686,6 +704,7 @@ function DraftStateArea({
             limit={4}
             compact
             onCreateCase={onContinueDraft}
+            onExploreDirectory={onExploreDirectory}
           />
 
           <ResourcesSection onSelectArticle={onSelectArticle} count={3} />
@@ -720,6 +739,7 @@ function PublishedStateArea({
   onOpenCase,
   onNavigate,
   onOpenChat,
+  onExploreDirectory,
   onSelectArticle,
 }: {
   publishedCase: Row | null;
@@ -729,6 +749,7 @@ function PublishedStateArea({
   onOpenCase: (caseId: string) => void;
   onNavigate: (view: NavTarget) => void;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const caseTitle = publishedCase?.title || 'Tu caso activo';
@@ -812,7 +833,8 @@ function PublishedStateArea({
               type="button"
               className="section-link-button"
               onClick={() => {
-                if (typeof window !== 'undefined') window.location.href = '/abogados';
+                if (onExploreDirectory) onExploreDirectory();
+                else if (typeof window !== 'undefined') window.location.href = '/abogados';
                 else onNavigate('cases');
               }}
             >
@@ -828,6 +850,7 @@ function PublishedStateArea({
             caseId={caseId}
             onOpenChat={onOpenChat}
             onNavigate={onNavigate}
+            onExploreDirectory={onExploreDirectory}
             onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
           />
 
@@ -868,6 +891,7 @@ function InProgressStateArea({
   onOpenCase,
   onNavigate,
   onOpenChat,
+  onExploreDirectory,
   onSelectArticle,
 }: {
   inProgressCase: Row | null;
@@ -875,6 +899,7 @@ function InProgressStateArea({
   onOpenCase: (caseId: string) => void;
   onNavigate: (view: NavTarget) => void;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const caseTitle = inProgressCase?.title || 'Tu caso en acompañamiento';
@@ -990,7 +1015,9 @@ function InProgressStateArea({
                 type="button"
                 className="button outline small"
                 onClick={() => {
-                  if (typeof window !== 'undefined') {
+                  if (onExploreDirectory) {
+                    onExploreDirectory(isUuid(lawyerId) ? { lawyerId } : undefined);
+                  } else if (typeof window !== 'undefined') {
                     window.location.href = isUuid(lawyerId) ? `/abogados/${lawyerId}` : '/abogados';
                   }
                 }}
@@ -1170,6 +1197,7 @@ function RealLawyersGrid({
   caseId,
   onOpenChat,
   onNavigate,
+  onExploreDirectory,
   onCreateCase,
 }: {
   lawyers: RealLawyer[];
@@ -1180,6 +1208,7 @@ function RealLawyersGrid({
   caseId?: string;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
   onNavigate?: (view: NavTarget) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onCreateCase: () => void;
 }) {
   if (!loaded) {
@@ -1219,7 +1248,8 @@ function RealLawyersGrid({
             type="button"
             className="button outline small"
             onClick={() => {
-              if (typeof window !== 'undefined') window.location.href = '/abogados';
+              if (onExploreDirectory) onExploreDirectory();
+              else if (typeof window !== 'undefined') window.location.href = '/abogados';
             }}
           >
             Explorar directorio
@@ -1233,7 +1263,8 @@ function RealLawyersGrid({
     <div className={`lawyer-cards-grid ${compact ? 'four-columns' : ''}`}>
       {lawyers.slice(0, limit).map((l) => {
         const goProfile = () => {
-          if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+          if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+          else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
         };
         const specs = Array.isArray(l.specialties) && l.specialties.length > 0 ? l.specialties.slice(0, 3) : ['Derecho General'];
         const ratingText =
@@ -1308,7 +1339,8 @@ function RealLawyersGrid({
                   type="button"
                   className="button outline small full-width-btn"
                   onClick={() => {
-                    if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+                    if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+                    else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
                     else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
                     else onNavigate?.('messages');
                   }}

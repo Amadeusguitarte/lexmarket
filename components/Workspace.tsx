@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   ArrowLeft,
@@ -67,20 +67,30 @@ export default function Workspace(props: WorkProps) {
   const { me, run, busy, onNotice } = props,
     p = me.profile,
     isLawyer = p.role === 'lawyer';
+  const initialCases = (() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = sessionStorage.getItem('lexmarket.user_cases');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+    }
+    return null;
+  })();
+
+  const dataCacheRef = useRef<Record<string, Row[]>>(
+    initialCases ? { cases: initialCases } : {}
+  );
   const [view, setView] = useState(props.initialCaseId ? 'cases' : (props.initialView || 'welcome')),
     [caseId, setCaseId] = useState(props.initialCaseId || ''),
-    [items, setItems] = useState<Row[]>(() => {
-      if (typeof window !== 'undefined') {
-        try {
-          const cached = sessionStorage.getItem('lexmarket.user_cases');
-          if (cached) return JSON.parse(cached);
-        } catch {}
-      }
-      return [];
-    }),
-    [initialLoaded, setInitialLoaded] = useState(false),
+    [items, setItems] = useState<Row[]>(initialCases || []),
+    [userCasesCache, setUserCasesCache] = useState<Row[]>(initialCases || []),
+    [initialLoaded, setInitialLoaded] = useState(Boolean(initialCases)),
     [draftLoading, setDraftLoading] = useState(true),
-    [loading, setLoading] = useState(true),
+    [loading, setLoading] = useState(!initialCases),
+    [refreshing, setRefreshing] = useState(false),
     [loadError, setLoadError] = useState(''),
     [create, setCreate] = useState(false),
     [query, setQuery] = useState(''),
@@ -176,30 +186,62 @@ export default function Workspace(props: WorkProps) {
   useEffect(() => {
     let active = true;
     setLoadError('');
-    if (view === 'profile' || view === 'configuracion' || view === 'messages') {
+    if (view === 'profile' || view === 'configuracion' || view === 'messages' || view === 'admin') {
       setLoading(false);
+      setRefreshing(false);
       return;
     }
-    setLoading(true);
+    if (view === 'directory') {
+      setLoading(false);
+      setRefreshing(false);
+      // Keep client cases warm in the background for InviteModal without flashing loaders
+      if (!isLawyer && !dataCacheRef.current.cases) {
+        api('cases')
+          .then((data) => {
+            if (!active) return;
+            const list = data?.items || [];
+            dataCacheRef.current.cases = list;
+            setUserCasesCache(list);
+            try {
+              sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(list));
+            } catch {}
+          })
+          .catch(() => {});
+      }
+      return;
+    }
+
     const endpoint =
-      view === 'admin'
-        ? 'admin'
-        : view === 'marketplace'
+      view === 'marketplace'
         ? 'marketplace'
         : view === 'propuestas' || (view === 'pagos' && isLawyer)
         ? 'proposals'
         : 'cases';
+
+    const cached = dataCacheRef.current[endpoint];
+    if (cached) {
+      // Stale-while-revalidate: show cached data immediately with zero skeleton flicker
+      setItems(cached);
+      setLoading(false);
+      setRefreshing(true);
+    } else {
+      // Switching to an uncached endpoint: clear previous view's rows so wrong KPIs never flash
+      setItems([]);
+      setLoading(true);
+      setRefreshing(false);
+    }
+
     api(endpoint)
       .then((data) => {
         if (!active) return;
-        if (view === 'admin') setAdmin(data);
-        else {
-          setItems(data?.items || []);
-          if (endpoint === 'cases') {
-            try {
-              sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(data?.items || []));
-            } catch {}
-          }
+        const nextItems = data?.items || [];
+        dataCacheRef.current[endpoint] = nextItems;
+        setItems(nextItems);
+        if (endpoint === 'cases') {
+          setUserCasesCache(nextItems);
+          try {
+            sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(nextItems));
+          } catch {}
         }
         setInitialLoaded(true);
       })
@@ -208,7 +250,10 @@ export default function Workspace(props: WorkProps) {
         setInitialLoaded(true);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       });
     return () => {
       active = false;
@@ -1130,11 +1175,6 @@ export default function Workspace(props: WorkProps) {
                           : 'Este es el lugar para lo que sigue.'}
                       </p>
                     </div>
-                    {!isLawyer && (
-                      <button className="button" onClick={() => setCreate(true)}>
-                        <Plus size={18} />Compartir un caso
-                      </button>
-                    )}
                   </div>
                   {isLawyer && p.verification !== 'verified' ? (
                     <div className="verification-card">
@@ -1214,13 +1254,16 @@ export default function Workspace(props: WorkProps) {
                             <option key={c}>{c}</option>
                           ))}
                         </select>
-                        <button className="text-button" onClick={() => setRevision((n) => n + 1)}>
-                          Actualizar
+                        <button
+                          className="text-button"
+                          disabled={refreshing}
+                          onClick={() => setRevision((n) => n + 1)}
+                        >
+                          {refreshing ? 'Actualizando…' : 'Actualizar'}
                         </button>
                       </div>
                       {loading ? (
                         <div className="skeleton-list" aria-label="Cargando casos">
-                          <div />
                           <div />
                           <div />
                         </div>
@@ -1315,8 +1358,8 @@ export default function Workspace(props: WorkProps) {
       {inviteLawyer && (
         <InviteModal
           lawyer={inviteLawyer}
-          cases={items}
-          loadingCases={loading}
+          cases={userCasesCache}
+          loadingCases={!dataCacheRef.current.cases && loading}
           onClose={() => setInviteLawyer(null)}
           onSendInvite={async (cid, lid) => {
             await api(`professionals/${lid}/invite`, 'POST', { case_id: cid });

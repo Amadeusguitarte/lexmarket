@@ -5,6 +5,8 @@ import LawyerCard, { type LawyerData } from './LawyerCard';
 import { SEED_FEATURED_LAWYERS } from '@/lib/lawyers';
 import { lawyerCategories } from '@/lib/shared';
 
+const directoryCache: Record<string, LawyerData[]> = {};
+
 export default function LawyerDirectory({
   onViewProfile,
   onInvite,
@@ -18,8 +20,12 @@ export default function LawyerDirectory({
   initialSearch?: string;
   initialCategory?: string;
 }) {
-  const [lawyers, setLawyers] = useState<LawyerData[]>(embedded ? [] : SEED_FEATURED_LAWYERS);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = embedded ? 'real' : 'all';
+  const cachedList = directoryCache[cacheKey];
+  const [lawyers, setLawyers] = useState<LawyerData[]>(
+    cachedList || (embedded ? [] : SEED_FEATURED_LAWYERS)
+  );
+  const [loading, setLoading] = useState(!cachedList);
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(() => {
     if (!initialCategory) return '';
@@ -66,12 +72,14 @@ export default function LawyerDirectory({
       if (qCity) setCity(qCity);
     }
     let active = true;
-    setLoading(true);
+    const key = embedded ? 'real' : 'all';
+    if (!directoryCache[key]) setLoading(true);
     fetch(embedded ? '/api/professionals?real_only=true' : '/api/professionals')
       .then(res => res.json())
       .then(data => {
         if (active) {
           if (Array.isArray(data.items)) {
+            directoryCache[key] = data.items;
             setLawyers(data.items);
           }
           setLoading(false);
@@ -248,12 +256,15 @@ export default function LawyerDirectory({
         </div>
 
         <div className="directory-results-count">
-          <span>Mostrando {filtered.length} abogados verificados</span>
+          <span>
+            {loading
+              ? 'Buscando abogados verificados…'
+              : `Mostrando ${filtered.length} ${filtered.length === 1 ? 'abogado verificado' : 'abogados verificados'}`}
+          </span>
         </div>
 
         {loading ? (
-          <div className="directory-skeleton">
-            <div className="skeleton-card" />
+          <div className="directory-skeleton" aria-label="Cargando abogados">
             <div className="skeleton-card" />
             <div className="skeleton-card" />
             <div className="skeleton-card" />

@@ -309,7 +309,7 @@ export default function MatchAssistantChat({
               aria-label="Nueva consulta"
             >
               <RotateCcw size={14} />
-              <span className="hidden sm:inline text-[11px]">Reiniciar</span>
+              <span style={{ fontSize: '11px' }}>Reiniciar</span>
             </button>
           )}
           {!isCard && onClose && (

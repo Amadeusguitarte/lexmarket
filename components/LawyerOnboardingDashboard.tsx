@@ -778,7 +778,7 @@ export default function LawyerOnboardingDashboard({
             >
               <div className="banner-left">
                 <div className="submitted-badge-icon">
-                  <CheckCircle2 size={22} className="text-emerald-700" />
+                  <CheckCircle2 size={22} style={{ color: '#047857' }} />
                 </div>
                 <div>
                   <h3 className="banner-title">¡Recibimos tu solicitud de verificación CSJ!</h3>
@@ -1426,7 +1426,7 @@ export default function LawyerOnboardingDashboard({
                   {currentStep === 5 && (
                     <div className="wizard-form-step">
                       <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '12px 14px', borderRadius: '10px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                        <AlertCircle size={18} className="text-amber-600 flex-shrink-0" />
+                        <AlertCircle size={18} style={{ color: '#d97706', flexShrink: 0 }} />
                         <span><strong>Paso legal indispensable:</strong> Tu Tarjeta Profesional valida tu matrícula judicial ante el Consejo Superior de la Judicatura (CSJ / SIRNA) para autorizarte a atender casos.</span>
                       </div>
                       <div className="wizard-field">
@@ -1441,7 +1441,7 @@ export default function LawyerOnboardingDashboard({
                         <small>Dato obligatorio para litigar. Se verificará ante el Registro Nacional de Abogados (SIRNA).</small>
                       </div>
                       <div className="wizard-file-dropzone">
-                        <Upload size={24} className="text-gray-400" />
+                        <Upload size={24} style={{ color: '#9ca3af' }} />
                         <span>Adjuntar copia escaneada de Tarjeta Profesional (Opcional)</span>
                       </div>
                     </div>
@@ -1450,7 +1450,7 @@ export default function LawyerOnboardingDashboard({
                   {currentStep === 6 && (
                     <div className="wizard-form-step verification-summary">
                       <div className="verification-ready-badge">
-                        <ShieldCheck size={36} className="text-[#68232c]" />
+                        <ShieldCheck size={36} style={{ color: '#68232c' }} />
                         <h4>¡Todo listo para revisión!</h4>
                         <p>
                           Revisaremos tu tarjeta profesional {profileForm.license ? `(${profileForm.license})` : ''} ante el Registro Nacional de Abogados. Mientras tanto, tu perfil estará habilitado para explorar casos afines.
@@ -1645,7 +1645,7 @@ export default function LawyerOnboardingDashboard({
                     {syncingLinkedIn ? 'Vinculando…' : 'Vincular perfil'}
                   </button>
                 </div>
-                <small className="text-xs text-[#796c6e] mt-2 block" style={{ lineHeight: '1.45' }}>
+                <small style={{ fontSize: '12px', color: '#796c6e', marginTop: '8px', display: 'block', lineHeight: '1.45' }}>
                   Importaremos tu fotografía, nombre y enlace directo a tu perfil de LinkedIn.
                 </small>
               </div>
@@ -1742,16 +1742,16 @@ export default function LawyerOnboardingDashboard({
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', color: '#166534' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CheckCircle2 size={15} className="text-emerald-600 flex-shrink-0" />
+                    <CheckCircle2 size={15} style={{ color: '#059669', flexShrink: 0 }} />
                     <span>Fotografía de perfil oficial en alta resolución</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CheckCircle2 size={15} className="text-emerald-600 flex-shrink-0" />
+                    <CheckCircle2 size={15} style={{ color: '#059669', flexShrink: 0 }} />
                     <span>Nombre completo validado</span>
                   </div>
                   {connectedLinkedInPresentation.linkedin_url ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <CheckCircle2 size={15} className="text-emerald-600 flex-shrink-0" />
+                      <CheckCircle2 size={15} style={{ color: '#059669', flexShrink: 0 }} />
                       <span>Enlace directo a tu perfil de LinkedIn</span>
                     </div>
                   ) : null}

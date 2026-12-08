@@ -170,9 +170,11 @@ function getFactsList(c: Row | null | undefined): string[] {
     : ['Relato aportado por el cliente en su espacio privado.'];
 }
 
+const caseDetailCache: Record<string, Row> = {};
+
 export default function CaseView(props: WorkProps & { id: string; onBack: () => void }) {
   const { id, run, busy, onNotice, session } = props;
-  const [data, setData] = useState<Row | null>(null);
+  const [data, setData] = useState<Row | null>(() => caseDetailCache[id] || null);
   const [loadError, setLoadError] = useState('');
   const [tab, setTab] = useState('overview');
   const [stage, setStage] = useState<IntakeStage>('review');
@@ -191,7 +193,9 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
   const [selectedDateOption, setSelectedDateOption] = useState('La semana pasada');
 
   async function refresh() {
-    setData(await api('cases/' + id));
+    const next = await api('cases/' + id);
+    if (next) caseDetailCache[id] = next;
+    setData(next);
   }
 
   useEffect(() => {
@@ -205,9 +209,18 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
 
   useEffect(() => {
     let active = true;
+    setLoadError('');
+    if (caseDetailCache[id]) {
+      setData(caseDetailCache[id]);
+    } else {
+      setData(null);
+    }
     api('cases/' + id)
       .then((d) => {
-        if (active) setData(d);
+        if (active) {
+          if (d) caseDetailCache[id] = d;
+          setData(d);
+        }
       })
       .catch((e) => {
         if (active) setLoadError(e.message);
@@ -216,7 +229,10 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
     const update = () => {
       api('cases/' + id)
         .then((d) => {
-          if (active) setData(d);
+          if (active) {
+            if (d) caseDetailCache[id] = d;
+            setData(d);
+          }
         })
         .catch(() => {});
     };
@@ -322,12 +338,24 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
   if (!data || !c) {
     return (
       <div className="case-detail-root">
-        <button className="back-button-quiet" onClick={props.onBack}>
-          <ArrowLeft size={16} /> Volver
-        </button>
-        <div className="notice-panel" role={loadError ? 'alert' : 'status'}>
-          {loadError || 'Abriendo tu espacio…'}
+        <div className="case-detail-breadcrumb-row">
+          <button className="back-button-quiet" onClick={props.onBack}>
+            <ArrowLeft size={16} /> Volver
+          </button>
         </div>
+        {loadError ? (
+          <div className="notice-panel error" role="alert">
+            {loadError}
+          </div>
+        ) : (
+          <div className="case-detail-skeleton" role="status" aria-label="Abriendo tu espacio">
+            <div className="case-detail-skeleton-hero" />
+            <div className="case-detail-skeleton-grid">
+              <div className="case-detail-skeleton-main" />
+              <div className="case-detail-skeleton-aside" />
+            </div>
+          </div>
+        )}
       </div>
     );
   }
