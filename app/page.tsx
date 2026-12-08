@@ -161,6 +161,8 @@ export default function Home() {
       }
     }
     const sp=new URLSearchParams(window.location.search);
+    const qTab=sp.get('tab');
+    if(qTab==='messages'){setWorkspaceInitialView('messages');}
     const qAuth=sp.get('auth');
     const qRole=sp.get('role');
     if(qRole==='lawyer'||qRole==='client'){setRole(qRole);try{localStorage.setItem('lexmarket.intendedRole',qRole);}catch{}}
@@ -237,7 +239,7 @@ export default function Home() {
  },[session]);
  async function run(fn:()=>Promise<void>) {setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'No pudimos completar la acción.');}finally{setBusy(false);}}
  function start(r:string){setRole(r);try{localStorage.setItem('lexmarket.intendedRole',r);if(r==='client')localStorage.setItem('lexmarket.intakeActive','true');}catch{}if(r==='client')setComposer(true);else setAuthMode('signup');}
- async function handleCaseReady(data:Row):Promise<string>{setPendingCase(data);try{localStorage.setItem('lexmarket.pendingCase',JSON.stringify(data));}catch{}if(session){const newId=await importIntake(session.user.id,setNotice,data);setPendingCase(null);setWorkspaceVersion(v=>v+1);if(newId)setTargetCaseId(newId);return newId;}return '';}
+ async function handleCaseReady(data:Row):Promise<string>{setPendingCase(data);try{localStorage.setItem('lexmarket.pendingCase',JSON.stringify(data));}catch{}if(session){const newId=await importIntake(session.user.id,setNotice,data,true);setPendingCase(null);setWorkspaceVersion(v=>v+1);if(newId)setTargetCaseId(newId);return newId;}return '';}
  async function googleAvailable(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)return false;const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},cache:'no-store'});if(!response.ok)return false;const settings=await response.json();return settings.external?.google===true;}
  async function linkedinAvailable(){const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)return false;const response=await fetch(url+'/auth/v1/settings',{headers:{apikey:key},cache:'no-store'});if(!response.ok)return false;const settings=await response.json();return settings.external?.linkedin===true||settings.external?.linkedin_oidc===true;}
  const getAuthOrigin = () => typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? 'https://matchjuridico.com' : (typeof location !== 'undefined' ? location.origin : undefined);
@@ -266,7 +268,7 @@ export default function Home() {
  async function importDraft(){await run(async()=>{if(!session)return;await importIntake(session.user.id,setNotice,pendingCase);setPendingCase(null);setWorkspaceVersion(v=>v+1);setNotice('Tu caso y sus documentos están guardados en privado.');});}
  useEffect(()=>{
   if(session&&me?.profile?.role==='client'&&pendingCase&&!busy){
-   void importIntake(session.user.id,setNotice,pendingCase).then((newId)=>{
+   void importIntake(session.user.id,setNotice,pendingCase,true).then((newId)=>{
     setPendingCase(null);
     setWorkspaceVersion(v=>v+1);
     if(newId)setTargetCaseId(newId);
@@ -284,6 +286,7 @@ export default function Home() {
   privacy:{title:'Tus documentos, bajo tu control',paragraphs:['El título, la ciudad, la categoría y el resumen aprobado se comparten con abogados verificados. El relato privado y los documentos requieren tu autorización de acceso.','Puedes retirar accesos desde cada caso. Esto impide nuevas consultas en la plataforma, pero no elimina las copias que alguien haya descargado.','La organización asistida es opcional. Solo se envían textos al proveedor de IA cuando lo autorizas. Puedes trabajar sin ella.','Tus datos y documentos son tratados bajo los más rigurosos estándares de confidencialidad y protección de datos personales.']},
   terms:{title:'Términos del servicio',paragraphs:['MatchJurídico facilita el encuentro entre clientes y profesionales del derecho. Publicar un caso o recibir propuestas no crea una representación automática. El encargo profesional y los poderes que correspondan se acuerdan directamente con el abogado.','Los honorarios se pactan directamente con el profesional según las condiciones y etapas acordadas para cada caso.','La verificación profesional requiere la validación de la tarjeta profesional ante el Consejo Superior de la Judicatura (CSJ - SIRNA).']},
   help:{title:'¿En qué podemos ayudarte?',paragraphs:['Puedes empezar con un relato y agregar archivos desde tu espacio. Si un documento sigue preparándose, espera a que termine antes de pedir una organización asistida.','Para compartir tu caso, prepara el resumen, revisa que no revele información sensible y confirma la publicación. Podrás autorizar a cada abogado que solicite acceso.',process.env.NEXT_PUBLIC_SUPPORT_EMAIL?'Escríbenos a '+process.env.NEXT_PUBLIC_SUPPORT_EMAIL:'Escríbenos a soporte@matchjuridico.com para resolver cualquier duda.']},
+  premium:{title:'MatchJurídico Premium (Próximamente)',paragraphs:['Actualmente todas las funciones esenciales —publicación anónima de casos, comparación de propuestas, chat cifrado, vista previa de documentos y videollamadas— están disponibles sin costo de suscripción para clientes.','Muy pronto habilitaremos planes opcionales con priorización de casos urgentes y seguimiento asistido. Si tienes un asunto urgente hoy, publícalo marcando la opción de atención pronta desde tu espacio.']},
  };
 
  if (isPopupCallback) {

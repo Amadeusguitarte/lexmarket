@@ -168,6 +168,7 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
    if(path[0]==='professionals'&&method==='GET'&&!path[1]) {
     const url=new URL(req.url);
     const featuredOnly=url.searchParams.get('featured')==='true';
+    const realOnly=url.searchParams.get('real_only')==='true';
     const category=url.searchParams.get('category');
     const city=url.searchParams.get('city');
     const search=url.searchParams.get('search')?.toLowerCase()||'';
@@ -175,29 +176,55 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
     let q=clientDb.from('profiles').select(professionalFields).eq('role','lawyer').eq('verification','verified');
     if(featuredOnly) q=q.eq('featured',true);
     if(city) q=q.ilike('city',`%${city}%`);
-    const dbProfiles=result(await q)||[].slice(0);
-    
-    // Combine DB results with seed lawyers
-    let all=[...dbProfiles,...SEED_FEATURED_LAWYERS];
-    // Deduplicate by name/id
+    let dbProfiles:any[]=result(await q)||[];
+
+    // If featuredOnly had no featured DB lawyers, fall back to any verified DB lawyers before demos
+    if(featuredOnly && dbProfiles.length===0) {
+      let qAny=clientDb.from('profiles').select(professionalFields).eq('role','lawyer').eq('verification','verified').limit(12);
+      if(city) qAny=qAny.ilike('city',`%${city}%`);
+      dbProfiles=result(await qAny)||[];
+    }
+
+    // Attach real review stats to DB lawyers
+    const dbIds=dbProfiles.map((p:any)=>p.id).filter(Boolean);
+    if(dbIds.length>0) {
+      const revRows=result(await clientDb.from('reviews').select('lawyer_id,rating').in('lawyer_id',dbIds))||[];
+      const statsMap:Record<string,{sum:number;count:number}>={};
+      for(const r of revRows) {
+        if(!statsMap[r.lawyer_id]) statsMap[r.lawyer_id]={sum:0,count:0};
+        statsMap[r.lawyer_id].sum+=Number(r.rating)||0;
+        statsMap[r.lawyer_id].count+=1;
+      }
+      dbProfiles=dbProfiles.map((p:any)=>{
+        const st=statsMap[p.id];
+        return {...p,rating:st&&st.count>0?Number((st.sum/st.count).toFixed(1)):undefined,review_count:st?.count||0,is_demo:false};
+      });
+    }
+
+    // Prefer real verified lawyers exclusively once at least one exists in DB
+    let all:any[]=dbProfiles.length>0
+      ? dbProfiles
+      : (realOnly ? [] : SEED_FEATURED_LAWYERS.map(s=>({...s,is_demo:true})));
+
     const seen=new Set();
     all=all.filter(p=>{
-      const key=p.name.toLowerCase();
-      if(seen.has(key)) return false;
+      const key=String(p.name||'').toLowerCase();
+      if(!key||seen.has(key)) return false;
       seen.add(key);
       return true;
     });
 
-    if(featuredOnly) {
+    if(featuredOnly && dbProfiles.length===0) {
       all=all.filter(p=>p.featured);
     }
     if(category) {
-      all=all.filter(p=>p.specialties?.some((s:string)=>s.toLowerCase().includes(category.toLowerCase())));
+      const catTerm=category.toLowerCase().replace(/^derecho\s+/,'');
+      all=all.filter(p=>p.specialties?.some((s:string)=>s.toLowerCase().includes(catTerm)));
     }
     if(search) {
       all=all.filter(p=>[p.name,p.city,p.bio,...(p.specialties||[])].join(' ').toLowerCase().includes(search));
     }
-    return json({items:all});
+    return json({items:all,real_count:dbProfiles.length});
    }
 
    // Public single professional query
@@ -524,22 +551,15 @@ Principios clave:
     const p=z.object({case_id:uuid}).parse(await body(req));
     const userCase=result(await client.from('cases').select('id,owner_id,title').eq('id',p.case_id).eq('owner_id',user.id).maybeSingle());
     if(!userCase) throw new HttpError(404,'Caso no encontrado en tu espacio.');
-    
-    // Check if lawyer is a real DB profile or seed lawyer
-    let lawyerId=path[1];
-    if(!z.string().uuid().safeParse(lawyerId).success) {
-      // Find seed lawyer
-      const seed=SEED_FEATURED_LAWYERS.find(s=>s.id===lawyerId);
-      if(!seed) throw new HttpError(404,'Abogado no disponible.');
-      // Create seed profile row in DB if not exists so DB FK works
-      const existing=result(await client.from('profiles').select('id').eq('name',seed.name).maybeSingle());
-      if(existing) lawyerId=existing.id;
-      else {
-        const fakeId=crypto.randomUUID();
-        // Insert user auth stub or handle invite gracefully
-        lawyerId=fakeId;
-      }
+
+    if(!z.string().uuid().safeParse(path[1]).success) {
+      throw new HttpError(400,'Este perfil es ilustrativo. Invita a un abogado verificado activo en el directorio.');
     }
+    const targetLawyer=result(await client.from('profiles').select('id,role,verification').eq('id',path[1]).maybeSingle());
+    if(!targetLawyer||targetLawyer.role!=='lawyer'||targetLawyer.verification!=='verified') {
+      throw new HttpError(404,'Este profesional no está disponible para recibir invitaciones.');
+    }
+    const lawyerId=targetLawyer.id;
 
     try {
       result(await client.from('lawyer_invites').upsert({
@@ -650,7 +670,10 @@ Principios clave:
         in_person_available: p.in_person_available ?? true,
         featured: p.featured ?? false,
         avatar_url: userAvatar,
-        linkedin_url: p.linkedin_url || ''
+        linkedin_url: p.linkedin_url || '',
+        ...(p.rate_hourly !== undefined ? { rate_hourly: p.rate_hourly } : {}),
+        ...(p.consultation_fee !== undefined ? { consultation_fee: p.consultation_fee } : {}),
+        ...(p.modality !== undefined ? { modality: p.modality } : {}),
       };
 
       if (!profile || reset) {
@@ -682,7 +705,14 @@ Principios clave:
     const url=new URL(req.url),category=url.searchParams.get('category');
     let q=client.from('listings').select('*').order('created_at',{ascending:false}).limit(100);
     if(category) q=q.eq('category',category);
-    return json({items:result(await q)});
+    const listings=result(await q)||[];
+    const caseIds=listings.map((l:any)=>l.case_id).filter(Boolean);
+    const propCounts:Record<string,number>={};
+    if(caseIds.length) {
+      const props=result(await client.from('proposals').select('case_id').in('case_id',caseIds).in('status',['pending','accepted']))||[];
+      for(const pr of props) propCounts[pr.case_id]=(propCounts[pr.case_id]||0)+1;
+    }
+    return json({items:listings.map((l:any)=>({...l,id:l.case_id||l.id,proposals_count:propCounts[l.case_id]||0}))});
    }
    if(path[0]==='admin') {
      if(!isAdmin(user)) throw new HttpError(403,'Acceso restringido.');
@@ -870,11 +900,67 @@ Principios clave:
   }
   if(path[0]==='cases'&&!path[1]) {
    if(method==='GET') {
-    if(profile.role==='client') return json({items:result(await client.from('cases').select('id,title,category,city,status,created_at,updated_at').eq('owner_id',user.id).order('updated_at',{ascending:false}).limit(100))});
+    if(profile.role==='client') {
+     const rawCases=result(await client.from('cases').select('id,title,category,city,service,urgency,status,public_summary,selected_lawyer,created_at,updated_at').eq('owner_id',user.id).order('updated_at',{ascending:false}).limit(100))||[];
+     const caseIds=rawCases.map((c:any)=>c.id);
+     const selectedIds=Array.from(new Set(rawCases.map((c:any)=>c.selected_lawyer).filter(Boolean)));
+     const [reqsRes,propsRes,docsRes,eventsRes,lawyersRes]=caseIds.length?await Promise.all([
+      client.from('access_requests').select('case_id,lawyer_id,state,created_at').in('case_id',caseIds),
+      client.from('proposals').select('id,case_id,lawyer_id,amount,days,payment_terms,status,created_at').in('case_id',caseIds).order('created_at',{ascending:false}),
+      client.from('documents').select('id,case_id,name,state,created_at').in('case_id',caseIds).order('created_at',{ascending:false}),
+      client.from('events').select('id,case_id,title,detail,created_at').in('case_id',caseIds).order('created_at',{ascending:false}).limit(60),
+      selectedIds.length?client.from('profiles').select('id,name,avatar_url,city,specialties,years_of_experience').in('id',selectedIds):Promise.resolve({data:[],error:null})
+     ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
+     const reqs=(result(reqsRes as any)||[]) as any[],props=(result(propsRes as any)||[]) as any[],docs=(result(docsRes as any)||[]) as any[],evts=(result(eventsRes as any)||[]) as any[],lProfs=(result(lawyersRes as any)||[]) as any[];
+     const lawyerMap=Object.fromEntries(lProfs.map((l:any)=>[l.id,l]));
+     return json({items:rawCases.map((c:any)=>{
+      const cReqs=reqs.filter((r:any)=>r.case_id===c.id);
+      const cProps=props.filter((p:any)=>p.case_id===c.id);
+      const cDocs=docs.filter((d:any)=>d.case_id===c.id);
+      const cEvts=evts.filter((e:any)=>e.case_id===c.id);
+      const acceptedProp=cProps.find((p:any)=>p.status==='accepted')||null;
+      return {
+       ...c,
+       summary:c.public_summary||'',
+       requests_count:cReqs.filter((r:any)=>r.state!=='revoked').length,
+       granted_count:cReqs.filter((r:any)=>r.state==='granted').length,
+       proposals_count:cProps.filter((p:any)=>p.status==='pending'||p.status==='accepted').length,
+       pending_proposals_count:cProps.filter((p:any)=>p.status==='pending').length,
+       accepted_proposal:acceptedProp,
+       documents_count:cDocs.length,
+       documents:cDocs.slice(0,5),
+       recent_events:cEvts.slice(0,5),
+       selected_lawyer_profile:c.selected_lawyer?(lawyerMap[c.selected_lawyer]||null):null
+      };
+     })});
+    }
     const accesses=result(await client.from('access_requests').select('case_id,state').eq('lawyer_id',user.id))||[];
     const ids=accesses.map(a=>a.case_id);
-    const items=ids.length?(result(await client.from('cases').select('id,title,category,city,status,created_at,updated_at').in('id',ids).order('updated_at',{ascending:false}))||[]):[];
-    return json({items:items.map(c=>({...c,access_state:accesses.find(a=>a.case_id===c.id)?.state}))});
+    const items=ids.length?(result(await client.from('cases').select('id,owner_id,title,category,city,service,urgency,status,public_summary,selected_lawyer,created_at,updated_at').in('id',ids).order('updated_at',{ascending:false}))||[]):[];
+    const grantedCaseIds=items.filter((c:any)=>accesses.find(a=>a.case_id===c.id)?.state==='granted').map((c:any)=>c.id);
+    const grantedOwnerIds=Array.from(new Set(items.filter((c:any)=>grantedCaseIds.includes(c.id)).map((c:any)=>c.owner_id).filter(Boolean)));
+    const [ownersRes,docsRes,evtsRes]=grantedCaseIds.length?await Promise.all([
+     grantedOwnerIds.length?client.from('profiles').select('id,name').in('id',grantedOwnerIds):Promise.resolve({data:[],error:null}),
+     client.from('documents').select('id,case_id').in('case_id',grantedCaseIds),
+     client.from('events').select('id,case_id,title,detail,created_at').in('case_id',grantedCaseIds).order('created_at',{ascending:false}).limit(40)
+    ]):[{data:[]},{data:[]},{data:[]}];
+    const ownersMap=Object.fromEntries(((result(ownersRes as any)||[]) as any[]).map((o:any)=>[o.id,o.name]));
+    const docsList=(result(docsRes as any)||[]) as any[],evtsList=(result(evtsRes as any)||[]) as any[];
+    return json({items:items.map((c:any)=>{
+     const accessState=accesses.find(a=>a.case_id===c.id)?.state;
+     const canSeePrivate=accessState==='granted';
+     const cDocsCount=canSeePrivate?docsList.filter((d:any)=>d.case_id===c.id).length:0;
+     const latestEvt=canSeePrivate?evtsList.find((e:any)=>e.case_id===c.id):null;
+     const {owner_id:_omitOwner,...safeCase}=c;
+     return {
+      ...safeCase,
+      summary:c.public_summary||'',
+      access_state:accessState,
+      client_name:canSeePrivate?(ownersMap[c.owner_id]||'Cliente'):'Cliente',
+      documents_count:cDocsCount,
+      next_action:latestEvt?.title||(c.status==='engaged'?'Coordinar siguientes pasos con el cliente':'Revisar caso')
+     };
+    })});
    }
    if(method==='POST') {
     if(profile.role!=='client') throw new HttpError(403,'Usa una cuenta de cliente para publicar.');
@@ -979,10 +1065,15 @@ Principios clave:
      uploadRes=await client.storage.from('case-files').upload(storagePath,bytes,{contentType:mime,upsert:false});
     }
     result(uploadRes);
-    const saved=await client.from('documents').insert({id:docId,case_id:id,name:safeName(file.name),path:storagePath,mime,size:bytes.length});
+    const workerEnabled=process.env.DOCUMENT_WORKER_ENABLED==='true';
+    const initialState=workerEnabled?'quarantine':'clean';
+    const inlineText=!workerEnabled&&mime==='text/plain'?bytes.toString('utf8').slice(0,100000):null;
+    const saved=await client.from('documents').insert({id:docId,case_id:id,name:safeName(file.name),path:storagePath,mime,size:bytes.length,state:initialState,...(inlineText?{extracted_text:inlineText}:{})});
     if(saved.error){await client.storage.from('case-files').remove([storagePath]);result(saved);}
-    const queued=await client.from('jobs').insert({case_id:id,document_id:docId,kind:'scan'});
-    if(queued.error){await client.from('documents').update({state:'failed'}).eq('id',docId);result(queued);}
+    if(workerEnabled) {
+     const queued=await client.from('jobs').insert({case_id:id,document_id:docId,kind:'scan'});
+     if(queued.error){await client.from('documents').update({state:'failed'}).eq('id',docId);result(queued);}
+    }
     return json({ok:true},201);
    }
    if(action==='organize'&&method==='POST') {

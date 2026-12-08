@@ -55,7 +55,7 @@ export default function AbogadoProfilePage({ params }: { params: Promise<{ id: s
       location.href = '/?auth=login';
       return;
     }
-    location.href = '/?tab=messages';
+    location.href = '/mensajes';
   };
 
   const handleSendInvite = async (caseId: string, lawyerId: string) => {
@@ -103,12 +103,12 @@ export default function AbogadoProfilePage({ params }: { params: Promise<{ id: s
         <CaseIntake
           signedIn={!!session}
           onClose={() => setShowCaseIntake(false)}
-          onReady={async () => {
+          onReady={async (data) => {
             if (session) {
-              await importIntake(session.user.id, setNotice);
+              await importIntake(session.user.id, setNotice, data, true);
               setShowCaseIntake(false);
-              const data = await api('cases');
-              setCases(data.items || []);
+              const casesRes = await api('cases');
+              setCases(casesRes.items || []);
             }
           }}
         />

@@ -106,6 +106,32 @@ export default function Workspace(props: WorkProps) {
     return 1;
   });
   const [unreadMsgCount, setUnreadMsgCount] = useState<number>(0);
+  const [notifPrefs, setNotifPrefs] = useState<{ newCases: boolean; messagesAndProposals: boolean }>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(`lexmarket.notif_prefs.${props.session.user.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            newCases: parsed.newCases !== false,
+            messagesAndProposals: parsed.messagesAndProposals !== false,
+          };
+        }
+      } catch {}
+    }
+    return { newCases: true, messagesAndProposals: true };
+  });
+
+  function updateNotifPref(key: 'newCases' | 'messagesAndProposals', value: boolean) {
+    setNotifPrefs((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem(`lexmarket.notif_prefs.${props.session.user.id}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    onNotice('Preferencias de notificación guardadas.');
+  }
 
   function openChat(cId: string, lawyerId: string) {
     if (!cId || !lawyerId) {
@@ -141,20 +167,30 @@ export default function Workspace(props: WorkProps) {
   useEffect(() => {
     let active = true;
     setLoadError('');
-    if (view === 'profile' || view === 'configuracion' || view === 'pagos' || view === 'messages') {
+    if (view === 'profile' || view === 'configuracion' || view === 'messages') {
       setLoading(false);
       return;
     }
     setLoading(true);
-    api(view === 'admin' ? 'admin' : view === 'marketplace' ? 'marketplace' : view === 'propuestas' ? 'proposals' : 'cases')
+    const endpoint =
+      view === 'admin'
+        ? 'admin'
+        : view === 'marketplace'
+        ? 'marketplace'
+        : view === 'propuestas' || (view === 'pagos' && isLawyer)
+        ? 'proposals'
+        : 'cases';
+    api(endpoint)
       .then((data) => {
         if (!active) return;
         if (view === 'admin') setAdmin(data);
         else {
           setItems(data?.items || []);
-          try {
-            sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(data?.items || []));
-          } catch {}
+          if (endpoint === 'cases') {
+            try {
+              sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(data?.items || []));
+            } catch {}
+          }
         }
         setInitialLoaded(true);
       })
@@ -168,7 +204,7 @@ export default function Workspace(props: WorkProps) {
     return () => {
       active = false;
     };
-  }, [view, revision, p.verification]);
+  }, [view, revision, p.verification, isLawyer]);
 
   useEffect(() => {
     let active = true;
@@ -270,73 +306,152 @@ export default function Workspace(props: WorkProps) {
       [c.title, c.city, c.summary].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())
   );
 
+  const activeCaseForAi = items.find((c) => c.id === caseId) || items[0];
+
+  const floatingDock = (view !== 'messages' || caseId) && (
+    <>
+      <button
+        className="assistant-floating-launcher"
+        onClick={() => {
+          setAssistantOpen((o) => {
+            const next = !o;
+            if (next) {
+              setChatOpen(false);
+              setChatTarget(null);
+            }
+            return next;
+          });
+        }}
+        aria-label="Abrir MatchAsistente IA"
+        title="MatchAsistente: Copiloto Jurídico con IA"
+      >
+        <Sparkles size={18} className="assistant-launcher-sparkle" />
+        <span>MatchAsistente</span>
+        <b className="ai-launcher-pill">IA</b>
+      </button>
+      {assistantOpen && (
+        <MatchAssistantChat
+          mode="floating"
+          onClose={() => setAssistantOpen(false)}
+          userRole={isLawyer ? 'lawyer' : 'client'}
+          caseContext={
+            activeCaseForAi
+              ? {
+                  caseTitle: activeCaseForAi.title,
+                  caseCategory: activeCaseForAi.category,
+                  caseSummary: activeCaseForAi.summary || activeCaseForAi.public_summary,
+                }
+              : undefined
+          }
+        />
+      )}
+      <ErrorBoundary fallbackTitle="No se pudo cargar la ventana de mensajes">
+        <Messenger
+          onAll={() => navigate('messages')}
+          userId={props.session.user.id}
+          userName={p.name}
+          userAvatar={avatar}
+          open={chatOpen}
+          target={chatTarget}
+          assistantOpen={assistantOpen}
+          onOpen={() => {
+            setAssistantOpen(false);
+            setChatOpen(true);
+          }}
+          onClose={() => {
+            setChatOpen(false);
+          }}
+          onSelect={(t) => {
+            setChatTarget(t);
+            if (t) {
+              setAssistantOpen(false);
+            }
+          }}
+          onCase={(id) => {
+            setChatOpen(false);
+            setChatTarget(null);
+            navigate('cases', id);
+          }}
+        />
+      </ErrorBoundary>
+    </>
+  );
+
   if (isLawyer && view === 'welcome' && !caseId) {
     return (
-      <LawyerHomeDashboard
-        initialLawyerName={p.name}
-        initialAvatar={avatar || ''}
-        initialProfile={p}
-        unreadMessages={unreadMsgCount}
-        onNavigate={(route) => {
-          if (route === 'inicio') navigate('welcome');
-          else if (route === 'casos') navigate('marketplace');
-          else if (route === 'propuestas') navigate('propuestas');
-          else if (route === 'mis-casos') navigate('cases');
-          else if (route === 'mensajes') navigate('messages');
-          else if (route === 'pagos') navigate('pagos');
-          else if (route === 'perfil') handleGoToProfile(profileTargetStep);
-          else if (route === 'configuracion') navigate('configuracion');
-          else if (route === 'admin') navigate('admin');
-          else if (route === 'help') props.onInfo('help');
-          else navigate('welcome');
-        }}
-        onOpenCase={(cId) => {
-          setCaseId(cId);
-          setView('marketplace');
-        }}
-        onGoToProfile={(step?: number) => {
-          handleGoToProfile(step);
-        }}
-        onLogout={props.onLogout}
-      />
+      <>
+        <LawyerHomeDashboard
+          userId={props.session.user.id}
+          initialLawyerName={p.name}
+          initialAvatar={avatar || ''}
+          initialProfile={p}
+          unreadMessages={unreadMsgCount}
+          onNavigate={(route) => {
+            if (route === 'inicio') navigate('welcome');
+            else if (route === 'casos') navigate('marketplace');
+            else if (route === 'propuestas') navigate('propuestas');
+            else if (route === 'mis-casos') navigate('cases');
+            else if (route === 'mensajes') navigate('messages');
+            else if (route === 'pagos') navigate('pagos');
+            else if (route === 'perfil') handleGoToProfile(profileTargetStep);
+            else if (route === 'configuracion') navigate('configuracion');
+            else if (route === 'admin') navigate('admin');
+            else if (route === 'help') props.onInfo('help');
+            else navigate('welcome');
+          }}
+          onOpenCase={(cId) => {
+            setCaseId(cId);
+            setView('marketplace');
+          }}
+          onOpenChat={openChat}
+          onGoToProfile={(step?: number) => {
+            handleGoToProfile(step);
+          }}
+          onLogout={props.onLogout}
+        />
+        {floatingDock}
+      </>
     );
   }
 
   if (isLawyer && view === 'profile' && !caseId) {
     return (
-      <LawyerOnboardingDashboard
-        initialLawyerName={p.name}
-        initialAvatar={avatar || ''}
-        initialProfile={p}
-        initialLinkedInSynced={Boolean(
-          (p.linkedin_url && p.linkedin_url.trim().length > 0) ||
-          (typeof window !== 'undefined' &&
-            localStorage.getItem('lexmarket.lawyer_onboarding_reset') !== 'true' &&
-            (localStorage.getItem('lexmarket.lawyer_linkedin_connected') === 'true' ||
-              localStorage.getItem('lexmarket.lawyer_onboarding_state')?.includes('"linkedInSynced":true')))
-        )}
-        targetStep={profileTargetStep}
-        activeMenu="perfil"
-        onNavigate={(route) => {
-          if (route === 'inicio') navigate('welcome');
-          else if (route === 'casos') navigate('marketplace');
-          else if (route === 'propuestas') navigate('propuestas');
-          else if (route === 'mis-casos') navigate('cases');
-          else if (route === 'mensajes') navigate('messages');
-          else if (route === 'pagos') navigate('pagos');
-          else if (route === 'perfil') navigate('profile');
-          else if (route === 'configuracion') navigate('configuracion');
-          else if (route === 'admin') navigate('admin');
-          else if (route === 'help') props.onInfo('help');
-          else navigate('welcome');
-        }}
-        onSaveProfile={async (data) => {
-          await api('me', 'PUT', data);
-          await props.onRefreshMe();
-          onNotice('Tu perfil profesional ha sido actualizado.');
-        }}
-        onLogout={props.onLogout}
-      />
+      <>
+        <LawyerOnboardingDashboard
+          initialLawyerName={p.name}
+          initialAvatar={avatar || ''}
+          initialProfile={p}
+          initialLinkedInSynced={Boolean(
+            (p.linkedin_url && p.linkedin_url.trim().length > 0) ||
+            (typeof window !== 'undefined' &&
+              localStorage.getItem('lexmarket.lawyer_onboarding_reset') !== 'true' &&
+              (localStorage.getItem('lexmarket.lawyer_linkedin_connected') === 'true' ||
+                localStorage.getItem('lexmarket.lawyer_onboarding_state')?.includes('"linkedInSynced":true')))
+          )}
+          targetStep={profileTargetStep}
+          activeMenu="perfil"
+          onNavigate={(route) => {
+            if (route === 'inicio') navigate('welcome');
+            else if (route === 'casos') navigate('marketplace');
+            else if (route === 'propuestas') navigate('propuestas');
+            else if (route === 'mis-casos') navigate('cases');
+            else if (route === 'mensajes') navigate('messages');
+            else if (route === 'pagos') navigate('pagos');
+            else if (route === 'perfil') navigate('profile');
+            else if (route === 'configuracion') navigate('configuracion');
+            else if (route === 'admin') navigate('admin');
+            else if (route === 'help') props.onInfo('help');
+            else navigate('welcome');
+          }}
+          onSaveProfile={async (data) => {
+            await api('me', 'PUT', data);
+            await props.onRefreshMe();
+            onNotice('Tu perfil profesional ha sido actualizado.');
+          }}
+          onLogout={props.onLogout}
+        />
+        {floatingDock}
+      </>
     );
   }
 
@@ -836,54 +951,128 @@ export default function Workspace(props: WorkProps) {
                     </p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', cursor: 'pointer' }}>
-                        <input type="checkbox" defaultChecked />
+                        <input
+                          type="checkbox"
+                          checked={notifPrefs.newCases}
+                          onChange={(e) => updateNotifPref('newCases', e.target.checked)}
+                        />
                         <span>Avisarme cuando se publique un caso relevante en mis áreas</span>
                       </label>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', cursor: 'pointer' }}>
-                        <input type="checkbox" defaultChecked />
+                        <input
+                          type="checkbox"
+                          checked={notifPrefs.messagesAndProposals}
+                          onChange={(e) => updateNotifPref('messagesAndProposals', e.target.checked)}
+                        />
                         <span>Notificaciones instantáneas de mensajes y propuestas</span>
                       </label>
                     </div>
                   </section>
                 </>
               ) : view === 'pagos' ? (
-                <>
-                  <div className="page-heading">
-                    <div>
-                      <span className="overline">HONORARIOS Y GESTIÓN FINANCIERA</span>
-                      <h1>Pagos y transacciones</h1>
-                      <p>Control transparente de tus honorarios con custodia protegida de MatchJurídico.</p>
-                    </div>
-                  </div>
+                (() => {
+                  const fmtCop = (n: number) =>
+                    new Intl.NumberFormat('es-CO', {
+                      style: 'currency',
+                      currency: 'COP',
+                      maximumFractionDigits: 0,
+                    }).format(n);
+                  const acceptedItems = isLawyer
+                    ? items.filter((it) => it.status === 'accepted')
+                    : items.filter((it) => it.accepted_proposal);
+                  const pendingItems = isLawyer
+                    ? items.filter((it) => it.status === 'pending')
+                    : items.filter((it) => Number(it.pending_proposals_count || 0) > 0);
+                  const agreedTotal = isLawyer
+                    ? acceptedItems.reduce((sum, it) => sum + (Number(it.amount) || 0), 0)
+                    : acceptedItems.reduce((sum, it) => sum + (Number(it.accepted_proposal?.amount) || 0), 0);
+                  const pendingTotal = isLawyer
+                    ? pendingItems.reduce((sum, it) => sum + (Number(it.amount) || 0), 0)
+                    : 0;
+                  return (
+                    <>
+                      <div className="page-heading">
+                        <div>
+                          <span className="overline">HONORARIOS Y ACUERDOS</span>
+                          <h1>Honorarios y acuerdos</h1>
+                          <p>
+                            Resumen real de tus propuestas aceptadas, montos acordados y condiciones de pago documentadas en cada caso.
+                          </p>
+                        </div>
+                      </div>
 
-                  <div className="stat-grid" style={{ marginBottom: '24px' }}>
-                    <div>
-                      <span>Honorarios acordados</span>
-                      <b>$0 COP</b>
-                    </div>
-                    <div>
-                      <span>En custodia protegida</span>
-                      <b>$0 COP</b>
-                    </div>
-                    <div>
-                      <span>Saldo disponible para retiro</span>
-                      <b>$0 COP</b>
-                    </div>
-                  </div>
+                      <div className="stat-grid" style={{ marginBottom: '24px' }}>
+                        <div>
+                          <span>Honorarios acordados</span>
+                          <b>{fmtCop(agreedTotal)} COP</b>
+                        </div>
+                        <div>
+                          <span>{isLawyer ? 'En propuestas pendientes' : 'Casos con propuestas pendientes'}</span>
+                          <b>{isLawyer ? `${fmtCop(pendingTotal)} COP` : pendingItems.length}</b>
+                        </div>
+                        <div>
+                          <span>Acuerdos activos</span>
+                          <b>{acceptedItems.length}</b>
+                        </div>
+                      </div>
 
-                  <section className="panel narrow">
-                    <h2>Garantía de custodia segura</h2>
-                    <p style={{ fontSize: '13.5px', lineHeight: '1.7', color: '#4a4344' }}>
-                      En MatchJurídico los clientes depositan los honorarios acordados en custodia antes de iniciar el trabajo legal.
-                      Una vez completadas las etapas o el servicio, los fondos se transfieren a tu cuenta bancaria registrada, garantizando pagos seguros y sin disputas.
-                    </p>
-                    <div style={{ marginTop: '20px' }}>
-                      <button type="button" className="button" onClick={() => navigate('marketplace')}>
-                        Explorar casos disponibles <ArrowRight size={17} />
-                      </button>
-                    </div>
-                  </section>
-                </>
+                      <section className="panel narrow" style={{ marginBottom: '20px' }}>
+                        <h2>Acuerdos registrados</h2>
+                        {loading ? (
+                          <p style={{ fontSize: '13.5px', color: '#6a5e60' }}>Cargando tus acuerdos…</p>
+                        ) : acceptedItems.length > 0 ? (
+                          <div className="proposals-list-table" style={{ marginTop: '12px' }}>
+                            {acceptedItems.map((it: any) => {
+                              const amount = isLawyer ? Number(it.amount || 0) : Number(it.accepted_proposal?.amount || 0);
+                              const terms = isLawyer ? it.payment_terms : it.accepted_proposal?.payment_terms;
+                              const title = isLawyer ? it.case?.title || 'Asunto legal' : it.title;
+                              const cid = isLawyer ? it.case_id : it.id;
+                              return (
+                                <div key={it.id} className="proposal-row-item">
+                                  <div className="proposal-info">
+                                    <h4 className="proposal-case-title">{title}</h4>
+                                    <span className="proposal-date">
+                                      Acordado: <strong>{fmtCop(amount)} COP</strong>
+                                      {terms ? ` · ${terms}` : ''}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="proposal-action-btn"
+                                    onClick={() => cid && navigate(isLawyer ? 'cases' : 'cases', cid)}
+                                  >
+                                    Ver caso →
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p style={{ fontSize: '13.5px', color: '#6a5e60', lineHeight: 1.6 }}>
+                            Todavía no tienes propuestas aceptadas registradas. Cuando un acuerdo sea elegido en un caso, aparecerá aquí con su valor y condiciones.
+                          </p>
+                        )}
+                      </section>
+
+                      <section className="panel narrow">
+                        <h2>Cómo funcionan los pagos actualmente</h2>
+                        <p style={{ fontSize: '13.5px', lineHeight: '1.7', color: '#4a4344' }}>
+                          En MatchJurídico cada propuesta deja por escrito el alcance, lo que no incluye, el plazo estimado y la forma de pago antes de empezar.
+                          El pago de honorarios se realiza directamente entre cliente y profesional conforme a las condiciones acordadas en el expediente.
+                        </p>
+                        <div style={{ marginTop: '20px' }}>
+                          <button
+                            type="button"
+                            className="button"
+                            onClick={() => navigate(isLawyer ? 'marketplace' : 'cases')}
+                          >
+                            {isLawyer ? 'Explorar casos disponibles' : 'Ir a mis casos'} <ArrowRight size={17} />
+                          </button>
+                        </div>
+                      </section>
+                    </>
+                  );
+                })()
               ) : view === 'admin' ? (
                 <AdminPanel
                   data={admin}
@@ -1069,72 +1258,14 @@ export default function Workspace(props: WorkProps) {
             else navigate('cases');
           }}
           onReady={async (data) => {
-            const id = await importIntake(props.session.user.id, onNotice, data);
+            const id = await importIntake(props.session.user.id, onNotice, data, true);
             navigate('cases', id);
             setRevision((n) => n + 1);
             return id;
           }}
         />
       )}
-      {(view !== 'messages' || caseId) && (
-        <>
-          <button
-            className="assistant-floating-launcher"
-            onClick={() => {
-              setAssistantOpen((o) => {
-                const next = !o;
-                if (next) {
-                  setChatOpen(false);
-                  setChatTarget(null);
-                }
-                return next;
-              });
-            }}
-            aria-label="Abrir MatchAsistente IA"
-            title="MatchAsistente: Copiloto Jurídico con IA"
-          >
-            <Sparkles size={18} className="assistant-launcher-sparkle" />
-            <span>MatchAsistente</span>
-            <b className="ai-launcher-pill">IA</b>
-          </button>
-          {assistantOpen && (
-            <MatchAssistantChat
-              mode="floating"
-              onClose={() => setAssistantOpen(false)}
-              userRole={isLawyer ? 'lawyer' : 'client'}
-            />
-          )}
-          <ErrorBoundary fallbackTitle="No se pudo cargar la ventana de mensajes">
-            <Messenger
-              onAll={() => navigate('messages')}
-              userId={props.session.user.id}
-              userName={p.name}
-              userAvatar={avatar}
-              open={chatOpen}
-              target={chatTarget}
-              assistantOpen={assistantOpen}
-              onOpen={() => {
-                setAssistantOpen(false);
-                setChatOpen(true);
-              }}
-              onClose={() => {
-                setChatOpen(false);
-              }}
-              onSelect={(t) => {
-                setChatTarget(t);
-                if (t) {
-                  setAssistantOpen(false);
-                }
-              }}
-              onCase={(id) => {
-                setChatOpen(false);
-                setChatTarget(null);
-                navigate('cases', id);
-              }}
-            />
-          </ErrorBoundary>
-        </>
-      )}
+      {floatingDock}
     </div>
   );
 }

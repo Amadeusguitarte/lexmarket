@@ -100,12 +100,12 @@ export default function AbogadosPage() {
         <CaseIntake
           signedIn={!!session}
           onClose={() => setShowCaseIntake(false)}
-          onReady={async () => {
+          onReady={async (data) => {
             if (session) {
-              await importIntake(session.user.id, setNotice);
+              await importIntake(session.user.id, setNotice, data, true);
               setShowCaseIntake(false);
-              const data = await api('cases');
-              setCases(data.items || []);
+              const casesRes = await api('cases');
+              setCases(casesRes.items || []);
             }
           }}
         />

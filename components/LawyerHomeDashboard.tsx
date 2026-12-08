@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import LawyerSidebar from './LawyerSidebar';
 import Toast from './Toast';
+import Notifications from './Notifications';
+import { api, browserDB } from '@/lib/browser';
 import {
   calculateProfileProgress,
   getFirstIncompleteStep,
@@ -40,6 +42,7 @@ import {
 } from '@/lib/lawyer-profile';
 
 export interface LawyerHomeDashboardProps {
+  userId?: string;
   initialLawyerName?: string;
   lawyerName?: string;
   initialAvatar?: string;
@@ -50,6 +53,7 @@ export interface LawyerHomeDashboardProps {
   cases?: any[];
   onNavigate?: (route: string) => void;
   onOpenCase?: (caseId: string) => void;
+  onOpenChat?: (caseId: string, lawyerId: string) => void;
   onGoToProfile?: (step?: number) => void;
   onLogout?: () => void;
   unreadMessages?: number;
@@ -108,67 +112,26 @@ function getInitials(name?: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-const CURATED_CASES_FALLBACK: CaseItem[] = [
-  {
-    id: 'curated-civil-1',
-    title: 'Incumplimiento de contrato de arrendamiento comercial',
-    category: 'Derecho Civil',
-    subcategory: 'Arrendamientos y restitución',
-    city: 'Bogotá, D.C.',
-    modality: 'Remoto',
-    published_at: 'Hace 34 min',
-    budget_cop: '$800.000 – $1.200.000 COP',
-    urgency: 'media',
-    proposals_count: 2,
-    summary: 'Arrendador busca representación para proceso de restitución de inmueble comercial por mora de 3 cánones y restitución de servicios públicos.',
-    is_curated: true,
-  },
-  {
-    id: 'curated-laboral-1',
-    title: 'Despido injustificado y liquidación laboral ejecutiva',
-    category: 'Derecho Laboral',
-    subcategory: 'Indemnizaciones y fueros',
-    city: 'Medellín, Antioquia',
-    modality: 'Híbrido',
-    published_at: 'Hace 1 hora',
-    budget_cop: '$1.500.000 – $2.200.000 COP',
-    urgency: 'alta',
-    proposals_count: 1,
-    summary: 'Colaborador con 5 años de antigüedad despedido sin justa causa legal comprobable. Cuenta con soportes contables y comunicaciones.',
-    is_curated: true,
-  },
-  {
-    id: 'curated-comercial-1',
-    title: 'Disolución societaria y partición de activos SAS',
-    category: 'Derecho Comercial',
-    subcategory: 'Corporativo y societario',
-    city: 'Cali, Valle del Cauca',
-    modality: 'Presencial',
-    published_at: 'Hace 3 horas',
-    budget_cop: '$2.500.000 – $4.000.000 COP',
-    urgency: 'normal',
-    proposals_count: 3,
-    summary: 'Diferencia patrimonial entre 2 socios con participación paritaria (50/50) sobre inventario de maquinaria y patentes.',
-    is_curated: true,
-  },
-  {
-    id: 'curated-tributario-1',
-    title: 'Defensa en pliego de cargos sancionatorio DIAN',
-    category: 'Derecho Tributario',
-    subcategory: 'Fiscal y aduanero',
-    city: 'Remoto nacional',
-    modality: 'Remoto',
-    published_at: 'Hace 5 horas',
-    budget_cop: '$1.800.000 – $3.000.000 COP',
-    urgency: 'alta',
-    proposals_count: 0,
-    summary: 'Notificación de emplazamiento para corregir declaración de IVA año gravable 2023 con presunta inexactitud en compras exentas.',
-    is_curated: true,
-  },
-];
+function formatRelativeTime(iso?: string): string {
+  if (!iso) return 'Reciente';
+  try {
+    const diff = Date.now() - new Date(iso).getTime();
+    if (isNaN(diff) || diff < 0) return 'Ahora';
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return mins <= 1 ? 'Hace un momento' : `Hace ${mins} min`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `Hace ${hours} h`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `Hace ${days} d`;
+    return new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+  } catch {
+    return 'Reciente';
+  }
+}
 
 export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   const {
+    userId,
     initialLawyerName = '',
     lawyerName: propLawyerName,
     initialAvatar = '',
@@ -179,6 +142,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
     cases: propCases,
     onNavigate,
     onOpenCase,
+    onOpenChat,
     onGoToProfile,
     onLogout,
     unreadMessages = 0,
@@ -192,11 +156,24 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   const [cases, setCases] = useState<CaseItem[]>(() => {
     if (propCases && Array.isArray(propCases) && propCases.length > 0) return propCases;
     if (initialCases && Array.isArray(initialCases) && initialCases.length > 0) return initialCases;
-    return CURATED_CASES_FALLBACK;
+    return [];
   });
   const [proposals, setProposals] = useState<ProposalItem[]>([]);
   const [activeCases, setActiveCases] = useState<ActiveCaseItem[]>([]);
-  const [savedCases, setSavedCases] = useState<Set<string>>(() => new Set());
+  const [realNotifications, setRealNotifications] = useState<any[]>([]);
+  const savedStorageKey = `lexmarket.saved_cases.${userId || 'lawyer'}`;
+  const [savedCases, setSavedCases] = useState<Set<string>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(savedStorageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return new Set(parsed.filter(Boolean));
+        }
+      } catch {}
+    }
+    return new Set();
+  });
   const [assistantModalOpen, setAssistantModalOpen] = useState(false);
   const [assistantPrompt, setAssistantPrompt] = useState('');
   const [assistantResponse, setAssistantResponse] = useState('');
@@ -232,46 +209,39 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   const pendingSteps = getPendingSteps(profile);
   const firstIncomplete = getFirstIncompleteStep(profile);
 
-  // Load cases and proposals from backend
+  // Load REAL authenticated cases, proposals, active engagements, and notifications from backend
   useEffect(() => {
+    if (!browserDB()) return;
     let active = true;
     setLoadingCases(true);
 
-    // Fetch marketplace listings
-    fetch('/api/marketplace')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('no listings'))))
+    api('marketplace')
       .then((data) => {
         if (!active) return;
-        if (data?.items && Array.isArray(data.items) && data.items.length > 0) {
-          const mapped: CaseItem[] = data.items.slice(0, 8).map((it: any) => ({
-            id: it.id,
+        if (data?.items && Array.isArray(data.items)) {
+          const mapped: CaseItem[] = data.items.slice(0, 12).map((it: any) => ({
+            id: it.case_id || it.id,
             title: it.title || 'Asunto legal sin título',
             category: it.category || 'General',
-            subcategory: it.subcategory || it.sub_category || 'Consulta legal',
+            subcategory: it.service || it.subcategory || 'Asesoría legal',
             city: it.city || 'Colombia',
-            modality: it.modality || (it.city?.toLowerCase().includes('remoto') ? 'Remoto' : 'Híbrido'),
-            published_at: it.created_at ? new Date(it.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : 'Reciente',
-            budget_cop: it.budget || it.budget_range || (it.min_rate ? `$${it.min_rate} COP` : 'A convenir'),
-            urgency: it.urgency || 'normal',
+            modality: it.city?.toLowerCase().includes('remoto') ? 'Remoto' : 'Virtual / Presencial',
+            published_at: formatRelativeTime(it.created_at),
+            budget_cop: it.budget || it.budget_range || undefined,
+            urgency: it.urgency === 'urgent' ? 'alta' : it.urgency === 'soon' ? 'media' : 'normal',
             proposals_count: typeof it.proposals_count === 'number' ? it.proposals_count : 0,
-            summary: it.summary || it.description || '',
+            summary: it.summary || it.public_summary || '',
             is_curated: false,
           }));
           setCases(mapped);
-        } else {
-          setCases(CURATED_CASES_FALLBACK);
         }
       })
-      .catch(() => {
-        if (active) setCases(CURATED_CASES_FALLBACK);
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setLoadingCases(false);
       });
 
-    // Fetch proposals
-    fetch('/api/proposals')
-      .then((res) => (res.ok ? res.json() : Promise.resolve({ items: [] })))
+    api('proposals')
       .then((data) => {
         if (!active) return;
         if (data?.items && Array.isArray(data.items)) {
@@ -282,32 +252,38 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             status: it.status || 'sent',
             amount: it.amount || it.fee,
             submitted_at: it.created_at ? new Date(it.created_at).toLocaleDateString('es-CO') : 'Reciente',
-            note: it.message || it.summary,
+            note: it.scope || it.message || it.summary,
           }));
           setProposals(mappedProposals);
         }
       })
       .catch(() => {});
 
-    // Fetch hired active cases
-    fetch('/api/cases')
-      .then((res) => (res.ok ? res.json() : Promise.resolve({ items: [] })))
+    api('cases')
       .then((data) => {
         if (!active) return;
         if (data?.items && Array.isArray(data.items)) {
           const activeHired = data.items
-            .filter((c: any) => c.status === 'hired' || c.status === 'in_progress' || c.status === 'accepted')
+            .filter((c: any) => c.status === 'engaged' || c.status === 'hired' || c.status === 'in_progress' || c.status === 'accepted')
             .map((c: any) => ({
               id: c.id,
               title: c.title,
-              client_name: c.client_name || 'Cliente particular',
+              client_name: c.client_name || 'Cliente',
               status: 'En curso',
-              next_action: c.next_action || 'Revisar documentación aportada',
+              next_action: c.next_action || 'Revisar documentación y coordinar pasos',
               pending_messages: c.unread_messages || 0,
-              pending_docs: c.new_docs || 0,
-              next_date: c.deadline || 'Sin fecha límite inmediata',
+              pending_docs: c.documents_count || 0,
+              next_date: c.updated_at ? formatRelativeTime(c.updated_at) : undefined,
             }));
           setActiveCases(activeHired);
+        }
+      })
+      .catch(() => {});
+
+    api('notifications')
+      .then((data) => {
+        if (active && Array.isArray(data?.items)) {
+          setRealNotifications(data.items.slice(0, 5));
         }
       })
       .catch(() => {});
@@ -334,43 +310,37 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   const sortedCases = [...filteredCases].sort((a, b) => {
     if (!hasSpecialties) return 0;
     const aMatch = profile.specialties!.some((s: string) =>
-      a.category.toLowerCase().includes(s.toLowerCase()) ||
-      (a.subcategory && a.subcategory.toLowerCase().includes(s.toLowerCase()))
+      a.category.toLowerCase().includes(s.toLowerCase().replace(/^derecho\s+/i, '')) ||
+      (a.subcategory && a.subcategory.toLowerCase().includes(s.toLowerCase().replace(/^derecho\s+/i, '')))
     );
     const bMatch = profile.specialties!.some((s: string) =>
-      b.category.toLowerCase().includes(s.toLowerCase()) ||
-      (b.subcategory && b.subcategory.toLowerCase().includes(s.toLowerCase()))
+      b.category.toLowerCase().includes(s.toLowerCase().replace(/^derecho\s+/i, '')) ||
+      (b.subcategory && b.subcategory.toLowerCase().includes(s.toLowerCase().replace(/^derecho\s+/i, '')))
     );
     if (aMatch && !bMatch) return -1;
     if (!aMatch && bMatch) return 1;
     return 0;
   });
 
-  // Recent activity sample events
+  // Real recent activity from notifications + verification state
   const activityEvents: ActivityEvent[] = [
+    ...realNotifications.map((n) => ({
+      id: 'notif-' + n.id,
+      title: n.title || 'Novedad en tu cuenta',
+      desc: n.kind === 'invite' ? 'Un cliente te invitó a revisar su caso' : n.kind === 'message' ? 'Nuevo mensaje recibido' : undefined,
+      time: formatRelativeTime(n.created_at),
+      type: (n.kind === 'message' ? 'message' : 'new_case') as ActivityEvent['type'],
+      target_route: n.case_id ? 'casos' : 'mensajes',
+      target_id: n.case_id,
+    })),
     {
-      id: 'act-1',
-      title: 'Nuevo caso en tu área',
-      desc: 'Incumplimiento de contrato de arrendamiento en Bogotá',
-      time: 'Hace 34 min',
-      type: 'new_case',
-      target_route: 'casos',
-    },
-    {
-      id: 'act-2',
-      title: 'Oportunidad recomendada',
-      desc: 'Despido injustificado en Medellín disponible para propuesta',
-      time: 'Hace 1 hora',
-      type: 'new_case',
-      target_route: 'casos',
-    },
-    {
-      id: 'act-3',
-      title: 'Verificación de credenciales',
-      desc: profile.verification === 'verified'
-        ? 'Tarjeta profesional CSJ validada ante el Consejo Superior'
-        : 'Sube tu tarjeta profesional para activar propuestas ilimitadas',
-      time: 'Hoy',
+      id: 'act-verification',
+      title: 'Estado de habilitación CSJ',
+      desc:
+        profile.verification === 'verified'
+          ? 'Tarjeta profesional validada ante el Consejo Superior de la Judicatura'
+          : 'Completa y envía tu tarjeta profesional para habilitar propuestas ilimitadas',
+      time: profile.verification === 'verified' ? 'Activa' : 'Pendiente',
       type: 'system',
       target_route: 'perfil',
     },
@@ -439,6 +409,9 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
         next.add(id);
         setToastMessage('Caso guardado en tus favoritos');
       }
+      try {
+        localStorage.setItem(savedStorageKey, JSON.stringify(Array.from(next)));
+      } catch {}
       return next;
     });
   };
@@ -537,15 +510,26 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
           </div>
 
           <div className="lawyer-topbar-right">
-            <button
-              type="button"
-              className="lawyer-bell-btn"
-              aria-label="Notificaciones"
-              onClick={() => setToastMessage('No tienes notificaciones pendientes')}
-            >
-              <Bell size={20} strokeWidth={1.9} />
-              {unreadMessages > 0 && <span className="lawyer-bell-badge">{unreadMessages}</span>}
-            </button>
+            {userId ? (
+              <Notifications
+                userId={userId}
+                onSelect={(n) => {
+                  if (n.lawyer_id && n.case_id && onOpenChat) onOpenChat(n.case_id, n.lawyer_id);
+                  else if (n.case_id && onOpenCase) onOpenCase(n.case_id);
+                  else onNavigate?.('perfil');
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                className="lawyer-bell-btn"
+                aria-label="Notificaciones"
+                onClick={() => onNavigate?.('mensajes')}
+              >
+                <Bell size={20} strokeWidth={1.9} />
+                {unreadMessages > 0 && <span className="lawyer-bell-badge">{unreadMessages}</span>}
+              </button>
+            )}
 
             <div
               className="lawyer-user-profile-menu"
@@ -738,7 +722,37 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
 
                 {/* Editorial List of Cases */}
                 <div className="editorial-cases-list">
-                  {sortedCases.slice(0, 4).map((c) => {
+                  {loadingCases && sortedCases.length === 0 ? (
+                    <div className="editorial-empty-state">
+                      <p className="empty-state-desc">Buscando oportunidades publicadas en tiempo real…</p>
+                    </div>
+                  ) : sortedCases.length === 0 ? (
+                    <div className="editorial-empty-state">
+                      <div className="empty-state-icon">
+                        <Briefcase size={28} strokeWidth={1.5} />
+                      </div>
+                      <h4 className="empty-state-title">
+                        {searchQuery.trim()
+                          ? 'No encontramos casos con esa búsqueda'
+                          : 'Aún no hay casos publicados disponibles'}
+                      </h4>
+                      <p className="empty-state-desc">
+                        {searchQuery.trim()
+                          ? 'Prueba con otra ciudad, especialidad o borra el filtro.'
+                          : 'En cuanto los clientes publiquen nuevos asuntos legales, aparecerán aquí automáticamente.'}
+                      </p>
+                      <button
+                        type="button"
+                        className="empty-state-cta"
+                        onClick={() => {
+                          if (searchQuery.trim()) setSearchQuery('');
+                          else onNavigate?.('casos');
+                        }}
+                      >
+                        {searchQuery.trim() ? 'Limpiar búsqueda' : 'Ir al explorador de casos →'}
+                      </button>
+                    </div>
+                  ) : sortedCases.slice(0, 4).map((c) => {
                     const isBookmarked = savedCases.has(c.id);
                     return (
                       <article
@@ -1005,7 +1019,9 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                       key={ev.id}
                       className="activity-item"
                       onClick={() => {
-                        if (ev.target_route === 'perfil') {
+                        if (ev.target_id && onOpenCase) {
+                          onOpenCase(ev.target_id);
+                        } else if (ev.target_route === 'perfil') {
                           if (onGoToProfile) onGoToProfile(firstIncomplete);
                           else onNavigate?.('perfil');
                         } else if (ev.target_route) {
@@ -1030,9 +1046,9 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                   <ShieldCheck size={20} className="text-[#722f37]" />
                 </div>
                 <div className="security-text">
-                  <h5>Ecosistema Seguro</h5>
+                  <h5>Acuerdos claros y trazables</h5>
                   <p>
-                    Tus pagos y honorarios son custodiados en escrow hasta la culminación de cada hito profesional.
+                    Cada propuesta documenta alcance, exclusiones, plazos y honorarios antes de iniciar el acompañamiento legal.
                   </p>
                 </div>
               </div>

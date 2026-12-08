@@ -85,11 +85,11 @@ test('ClientAdaptiveDashboard renders Option 2 (Borrador en progreso) with 5-ste
  assert.match(doc.querySelector('.section-title')!.textContent!,/Abogados recomendados para tu caso/);
 });
 
-test('ClientAdaptiveDashboard renders Option 3 (Caso publicado recibiendo propuestas)',async()=>{
+test('ClientAdaptiveDashboard renders Option 3 (Caso publicado con datos reales)',async()=>{
  const {default:ClientAdaptiveDashboard}=await import('../components/ClientAdaptiveDashboard');
  const html=renderToStaticMarkup(React.createElement(ClientAdaptiveDashboard,{
    user:{id:'test',name:'Louis Arteaga'},
-   items:[{id:'pub-1',status:'published',title:'Incumplimiento de contrato de arrendamiento',category:'Arrendamientos',city:'Bogotá'} as any],
+   items:[{id:'pub-1',status:'published',title:'Incumplimiento de contrato de arrendamiento',category:'Arrendamientos',city:'Bogotá',requests_count:2,proposals_count:1} as any],
    onOpenCase:()=>{},
    onContinueDraft:()=>{},
    onCreateCase:()=>{},
@@ -100,16 +100,27 @@ test('ClientAdaptiveDashboard renders Option 3 (Caso publicado recibiendo propue
  assert.ok(doc.querySelector('.status-published-stepper-box'));
  assert.match(doc.querySelector('.status-pill-green')!.textContent!,/Publicado/);
  assert.ok(doc.querySelector('.stepper-dot-badge'));
- assert.equal(doc.querySelector('.stepper-dot-badge')!.textContent!,'3');
+ assert.equal(doc.querySelector('.stepper-dot-badge')!.textContent!,'1');
+ assert.match(html,/2 abogados interesados/);
  assert.match(doc.querySelector('.status-published-stepper-box .button-burgundy')!.textContent!,/Ver mi caso/);
- assert.ok(doc.querySelector('.lawyer-actions-btns'));
+ assert.doesNotMatch(html,/Andrea Gómez/);
 });
 
-test('ClientAdaptiveDashboard renders Option 4 (Caso en curso con abogado elegido)',async()=>{
+test('ClientAdaptiveDashboard renders Option 4 (Caso en curso con abogado elegido real)',async()=>{
  const {default:ClientAdaptiveDashboard}=await import('../components/ClientAdaptiveDashboard');
  const html=renderToStaticMarkup(React.createElement(ClientAdaptiveDashboard,{
    user:{id:'test',name:'Louis Arteaga'},
-   items:[{id:'eng-1',status:'engaged',title:'Incumplimiento de contrato de arrendamiento',category:'Arrendamientos',city:'Bogotá'} as any],
+   items:[{
+     id:'eng-1',
+     status:'engaged',
+     title:'Incumplimiento de contrato de arrendamiento',
+     category:'Arrendamientos',
+     city:'Bogotá',
+     selected_lawyer:'00000000-0000-4000-8000-000000000010',
+     selected_lawyer_profile:{id:'00000000-0000-4000-8000-000000000010',name:'Dra. Camila Soto',city:'Bogotá',specialties:['Derecho Civil','Arrendamientos']},
+     documents:[{id:'d1',name:'Contrato real.pdf',state:'clean'}],
+     recent_events:[{id:'e1',title:'Encargo confirmado',created_at:new Date().toISOString()}]
+   } as any],
    onOpenCase:()=>{},
    onContinueDraft:()=>{},
    onCreateCase:()=>{},
@@ -119,12 +130,15 @@ test('ClientAdaptiveDashboard renders Option 4 (Caso en curso con abogado elegid
  assert.equal(doc.querySelector('.adaptive-state-bar'),null);
  assert.ok(doc.querySelector('.in-progress-full-card'));
  assert.match(doc.querySelector('.status-case-name')!.textContent!,/Incumplimiento de contrato/);
- assert.match(doc.querySelector('.status-assigned-sub')!.textContent!,/Abogado asignado: Andrea Gómez/);
+ assert.match(doc.querySelector('.status-assigned-sub')!.textContent!,/Abogado asignado: Dra\. Camila Soto/);
  assert.ok(doc.querySelector('.in-progress-details-grid'));
  assert.ok(doc.querySelector('.lawyer-assigned-panel'));
  assert.ok(doc.querySelector('.pill-en-curso'));
  assert.ok(doc.querySelector('.next-steps-panel'));
  assert.ok(doc.querySelector('.case-documents-panel'));
+ assert.match(html,/Contrato real\.pdf/);
+ assert.match(html,/Encargo confirmado/);
+ assert.doesNotMatch(html,/Andrea Gómez/);
 });
 
 test('profile view allows changing photo or leaving anonymous without hardcoded google phrase',async()=>{

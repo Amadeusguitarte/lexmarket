@@ -24,13 +24,28 @@ export default function LawyerDirectory({
   const [sortBy, setSortBy] = useState('recommended');
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const qSearch = sp.get('search');
+      const qCategory = sp.get('category');
+      const qCity = sp.get('city');
+      if (qSearch) setSearch(qSearch);
+      if (qCategory) {
+        const matched = lawyerCategories.find(
+          c => c.toLowerCase() === qCategory.toLowerCase() || c.toLowerCase().includes(qCategory.toLowerCase().replace(/^derecho\s+/i, ''))
+        );
+        setCategory(matched || '');
+        if (!matched) setSearch(prev => prev || qCategory);
+      }
+      if (qCity) setCity(qCity);
+    }
     let active = true;
     setLoading(true);
     fetch('/api/professionals')
       .then(res => res.json())
       .then(data => {
         if (active) {
-          if (data.items && data.items.length > 0) {
+          if (Array.isArray(data.items)) {
             setLawyers(data.items);
           }
           setLoading(false);

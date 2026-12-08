@@ -15,6 +15,11 @@ export interface MatchAssistantChatProps {
   subtitle?: string;
   chips?: string[];
   userRole?: 'client' | 'lawyer';
+  caseContext?: {
+    caseTitle?: string;
+    caseCategory?: string;
+    caseSummary?: string;
+  };
   onClose?: () => void;
   className?: string;
   isDockedLeft?: boolean;
@@ -40,6 +45,7 @@ export default function MatchAssistantChat({
   subtitle = 'Te oriento sobre leyes colombianas, trámites y evaluación de propuestas.',
   chips,
   userRole = 'client',
+  caseContext,
   onClose,
   className = '',
   isDockedLeft = false
@@ -102,7 +108,10 @@ export default function MatchAssistantChat({
         body: JSON.stringify({
           query: q,
           history: apiHistory,
-          context: { role: userRole }
+          context: {
+            role: userRole,
+            ...(caseContext || {})
+          }
         })
       });
 
