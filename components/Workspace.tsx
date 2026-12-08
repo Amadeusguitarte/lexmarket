@@ -39,6 +39,10 @@ import LawyerOnboardingDashboard from './LawyerOnboardingDashboard';
 import LawyerHomeDashboard from './LawyerHomeDashboard';
 import ClientAdaptiveDashboard from './ClientAdaptiveDashboard';
 import MatchAssistantChat from './MatchAssistantChat';
+import LawyerDirectory from './LawyerDirectory';
+import LawyerProfileView from './LawyerProfileView';
+import InviteModal from './InviteModal';
+import type { LawyerData } from './LawyerCard';
 import { calculateProfileProgress, getFirstIncompleteStep } from '@/lib/lawyer-profile';
 import { draftStore } from '@/lib/intake';
 import ErrorBoundary from './ErrorBoundary';
@@ -106,6 +110,11 @@ export default function Workspace(props: WorkProps) {
     return 1;
   });
   const [unreadMsgCount, setUnreadMsgCount] = useState<number>(0);
+  const [directorySearch, setDirectorySearch] = useState('');
+  const [directoryCategory, setDirectoryCategory] = useState('');
+  const [selectedLawyerId, setSelectedLawyerId] = useState('');
+  const [inviteLawyer, setInviteLawyer] = useState<LawyerData | null>(null);
+  const [pipelineFilter, setPipelineFilter] = useState<'all' | 'engaged' | 'granted' | 'requested'>('all');
   const [notifPrefs, setNotifPrefs] = useState<{ newCases: boolean; messagesAndProposals: boolean }>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -232,6 +241,7 @@ export default function Workspace(props: WorkProps) {
     if (cid) return `/casos/${cid}`;
     if (v === 'cases') return '/mis-casos';
     if (v === 'messages') return '/mensajes';
+    if (v === 'directory') return '/explorar';
     if (v === 'propuestas') return '/propuestas';
     if (v === 'marketplace') return '/casos';
     if (v === 'profile') return isLawyer ? '/dashboard/perfil' : '/mi-perfil';
@@ -300,11 +310,17 @@ export default function Workspace(props: WorkProps) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const filtered = items.filter(
-    (c) =>
+  const filtered = items.filter((c) => {
+    if (isLawyer && view === 'cases' && pipelineFilter !== 'all') {
+      if (pipelineFilter === 'engaged' && c.status !== 'engaged') return false;
+      if (pipelineFilter === 'granted' && !(c.access_state === 'granted' && c.status !== 'engaged')) return false;
+      if (pipelineFilter === 'requested' && c.access_state !== 'requested') return false;
+    }
+    return (
       (!category || c.category === category) &&
       [c.title, c.city, c.summary].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())
-  );
+    );
+  });
 
   const activeCaseForAi = items.find((c) => c.id === caseId) || items[0];
 
@@ -505,12 +521,11 @@ export default function Workspace(props: WorkProps) {
           <div className="workspace-label">TU ESPACIO</div>
           <nav aria-label="Tu espacio">
             {[
-              { id: 'welcome', label: 'Explorar', icon: Compass },
-              { id: 'asistente', label: 'MatchAsistente (IA)', icon: Sparkles },
+              { id: 'welcome', label: 'Inicio', icon: Home },
               { id: 'cases', label: 'Mis casos', icon: FolderOpen },
+              { id: 'directory', label: 'Abogados', icon: Users },
               { id: 'messages', label: 'Mensajes', icon: MessageCircle },
-              { id: 'find_lawyers', label: 'Encontrar abogados', icon: Users },
-              { id: 'legal_resources', label: 'Recursos legales', icon: FileText },
+              { id: 'pagos', label: 'Honorarios', icon: BriefcaseBusiness },
               { id: 'profile', label: 'Mi perfil', icon: Settings },
               ...(me.admin ? [{ id: 'admin', label: 'Administración', icon: ShieldCheck }] : []),
             ].map((n) => (
@@ -518,27 +533,12 @@ export default function Workspace(props: WorkProps) {
                 key={n.id}
                 className={view === n.id && !caseId ? 'selected' : ''}
                 onClick={() => {
-                  if (n.id === 'find_lawyers') {
-                    window.location.href = '/abogados';
-                  } else if (n.id === 'asistente') {
-                    setAssistantOpen(true);
-                    if (view !== 'welcome' || caseId) navigate('welcome');
-                    setTimeout(() => {
-                      const el = document.getElementById('match-asistente-box') || document.querySelector('.match-assistant-card');
-                      if (el) {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        const input = el.querySelector('input') as HTMLInputElement | null;
-                        if (input) input.focus();
-                      }
-                    }, 120);
-                  } else if (n.id === 'legal_resources') {
-                    if (view !== 'welcome' || caseId) navigate('welcome');
-                    setTimeout(() => {
-                      document.getElementById('recursos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 120);
-                  } else {
-                    navigate(n.id);
+                  if (n.id === 'directory') {
+                    setSelectedLawyerId('');
+                    setDirectorySearch('');
+                    setDirectoryCategory('');
                   }
+                  navigate(n.id);
                 }}
               >
                 <n.icon size={19} />
@@ -694,6 +694,22 @@ export default function Workspace(props: WorkProps) {
                     onCase={(id) => navigate('cases', id)}
                   />
                 </ErrorBoundary>
+              ) : view === 'directory' ? (
+                selectedLawyerId ? (
+                  <LawyerProfileView
+                    id={selectedLawyerId}
+                    onBack={() => setSelectedLawyerId('')}
+                    onInvite={(lawyer) => setInviteLawyer(lawyer)}
+                  />
+                ) : (
+                  <LawyerDirectory
+                    embedded
+                    initialSearch={directorySearch}
+                    initialCategory={directoryCategory}
+                    onViewProfile={(lid) => setSelectedLawyerId(lid)}
+                    onInvite={(lawyer) => setInviteLawyer(lawyer)}
+                  />
+                )
               ) : view === 'welcome' ? (
                 <ClientAdaptiveDashboard
                   loading={!initialLoaded && items.length === 0 && draftLoading}
@@ -713,6 +729,12 @@ export default function Workspace(props: WorkProps) {
                     else navigate(dest);
                   }}
                   onOpenChat={openChat}
+                  onExploreDirectory={(opts) => {
+                    setDirectorySearch(opts?.search || '');
+                    setDirectoryCategory(opts?.category || '');
+                    setSelectedLawyerId(opts?.lawyerId || '');
+                    navigate('directory');
+                  }}
                 />
               ) : view === 'profile' ? (
                 <>
@@ -1151,6 +1173,27 @@ export default function Workspace(props: WorkProps) {
                           </div>
                         </div>
                       )}
+                      {view === 'cases' && isLawyer && (
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }} role="tablist" aria-label="Filtrar casos por etapa">
+                          {[
+                            { id: 'all', label: `Todos (${items.length})` },
+                            { id: 'engaged', label: `En curso (${items.filter((c) => c.status === 'engaged').length})` },
+                            { id: 'granted', label: `Con acceso (${items.filter((c) => c.access_state === 'granted' && c.status !== 'engaged').length})` },
+                            { id: 'requested', label: `Solicitudes (${items.filter((c) => c.access_state === 'requested').length})` },
+                          ].map((tabItem) => (
+                            <button
+                              key={tabItem.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={pipelineFilter === tabItem.id}
+                              className={`button small ${pipelineFilter === tabItem.id ? 'button-burgundy' : 'outline'}`}
+                              onClick={() => setPipelineFilter(tabItem.id as any)}
+                            >
+                              {tabItem.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <div className="list-toolbar">
                         <div className="search">
                           <Search size={18} />
@@ -1197,7 +1240,11 @@ export default function Workspace(props: WorkProps) {
                               {c.summary && <p>{c.summary}</p>}
                               <span className="case-location">{c.city} · Colombia</span>
                               <div className="case-card-bottom">
-                                <span>{view === 'marketplace' ? c.service : statusLabels[c.access_state || c.status]}</span>
+                                <span>
+                                  {view === 'marketplace'
+                                    ? `${c.service || 'Consulta'}${c.documents_count > 0 ? ` · ${c.documents_count} doc(s)` : ''}${typeof c.proposals_count === 'number' ? (c.proposals_count === 0 ? ' · Sé el primero' : ` · ${c.proposals_count} prop.`) : ''}`
+                                    : statusLabels[c.access_state || c.status]}
+                                </span>
                                 <ArrowRight size={18} />
                               </div>
                             </button>
@@ -1262,6 +1309,22 @@ export default function Workspace(props: WorkProps) {
             navigate('cases', id);
             setRevision((n) => n + 1);
             return id;
+          }}
+        />
+      )}
+      {inviteLawyer && (
+        <InviteModal
+          lawyer={inviteLawyer}
+          cases={items}
+          loadingCases={loading}
+          onClose={() => setInviteLawyer(null)}
+          onSendInvite={async (cid, lid) => {
+            await api(`professionals/${lid}/invite`, 'POST', { case_id: cid });
+            onNotice(`¡Invitación enviada a ${inviteLawyer.name}!`);
+          }}
+          onCreateCase={() => {
+            setInviteLawyer(null);
+            setCreate(true);
           }}
         />
       )}

@@ -8,14 +8,26 @@ import { lawyerCategories } from '@/lib/shared';
 export default function LawyerDirectory({
   onViewProfile,
   onInvite,
+  embedded = false,
+  initialSearch = '',
+  initialCategory = '',
 }: {
   onViewProfile: (id: string) => void;
   onInvite: (lawyer: LawyerData) => void;
+  embedded?: boolean;
+  initialSearch?: string;
+  initialCategory?: string;
 }) {
-  const [lawyers, setLawyers] = useState<LawyerData[]>(SEED_FEATURED_LAWYERS);
+  const [lawyers, setLawyers] = useState<LawyerData[]>(embedded ? [] : SEED_FEATURED_LAWYERS);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState(initialSearch);
+  const [category, setCategory] = useState(() => {
+    if (!initialCategory) return '';
+    const matched = lawyerCategories.find(
+      c => c.toLowerCase() === initialCategory.toLowerCase() || c.toLowerCase().includes(initialCategory.toLowerCase().replace(/^derecho\s+/i, ''))
+    );
+    return matched || '';
+  });
   const [city, setCity] = useState('');
   const [experience, setExperience] = useState('');
   const [ratingFilter, setRatingFilter] = useState('');
@@ -24,7 +36,21 @@ export default function LawyerDirectory({
   const [sortBy, setSortBy] = useState('recommended');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (initialSearch) setSearch(initialSearch);
+  }, [initialSearch]);
+
+  useEffect(() => {
+    if (initialCategory) {
+      const matched = lawyerCategories.find(
+        c => c.toLowerCase() === initialCategory.toLowerCase() || c.toLowerCase().includes(initialCategory.toLowerCase().replace(/^derecho\s+/i, ''))
+      );
+      if (matched) setCategory(matched);
+      else setSearch(prev => prev || initialCategory);
+    }
+  }, [initialCategory]);
+
+  useEffect(() => {
+    if (!embedded && typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
       const qSearch = sp.get('search');
       const qCategory = sp.get('category');
@@ -41,7 +67,7 @@ export default function LawyerDirectory({
     }
     let active = true;
     setLoading(true);
-    fetch('/api/professionals')
+    fetch(embedded ? '/api/professionals?real_only=true' : '/api/professionals')
       .then(res => res.json())
       .then(data => {
         if (active) {
@@ -57,7 +83,7 @@ export default function LawyerDirectory({
     return () => {
       active = false;
     };
-  }, []);
+  }, [embedded]);
 
   // Filtering & Sorting logic
   let filtered = lawyers.filter(l => {
@@ -113,14 +139,16 @@ export default function LawyerDirectory({
   });
 
   return (
-    <div className="directory-container">
-      <header className="directory-header">
-        <div className="wrap">
-          <a href="/" className="back-link">
-            <ArrowLeft size={16} /> Volver al inicio
-          </a>
+    <div className={`directory-container ${embedded ? 'is-embedded' : ''}`}>
+      <header className="directory-header" style={embedded ? { padding: '24px 0 20px', background: 'transparent', borderBottom: 'none' } : undefined}>
+        <div className={embedded ? '' : 'wrap'}>
+          {!embedded && (
+            <a href="/" className="back-link">
+              <ArrowLeft size={16} /> Volver al inicio
+            </a>
+          )}
           <h1>Encuentra el abogado adecuado para tu caso</h1>
-          <p>Compara experiencia, especialidad, ubicación y opiniones de otros clientes.</p>
+          <p>Compara experiencia, especialidad, ubicación y opiniones verificadas de clientes.</p>
 
           <div className="directory-search-bar">
             <Search size={20} className="search-icon" />
@@ -135,7 +163,7 @@ export default function LawyerDirectory({
         </div>
       </header>
 
-      <main className="wrap directory-main">
+      <main className={embedded ? 'directory-main' : 'wrap directory-main'} style={embedded ? { paddingTop: 8 } : undefined}>
         <div className="directory-filters-bar">
           <div className="filter-group">
             <select

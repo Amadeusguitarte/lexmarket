@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -36,9 +36,17 @@ import {
 } from 'lucide-react';
 import { Brand } from '@/components/Landing';
 import PublicHeaderWrapper from '@/components/PublicHeader';
+import { browserDB } from '@/lib/browser';
 
 export default function ParaAbogadosPage() {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const db = browserDB();
+    if (!db) return;
+    db.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session))).catch(() => {});
+  }, []);
 
   const toggleFaq = (index: number) => {
     setActiveFaq(activeFaq === index ? null : index);
@@ -58,9 +66,15 @@ export default function ParaAbogadosPage() {
             <Link href="/para-abogados" className="active-nav">Para abogados</Link>
             <a href="/#preguntas">Preguntas</a>
           </nav>
-          <Link href="/?auth=login" className="button small outline">
-            Entrar <ArrowRight size={15} />
-          </Link>
+          {signedIn ? (
+            <Link href="/" className="button small">
+              Mi espacio <ArrowRight size={15} />
+            </Link>
+          ) : (
+            <Link href="/?auth=login" className="button small outline">
+              Entrar <ArrowRight size={15} />
+            </Link>
+          )}
         </div>
       </PublicHeaderWrapper>
 
@@ -74,16 +88,16 @@ export default function ParaAbogadosPage() {
 
           <h1>
             Casos reales, clientes calificados <br />
-            <em>y tus honorarios respaldados.</em>
+            <em>y acuerdos claros desde el inicio.</em>
           </h1>
 
           <p className="lawyer-hero-subtitle">
-            MatchJurídico conecta tu experiencia con personas y empresas que ya han estructurado su caso y reunido sus soportes. Evalúa cada oportunidad antes de participar, trabaja con fondos previamente respaldados y conserva el control sobre tus honorarios y condiciones.
+            MatchJurídico conecta tu experiencia con personas y empresas que ya han estructurado su caso y reunido sus soportes. Evalúa cada oportunidad antes de participar, conversa por chat o videollamada y conserva el control total sobre tus honorarios y condiciones.
           </p>
 
           <div className="lawyer-hero-actions">
-            <Link href="/?auth=signup&role=lawyer" className="button">
-              Crear perfil profesional <ArrowRight size={18} />
+            <Link href={signedIn ? '/' : '/?auth=signup&role=lawyer'} className="button">
+              {signedIn ? 'Ir a mi panel profesional' : 'Crear perfil profesional'} <ArrowRight size={18} />
             </Link>
             <a href="#como-funciona-abogado" className="quiet-link">
               Conoce el flujo de trabajo <span>↓</span>
@@ -94,15 +108,15 @@ export default function ParaAbogadosPage() {
           <div className="lawyer-hero-trust-strip">
             <div className="trust-pill">
               <BadgeCheck size={16} className="trust-icon" />
-              <span>Tarjeta Profesional requerida (CSJ - SIRNA)</span>
+              <span>Tarjeta Profesional verificada (CSJ - SIRNA)</span>
             </div>
             <div className="trust-pill">
               <Coins size={16} className="trust-icon" />
-              <span>Custodia de fondos antes de iniciar cada hito</span>
+              <span>Propuestas y acuerdos por escrito en COP</span>
             </div>
             <div className="trust-pill">
               <LockKeyhole size={16} className="trust-icon" />
-              <span>Canal cifrado y confidencialidad protegida</span>
+              <span>Chat, documentos PDF y videollamadas integradas</span>
             </div>
           </div>
         </section>
@@ -168,9 +182,9 @@ export default function ParaAbogadosPage() {
                 </div>
               </div>
 
-              <span className="benefit-badge">FONDOS RESPALDADOS</span>
-              <h3 className="benefit-title">Empieza con fondos respaldados</h3>
-              <p className="benefit-desc">El cliente deposita previamente el valor acordado antes de que comiences cada etapa.</p>
+              <span className="benefit-badge">ACUERDOS FORMALES</span>
+              <h3 className="benefit-title">Empieza con reglas claras</h3>
+              <p className="benefit-desc">Cada propuesta deja alcance, exclusiones, plazos y forma de pago documentados antes de iniciar.</p>
 
               <div className="benefit-card-footer">
                 <div className="benefit-number-circle" aria-hidden="true">02</div>
@@ -395,14 +409,14 @@ export default function ParaAbogadosPage() {
                   <Coins size={22} strokeWidth={1.8} />
                 </div>
                 <div className="pillar-feature-content">
-                  <h3>Honorarios en custodia protegida</h3>
+                  <h3>Propuestas estructuradas y hoja de acuerdo</h3>
                   <p>
-                    El dinero del cliente se consigna en la plataforma antes de que redactes el primer memorial o asumas la diligencia. Una vez cumplido y aprobado el hito, los fondos se transfieren directamente a tu cuenta.
+                    Presenta tus honorarios con total claridad: alcance, exclusiones, plazos y esquema de pago. Cuando el cliente acepta, ambos cuentan con una Hoja de Acuerdo clara y trazable en el expediente.
                   </p>
                   <ul className="pillar-feature-checklist">
-                    <li><Check size={13} className="pillar-chk" strokeWidth={2.4} /> Anticipos garantizados en depósito escrow</li>
-                    <li><Check size={13} className="pillar-chk" strokeWidth={2.4} /> Liquidación transparente por etapas o hitos</li>
-                    <li><Check size={13} className="pillar-chk" strokeWidth={2.4} /> Fin a las cuentas de cobro ignoradas</li>
+                    <li><Check size={13} className="pillar-chk" strokeWidth={2.4} /> Alcance y exclusiones documentados desde el inicio</li>
+                    <li><Check size={13} className="pillar-chk" strokeWidth={2.4} /> Chat, vista previa de PDF y videollamada en el mismo canal</li>
+                    <li><Check size={13} className="pillar-chk" strokeWidth={2.4} /> Bitácora transparente de cada avance del caso</li>
                   </ul>
                 </div>
               </div>

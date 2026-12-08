@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -19,9 +19,17 @@ import {
 } from 'lucide-react';
 import { Brand } from '@/components/Landing';
 import PublicHeaderWrapper from '@/components/PublicHeader';
+import { browserDB } from '@/lib/browser';
 
 export default function ComoFuncionaPage() {
   const [activeTab, setActiveTab] = useState<'cliente' | 'abogado'>('cliente');
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    const db = browserDB();
+    if (!db) return;
+    db.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session))).catch(() => {});
+  }, []);
 
   return (
     <div className="how-it-works-page">
@@ -37,9 +45,15 @@ export default function ComoFuncionaPage() {
             <Link href="/para-abogados">Para abogados</Link>
             <a href="/#preguntas">Preguntas</a>
           </nav>
-          <Link href="/?auth=login" className="button small outline">
-            Entrar <ArrowRight size={15} />
-          </Link>
+          {signedIn ? (
+            <Link href="/" className="button small">
+              Mi espacio <ArrowRight size={15} />
+            </Link>
+          ) : (
+            <Link href="/?auth=login" className="button small outline">
+              Entrar <ArrowRight size={15} />
+            </Link>
+          )}
         </div>
       </PublicHeaderWrapper>
 
@@ -48,22 +62,22 @@ export default function ComoFuncionaPage() {
         <section className="how-hero wrap">
           <div className="how-hero-badge">
             <ShieldCheck size={16} />
-            <span>MODELO DE HONORARIOS PROTEGIDOS</span>
+            <span>TRANSPARENCIA Y CONTROL EN CADA ETAPA</span>
           </div>
 
           <h1>
-            Transparencia y resguardo total <br />
-            <em>en cada etapa de tu proceso legal.</em>
+            Claridad y resguardo real <br />
+            <em>en cada paso de tu proceso legal.</em>
           </h1>
 
           <p className="how-hero-subtitle">
-            En MatchJurídico, el dinero del cliente no se entrega por adelantado ni queda sin garantía.
-            Permanece protegido en la plataforma y se libera progresivamente al abogado conforme
-            se cumplen los hitos y entregables acordados.
+            En MatchJurídico publicas tu caso de forma anónima, autorizas solo a los abogados verificados que elijas,
+            comparas propuestas por escrito (alcance, exclusiones, plazos y honorarios) y avanzas con chat, documentos
+            y videollamadas en un solo lugar.
           </p>
 
           <div className="how-hero-actions">
-            <Link href="/" className="button">
+            <Link href="/?start=case" className="button">
               Empezar mi caso ahora <ArrowRight size={18} />
             </Link>
             <a href="#flujo-completo" className="quiet-link">
@@ -89,16 +103,16 @@ export default function ComoFuncionaPage() {
               <div className="metric-pill">
                 <LockKeyhole size={16} />
                 <div>
-                  <strong>Custodia Protegida</strong>
-                  <span>Fondos en resguardo neutral</span>
+                  <strong>Privacidad por Autorización</strong>
+                  <span>Tú decides quién ve tu expediente</span>
                 </div>
               </div>
 
               <div className="metric-pill">
                 <FileCheck2 size={16} />
                 <div>
-                  <strong>Hitos Definidos</strong>
-                  <span>Pagos contra entregables</span>
+                  <strong>Propuestas por Escrito</strong>
+                  <span>Alcance, exclusiones y tiempos claros</span>
                 </div>
               </div>
 
@@ -118,8 +132,8 @@ export default function ComoFuncionaPage() {
           <div className="wrap">
             <div className="how-section-header">
               <span className="eyebrow">EL FLUJO COMPLETO DE LA EXPERIENCIA</span>
-              <h2>¿Cómo funciona el pago por etapas?</h2>
-              <p>Un recorrido simple, claro y sin riesgos de principio a fin.</p>
+              <h2>¿Cómo funciona MatchJurídico paso a paso?</h2>
+              <p>Un recorrido simple, privado y transparente de principio a fin.</p>
             </div>
 
             {/* Interactive Process Diagram */}
@@ -130,13 +144,11 @@ export default function ComoFuncionaPage() {
                 <div className="diagram-icon-box">
                   <Scale size={24} />
                 </div>
-                <h3>Acuerdo de Condiciones e Hitos</h3>
+                <h3>Describe tu caso de forma anónima</h3>
                 <p>
-                  Cliente y abogado establecen el valor total de la consulta o representación legal.
-                  Dividen el trabajo en etapas concretas (ej: <em>1. Estudio inicial, 2. Radicación de escrito, 3. Seguimiento</em>)
-                  con entregables específicos.
+                  Cuentas tu situación en lenguaje común y adjuntas soportes opcionales. Solo el resumen objetivo sin datos personales queda visible para abogados verificados.
                 </p>
-                <div className="diagram-tag">Hitos consensuados</div>
+                <div className="diagram-tag">Identidad protegida</div>
               </div>
 
               <div className="diagram-connector">
@@ -149,13 +161,11 @@ export default function ComoFuncionaPage() {
                 <div className="diagram-icon-box">
                   <LockKeyhole size={24} />
                 </div>
-                <h3>Depósito en Custodia Protegida</h3>
+                <h3>Conversa y autoriza acceso</h3>
                 <p>
-                  El cliente realiza el pago a través de los medios seguros de MatchJurídico.
-                  El dinero <strong>no se transfiere de inmediato al profesional</strong>; permanece resguardado
-                  en la plataforma como garantía para ambas partes.
+                  Abogados con tarjeta profesional CSJ verificada te escriben cómo pueden ayudarte. Puedes chatear o hacer una videollamada corta antes de abrir tu expediente.
                 </p>
-                <div className="diagram-tag">Fondos en custodia</div>
+                <div className="diagram-tag">Control total</div>
               </div>
 
               <div className="diagram-connector">
@@ -168,12 +178,11 @@ export default function ComoFuncionaPage() {
                 <div className="diagram-icon-box">
                   <FileCheck2 size={24} />
                 </div>
-                <h3>Avance y Registro de Entregables</h3>
+                <h3>Compara propuestas claras</h3>
                 <p>
-                  El abogado ejecuta las gestiones legales y sube los documentos o actuaciones realizadas
-                  directamente al espacio privado del caso. El cliente puede revisar cada avance en tiempo real.
+                  Cada propuesta detalla honorarios en COP, alcance exacto, qué no incluye, plazo estimado y forma de pago acordada directamente entre ustedes.
                 </p>
-                <div className="diagram-tag">Evidencia comprobable</div>
+                <div className="diagram-tag">Acuerdo por escrito</div>
               </div>
 
               <div className="diagram-connector">
@@ -186,12 +195,11 @@ export default function ComoFuncionaPage() {
                 <div className="diagram-icon-box">
                   <Coins size={24} />
                 </div>
-                <h3>Liberación Progresiva de Fondos</h3>
+                <h3>Acompañamiento con trazabilidad</h3>
                 <p>
-                  Una vez cumplido y validado cada hito pactado, MatchJurídico libera proporcionalmente la parte
-                  de honorarios correspondiente a esa etapa. El profesional cobra lo justo y el cliente avanza seguro.
+                  Descargas tu Hoja de Acuerdo, sigues cada avance en la bitácora del expediente, revisas PDFs y te comunicas por chat o videollamada hasta el cierre.
                 </p>
-                <div className="diagram-tag gold">Desembolso por cumplimiento</div>
+                <div className="diagram-tag gold">Seguimiento real</div>
               </div>
             </div>
 
@@ -199,21 +207,21 @@ export default function ComoFuncionaPage() {
             <div className="workflow-visual-map">
               <div className="map-title">
                 <Sparkles size={18} opacity={0.8} />
-                <span>MAPA VISUAL DEL MODELO DE CUSTODIA</span>
+                <span>RESGUARDO DE CONFIANZA Y TRAZABILIDAD</span>
               </div>
               <div className="map-nodes">
                 <div className="map-node">
                   <UserCheck size={28} />
                   <strong>Cliente</strong>
-                  <small>Deposita con confianza</small>
+                  <small>Controla su expediente</small>
                 </div>
 
                 <div className="map-arrow">➔</div>
 
                 <div className="map-node platform-node">
                   <ShieldCheck size={32} />
-                  <strong>MatchJurídico Escrow</strong>
-                  <small>Resguarda & valida hitos</small>
+                  <strong>MatchJurídico</strong>
+                  <small>Verifica CSJ & documenta acuerdos</small>
                 </div>
 
                 <div className="map-arrow">➔</div>
@@ -221,7 +229,7 @@ export default function ComoFuncionaPage() {
                 <div className="map-node">
                   <Briefcase size={28} />
                   <strong>Abogado</strong>
-                  <small>Trabaja & recibe pago justo</small>
+                  <small>Propone condiciones claras</small>
                 </div>
               </div>
             </div>
@@ -233,7 +241,7 @@ export default function ComoFuncionaPage() {
           <div className="how-section-header">
             <span className="eyebrow">DIFERENCIA CLAVE</span>
             <h2>Contratación Tradicional vs. Modelo MatchJurídico</h2>
-            <p>Compara por qué el modelo de honorarios protegidos elimina el riesgo en servicios legales.</p>
+            <p>Compara por qué acordar con trazabilidad reduce la incertidumbre en servicios legales.</p>
           </div>
 
           <div className="comparison-table-wrapper">
@@ -242,43 +250,43 @@ export default function ComoFuncionaPage() {
                 <tr>
                   <th>Aspecto del proceso</th>
                   <th className="bad-column">Contratación Tradicional</th>
-                  <th className="good-column">Modelo MatchJurídico Protegido</th>
+                  <th className="good-column">Modelo MatchJurídico</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>Pago inicial</strong></td>
-                  <td className="bad-column">100% por adelantado sin garantía de resultado</td>
+                  <td><strong>Condiciones iniciales</strong></td>
+                  <td className="bad-column">Acuerdos verbales y alcances poco claros</td>
                   <td className="good-column">
-                    <CheckCircle2 size={16} /> Resguardo en plataforma. Cobro contra entregables
+                    <CheckCircle2 size={16} /> Propuesta escrita con alcance, exclusiones y plazos
                   </td>
                 </tr>
                 <tr>
                   <td><strong>Visibilidad de avances</strong></td>
-                  <td className="bad-column">Informes esporádicos o llamadas sin registro</td>
+                  <td className="bad-column">Informes esporádicos perdidos en WhatsApp</td>
                   <td className="good-column">
-                    <CheckCircle2 size={16} /> Bitácora y expediente digital actualizado en tiempo real
+                    <CheckCircle2 size={16} /> Bitácora, documentos y videollamadas en un solo expediente
                   </td>
                 </tr>
                 <tr>
-                  <td><strong>Seguridad de fondos</strong></td>
-                  <td className="bad-column">Transferencia directa difícil de recuperar</td>
+                  <td><strong>Verificación profesional</strong></td>
+                  <td className="bad-column">Sin certeza de habilitación vigente</td>
                   <td className="good-column">
-                    <CheckCircle2 size={16} /> Fondos resguardados en custodia hasta validar hitos
+                    <CheckCircle2 size={16} /> Revisión de tarjeta profesional CSJ / SIRNA
                   </td>
                 </tr>
                 <tr>
                   <td><strong>Claridad de honorarios</strong></td>
                   <td className="bad-column">Adicionales o costos imprevistos a medio camino</td>
                   <td className="good-column">
-                    <CheckCircle2 size={16} /> Etapas y montos fijos acordados desde el inicio
+                    <CheckCircle2 size={16} /> Montos, forma de pago y hoja de acuerdo desde el inicio
                   </td>
                 </tr>
                 <tr>
-                  <td><strong>Gestión de desacuerdos</strong></td>
-                  <td className="bad-column">El cliente queda desprotegido ante incumplimientos</td>
+                  <td><strong>Privacidad documental</strong></td>
+                  <td className="bad-column">Envío masivo de documentos sin control</td>
                   <td className="good-column">
-                    <CheckCircle2 size={16} /> Mediación neutral de la plataforma antes de desembolsar
+                    <CheckCircle2 size={16} /> Acceso otorgado y revocable por cada abogado
                   </td>
                 </tr>
               </tbody>
@@ -290,7 +298,7 @@ export default function ComoFuncionaPage() {
         <section className="how-tabs-section wrap">
           <div className="how-section-header">
             <span className="eyebrow">BENEFICIOS PARA AMBAS PARTES</span>
-            <h2>Un sistema donde todos ganan</h2>
+            <h2>Un sistema donde todos avanzan con claridad</h2>
           </div>
 
           <div className="tabs-toggle-header">
@@ -311,31 +319,31 @@ export default function ComoFuncionaPage() {
           {activeTab === 'cliente' ? (
             <div className="tab-content-grid">
               <div className="benefit-card">
-                <h4>Tranquilidad Financiera</h4>
-                <p>No arriesgas tu dinero por adelantado. Sabes exactamente qué se va a entregar antes de cada pago.</p>
+                <h4>Comparación transparente</h4>
+                <p>Compara propuestas lado a lado con honorarios, tiempos, alcance y exclusiones antes de decidir.</p>
               </div>
               <div className="benefit-card">
-                <h4>Control del Proceso</h4>
-                <p>Tú apruebas la liberación de los fondos al verificar el cumplimiento de cada hito pactado.</p>
+                <h4>Control de tu privacidad</h4>
+                <p>Conversa por chat o videollamada primero y autoriza tu expediente solo cuando sientas confianza.</p>
               </div>
               <div className="benefit-card">
-                <h4>Expediente Digital Privado</h4>
-                <p>Todos los documentos, minutas y avances quedan guardados en un entorno encriptado e inalterable.</p>
+                <h4>Expediente digital ordenado</h4>
+                <p>Documentos, propuestas, hoja de acuerdo y bitácora de hitos centralizados en tu espacio privado.</p>
               </div>
             </div>
           ) : (
             <div className="tab-content-grid">
               <div className="benefit-card">
-                <h4>Garantía de Cobro Real</h4>
-                <p>Sabes que el dinero del cliente ya está depositado y reservado antes de empezar a trabajar.</p>
+                <h4>Casos estructurados</h4>
+                <p>Evalúa resumen, ciudad, área legal y documentos disponibles antes de invertir tiempo en una propuesta.</p>
               </div>
               <div className="benefit-card">
-                <h4>Mayor Conversión de Clientes</h4>
-                <p>Los clientes aceptan propuestas con mayor rapidez al sentirse protegidos por el modelo de custodia.</p>
+                <h4>Autonomía en tus honorarios</h4>
+                <p>Fijas tus tarifas, plazos, forma de pago y condiciones directamente con cada cliente.</p>
               </div>
               <div className="benefit-card">
-                <h4>Flujo de Caja Predecible</h4>
-                <p>Recibes pagos continuos y progresivos al completar cada etapa acordada del expediente.</p>
+                <h4>Reputación verificada</h4>
+                <p>Construye un perfil profesional compartible con tarjeta CSJ validada y reseñas reales de clientes.</p>
               </div>
             </div>
           )}
@@ -345,52 +353,48 @@ export default function ComoFuncionaPage() {
         <section id="preguntas" className="how-faq-section wrap">
           <div className="how-section-header">
             <span className="eyebrow">PREGUNTAS FRECUENTES</span>
-            <h2>Respuestas claras sobre los honorarios protegidos</h2>
+            <h2>Respuestas claras sobre el funcionamiento</h2>
           </div>
 
           <div className="faq-list">
             <details className="faq-item" open>
               <summary>
-                <span>¿Qué ocurre si hay un desacuerdo sobre el cumplimiento de un hito?</span>
+                <span>¿Cómo se acuerdan y pagan los honorarios?</span>
                 <ChevronDown size={18} />
               </summary>
               <p>
-                Si el cliente considera que la etapa no se ha cumplido según lo pactado, la liberación del pago se pausa.
-                El equipo de soporte de MatchJurídico revisa los entregables registrados en el expediente digital para mediar
-                de forma neutral y justa.
+                Cada abogado presenta una propuesta formal con monto en COP, alcance, exclusiones, días estimados y forma de pago.
+                Al elegirla generas tu Hoja de Acuerdo y el pago se realiza directamente entre cliente y abogado según lo pactado.
               </p>
             </details>
 
             <details className="faq-item">
               <summary>
-                <span>¿Cómo se acuerdan los hitos y valores de cada etapa?</span>
+                <span>¿Publicar mi caso me obliga a contratar?</span>
                 <ChevronDown size={18} />
               </summary>
               <p>
-                Al aceptar la propuesta del abogado o al iniciar la asesoría, ambas partes utilizan nuestra plantilla
-                de acuerdo de honorarios donde especifican el monto total y el desglose de etapas.
+                No. Puedes publicar de forma anónima, conversar por chat o videollamada con los profesionales interesados y decidir libremente si eliges una propuesta.
               </p>
             </details>
 
             <details className="faq-item">
               <summary>
-                <span>¿Tiene algún costo adicional utilizar la custodia protegida?</span>
+                <span>¿Qué costo tiene usar MatchJurídico para clientes?</span>
                 <ChevronDown size={18} />
               </summary>
               <p>
-                No. El modelo de honorarios protegidos está incluido en la plataforma MatchJurídico para garantizar la seguridad
-                de la transacción sin comisiones sorpresa.
+                Publicar tu caso, recibir solicitudes de abogados verificados, comparar propuestas y usar el chat con videollamadas no tiene costo de suscripción para clientes.
               </p>
             </details>
 
             <details className="faq-item">
               <summary>
-                <span>¿Cuándo recibe el abogado el pago liberado?</span>
+                <span>¿Cómo se verifica a los abogados?</span>
                 <ChevronDown size={18} />
               </summary>
               <p>
-                Tan pronto se valida la finalización de un hito, la plataforma autoriza el desembolso a la cuenta
-                bancaria registrada por el profesional de forma expedita.
+                Validamos la información profesional y el número de tarjeta profesional ante el Consejo Superior de la Judicatura (CSJ - SIRNA) antes de habilitarlos para enviar propuestas.
               </p>
             </details>
           </div>
@@ -401,9 +405,9 @@ export default function ComoFuncionaPage() {
           <div className="final-cta-card">
             <ShieldCheck size={36} className="cta-shield-icon" />
             <h2>¿Listo para resolver tu caso con total tranquilidad?</h2>
-            <p>Publica tu necesidad o explora a los mejores abogados calificados de la plataforma.</p>
+            <p>Publica tu asunto de forma anónima o explora a los abogados verificados de la plataforma.</p>
             <div className="final-cta-buttons">
-              <Link href="/" className="button">
+              <Link href="/?start=case" className="button">
                 Publicar o Consultar Caso <ArrowRight size={18} />
               </Link>
               <Link href="/abogados" className="button outline">
@@ -417,7 +421,7 @@ export default function ComoFuncionaPage() {
       {/* Footer */}
       <footer className="wrap">
         <Brand />
-        <span>© {new Date().getFullYear()} MatchJurídico — Honorarios Protegidos & Servicios Legales.</span>
+        <span>© {new Date().getFullYear()} MatchJurídico — Plataforma Legal Verificada en Colombia.</span>
         <div>
           <Link href="/">Inicio</Link>
           <Link href="/abogados">Abogados</Link>

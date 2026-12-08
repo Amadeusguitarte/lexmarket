@@ -160,6 +160,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
   });
   const [proposals, setProposals] = useState<ProposalItem[]>([]);
   const [activeCases, setActiveCases] = useState<ActiveCaseItem[]>([]);
+  const [directInvites, setDirectInvites] = useState<Array<{ id: string; case_id: string; created_at: string; case: any }>>([]);
   const [realNotifications, setRealNotifications] = useState<any[]>([]);
   const savedStorageKey = `lexmarket.saved_cases.${userId || 'lawyer'}`;
   const [savedCases, setSavedCases] = useState<Set<string>>(() => {
@@ -227,7 +228,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             city: it.city || 'Colombia',
             modality: it.city?.toLowerCase().includes('remoto') ? 'Remoto' : 'Virtual / Presencial',
             published_at: formatRelativeTime(it.created_at),
-            budget_cop: it.budget || it.budget_range || undefined,
+            budget_cop: it.documents_count > 0 ? `${it.documents_count} doc(s) adjunto${it.documents_count > 1 ? 's' : ''}` : undefined,
             urgency: it.urgency === 'urgent' ? 'alta' : it.urgency === 'soon' ? 'media' : 'normal',
             proposals_count: typeof it.proposals_count === 'number' ? it.proposals_count : 0,
             summary: it.summary || it.public_summary || '',
@@ -284,6 +285,14 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
       .then((data) => {
         if (active && Array.isArray(data?.items)) {
           setRealNotifications(data.items.slice(0, 5));
+        }
+      })
+      .catch(() => {});
+
+    api('invites')
+      .then((data) => {
+        if (active && Array.isArray(data?.items)) {
+          setDirectInvites(data.items);
         }
       })
       .catch(() => {});
@@ -599,7 +608,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                 Ver mi perfil →
               </button>
             </div>
-          ) : profileState === 'submitted' ? (
+          ) : profileState === 'PROFILE_SUBMITTED' || profileState === 'submitted' ? (
             <div className="lawyer-profile-compact-banner submitted-state">
               <div className="banner-left">
                 <div className="submitted-badge-icon">
@@ -690,6 +699,72 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
           <div className="lawyer-dashboard-content-grid">
             {/* Main Editorial Column */}
             <div className="lawyer-main-column">
+              {/* DIRECT INVITATIONS (HOTTEST LEADS) */}
+              {directInvites.length > 0 && (
+                <section
+                  className="dashboard-editorial-section"
+                  style={{
+                    background: '#fdf8f5',
+                    border: '1px solid #e6cec0',
+                    borderRadius: '18px',
+                    padding: '18px 20px',
+                    marginBottom: '22px',
+                  }}
+                >
+                  <div className="editorial-section-header" style={{ marginBottom: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#722f37', textTransform: 'uppercase' }}>
+                        LEADS PRIORITARIOS
+                      </span>
+                      <h2 className="editorial-section-title" style={{ marginTop: '2px' }}>
+                        Clientes que te invitaron directamente ({directInvites.length})
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="editorial-cases-list">
+                    {directInvites.map((inv) => (
+                      <article
+                        key={inv.id}
+                        className="editorial-case-row"
+                        onClick={() => onOpenCase?.(inv.case_id)}
+                      >
+                        <div className="case-row-main">
+                          <div className="case-row-meta-top">
+                            <span className="case-category-badge">{inv.case?.category || 'Caso invitado'}</span>
+                            <span className="case-time-ago">
+                              <Clock size={13} className="inline mr-1" />
+                              {formatRelativeTime(inv.created_at)}
+                            </span>
+                          </div>
+                          <h3 className="case-row-title">{inv.case?.title || 'Asunto legal'}</h3>
+                          {inv.case?.summary && <p className="case-row-summary">{inv.case.summary}</p>}
+                          <div className="case-row-meta-bottom">
+                            <span className="case-location-chip">
+                              <MapPin size={14} className="inline mr-1 text-[#8f8284]" />
+                              {inv.case?.city || 'Colombia'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="case-row-actions">
+                          <button
+                            type="button"
+                            className="case-row-cta-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isVerified) onOpenCase?.(inv.case_id);
+                              else setVerificationModalOpen(true);
+                            }}
+                          >
+                            <span>Revisar caso</span>
+                            <ArrowRight size={15} />
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+
               {/* SECTION: CASOS QUE ENCAJAN CONTIGO */}
               <section className="dashboard-editorial-section">
                 <div className="editorial-section-header">

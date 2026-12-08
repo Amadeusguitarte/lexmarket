@@ -163,6 +163,8 @@ export default function Home() {
     const sp=new URLSearchParams(window.location.search);
     const qTab=sp.get('tab');
     if(qTab==='messages'){setWorkspaceInitialView('messages');}
+    const qStart=sp.get('start');
+    if(qStart==='case'){setComposer(true);}
     const qAuth=sp.get('auth');
     const qRole=sp.get('role');
     if(qRole==='lawyer'||qRole==='client'){setRole(qRole);try{localStorage.setItem('lexmarket.intendedRole',qRole);}catch{}}
@@ -217,15 +219,24 @@ export default function Home() {
  },[]);
 
  useEffect(()=>{
-  if(session&&me&&!me.profile&&!isLawyerAccount){
+  if(session&&me&&!me.profile){
+   if(isLawyerAccount){
+    const lawyerName=session.user.user_metadata?.full_name||session.user.user_metadata?.name||'Abogado';
+    void saveProfile({name:lawyerName,role:'lawyer',city:'Bogotá, D.C.',license:''}).catch(()=>{});
+    return;
+   }
    const intakeActive=typeof window!=='undefined'&&localStorage.getItem('lexmarket.intakeActive')==='true';
-   if(composer||intakeActive){
-    const intakeName=(typeof window!=='undefined'&&localStorage.getItem('lexmarket.intakeName'))||'';
-    const defaultName=session.user.user_metadata?.full_name||session.user.user_metadata?.name||intakeName||'Cliente';
-    void saveProfile({name:defaultName,role:'client'});
+   const hasPending=Boolean(pendingCase)||(typeof window!=='undefined'&&Boolean(localStorage.getItem('lexmarket.pendingCase')));
+   const intakeName=(typeof window!=='undefined'&&localStorage.getItem('lexmarket.intakeName'))||'';
+   if(composer||intakeActive||hasPending||intakeName){
+    const defaultName=intakeName||pendingCase?.client_name||session.user.user_metadata?.full_name||session.user.user_metadata?.name||'Cliente';
+    const defaultCity=pendingCase?.city||'';
+    void saveProfile({name:defaultName,role:'client',city:defaultCity}).then(()=>{
+     try{localStorage.removeItem('lexmarket.intakeName');}catch{}
+    }).catch(()=>{});
    }
   }
- },[session,me,composer,isLawyerAccount]);
+ },[session,me,composer,isLawyerAccount,pendingCase]);
 
  useEffect(()=>{void draftStore('read').then(d=>{if(d&&caseSchema.safeParse(d.data).success)setPendingCase(d.data);}).catch(()=>{});void googleAvailable().then(setGoogleReady).catch(()=>{});void linkedinAvailable().then(setLinkedinReady).catch(()=>{});},[]);
  useEffect(()=>{
@@ -357,7 +368,7 @@ export default function Home() {
 
  return <>
   {session&&me?.profile?<Workspace initialCaseId={targetCaseId} initialView={workspaceInitialView} key={workspaceVersion} me={me} session={session} run={run} busy={busy} onNotice={setNotice} onInfo={setInfo} onRefreshMe={async()=>updateMe(await api('me'))} onLogout={()=>run(async()=>{const {error}=await browserDB()!.auth.signOut();if(error)throw error;updateMe(null);setSession(null);try{sessionStorage.removeItem('lexmarket.user_cases');}catch{}if(typeof window!=='undefined')window.history.pushState(null,'','/');})}/>:
-   <Landing onStart={()=>start('client')} onLawyer={()=>start('lawyer')} onLogin={()=>setAuthMode('signup')} onInfo={setInfo} onInviteLawyer={handleInvite}/>}
+   <Landing onStart={()=>start('client')} onLawyer={()=>start('lawyer')} onLogin={()=>setAuthMode('login')} onInfo={setInfo} onInviteLawyer={handleInvite}/>}
   {composer&&!session&&<CaseIntake signedIn={false} onClose={()=>{setComposer(false);try{localStorage.removeItem('lexmarket.intakeActive');}catch{}}} onGoToDashboard={(id)=>{setComposer(false);try{localStorage.removeItem('lexmarket.intakeActive');}catch{}if(id){setTargetCaseId(id);if(typeof window!=='undefined')window.history.pushState(null,'',`/casos/${id}`);}setWorkspaceInitialView('cases');}} onReady={handleCaseReady}/>}
   {inviteLawyer&&<InviteModal lawyer={inviteLawyer} cases={userCases} loadingCases={loadingCases} onClose={()=>setInviteLawyer(null)} onSendInvite={handleSendInvite} onCreateCase={()=>setComposer(true)}/>}
 

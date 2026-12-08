@@ -1,8 +1,17 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Globe, GraduationCap, MapPin, MessageCircle, Send, ShieldCheck, Star, UserCheck } from 'lucide-react';
-import LawyerCard, { type LawyerData } from './LawyerCard';
-import { SEED_FEATURED_LAWYERS } from '@/lib/lawyers';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Globe,
+  GraduationCap,
+  MapPin,
+  Send,
+  ShieldCheck,
+  Star,
+  UserCheck,
+} from 'lucide-react';
+import { type LawyerData } from './LawyerCard';
 import { formatCategory } from '@/lib/shared';
 
 export interface ReviewItem {
@@ -17,25 +26,26 @@ export default function LawyerProfileView({
   id,
   onInvite,
   onMessage,
+  onBack,
 }: {
   id: string;
   onInvite: (lawyer: LawyerData) => void;
-  onMessage: (lawyer: LawyerData) => void;
+  onMessage?: (lawyer: LawyerData) => void;
+  onBack?: () => void;
 }) {
-  const [lawyer, setLawyer] = useState<LawyerData | null>(
-    SEED_FEATURED_LAWYERS.find(s => s.id === id) || null
-  );
+  const [lawyer, setLawyer] = useState<(LawyerData & { is_demo?: boolean }) | null>(null);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     fetch(`/api/professionals/${id}`)
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('not found'))))
+      .then((data) => {
         if (active) {
           if (data.profile) setLawyer(data.profile);
-          if (data.reviews) setReviews(data.reviews);
+          if (Array.isArray(data.reviews)) setReviews(data.reviews);
           setLoading(false);
         }
       })
@@ -47,29 +57,59 @@ export default function LawyerProfileView({
     };
   }, [id]);
 
-  if (!lawyer && !loading) {
+  if (loading && !lawyer) {
     return (
       <div className="wrap profile-container" style={{ padding: '60px 0', textAlign: 'center' }}>
-        <h2>Perfil de abogado no disponible</h2>
-        <a href="/abogados" className="button outline" style={{ marginTop: 20 }}>
-          Volver al directorio
-        </a>
+        <p className="muted">Cargando perfil profesional…</p>
       </div>
     );
   }
 
+  if (!lawyer) {
+    return (
+      <div className="wrap profile-container" style={{ padding: '60px 0', textAlign: 'center' }}>
+        <h2>Perfil de abogado no disponible</h2>
+        {onBack ? (
+          <button type="button" className="button outline" style={{ marginTop: 20 }} onClick={onBack}>
+            Volver al directorio
+          </button>
+        ) : (
+          <a href="/abogados" className="button outline" style={{ marginTop: 20 }}>
+            Volver al directorio
+          </a>
+        )}
+      </div>
+    );
+  }
 
-  const current = lawyer || SEED_FEATURED_LAWYERS[0];
-  const rating = current.rating || 4.9;
-  const count = current.review_count || (reviews.length ? reviews.length : 87);
-  const specialties = current.specialties || ['Derecho Laboral'];
+  const current = lawyer;
+  const hasRealRating = typeof current.rating === 'number' && reviews.length > 0;
+  const specialties =
+    Array.isArray(current.specialties) && current.specialties.length > 0
+      ? current.specialties
+      : [];
+  const languages =
+    Array.isArray(current.languages) && current.languages.length > 0
+      ? current.languages
+      : ['Español'];
 
   return (
     <div className="lawyer-profile-page">
       <div className="wrap">
-        <a href="/abogados" className="back-link" style={{ marginBottom: 24, display: 'inline-flex' }}>
-          <ArrowLeft size={16} /> Volver al directorio de abogados
-        </a>
+        {onBack ? (
+          <button
+            type="button"
+            className="back-link"
+            style={{ marginBottom: 24, display: 'inline-flex', background: 'none', border: 0, cursor: 'pointer' }}
+            onClick={onBack}
+          >
+            <ArrowLeft size={16} /> Volver al directorio de abogados
+          </button>
+        ) : (
+          <a href="/abogados" className="back-link" style={{ marginBottom: 24, display: 'inline-flex' }}>
+            <ArrowLeft size={16} /> Volver al directorio de abogados
+          </a>
+        )}
 
         <div className="profile-hero-card">
           <div className="profile-hero-left">
@@ -78,7 +118,11 @@ export default function LawyerProfileView({
                 <img src={current.avatar_url} alt={current.name} className="profile-avatar-img" />
               ) : (
                 <div className="profile-avatar-fallback">
-                  {current.name.split(' ').map(n => n[0]).slice(0, 2).join('')}
+                  {(current.name || 'A')
+                    .split(' ')
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('')}
                 </div>
               )}
             </div>
@@ -86,45 +130,67 @@ export default function LawyerProfileView({
             <div className="profile-hero-meta">
               {current.verification === 'verified' && (
                 <span className="verified-badge">
-                  <ShieldCheck size={15} /> Abogado Verificado
+                  <ShieldCheck size={15} /> {current.is_demo ? 'Perfil ilustrativo' : 'Abogado Verificado CSJ'}
                 </span>
               )}
               <h1>{current.name}</h1>
               <div className="profile-subline">
-                <span className="city-tag"><MapPin size={14} /> {current.city || 'Bogotá, Colombia'}</span>
-                <span className="dot-sep">•</span>
-                <span className="exp-tag">{current.years_of_experience || 12} años de experiencia</span>
+                <span className="city-tag">
+                  <MapPin size={14} /> {current.city || 'Colombia'}
+                </span>
+                {typeof current.years_of_experience === 'number' && current.years_of_experience > 0 && (
+                  <>
+                    <span className="dot-sep">•</span>
+                    <span className="exp-tag">{current.years_of_experience} años de experiencia</span>
+                  </>
+                )}
               </div>
 
-              <div className="profile-specialties-list">
-                {specialties.map(s => (
-                  <span key={s} className="specialty-pill">{formatCategory(s)}</span>
-                ))}
-              </div>
+              {specialties.length > 0 && (
+                <div className="profile-specialties-list">
+                  {specialties.map((s) => (
+                    <span key={s} className="specialty-pill">
+                      {formatCategory(s)}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <div className="profile-rating-banner">
                 <Star size={18} className="star-icon" />
-                <b>{rating.toFixed(1)}</b>
-                <span>({count} reseñas de clientes)</span>
+                {hasRealRating ? (
+                  <>
+                    <b>{current.rating!.toFixed(1)}</b>
+                    <span>
+                      ({reviews.length} {reviews.length === 1 ? 'reseña verificada' : 'reseñas verificadas'})
+                    </span>
+                  </>
+                ) : (
+                  <span>Aún sin reseñas · Tarjeta profesional validada</span>
+                )}
               </div>
             </div>
           </div>
 
           <div className="profile-hero-actions">
-            <button
-              type="button"
-              className="button primary-cta"
-              onClick={() => onInvite(current)}
-            >
-              Invitar a mi caso <Send size={17} />
-            </button>
-            <button
-              type="button"
-              className="button outline secondary-cta"
-              onClick={() => onMessage(current)}
-            >
-              Enviar mensaje <MessageCircle size={17} />
-            </button>
+            {!current.is_demo && (
+              <button
+                type="button"
+                className="button primary-cta"
+                onClick={() => onInvite(current)}
+              >
+                Invitar a mi caso <Send size={17} />
+              </button>
+            )}
+            {onMessage && !current.is_demo && (
+              <button
+                type="button"
+                className="button outline secondary-cta"
+                onClick={() => onInvite(current)}
+              >
+                Consultar sobre mi caso
+              </button>
+            )}
           </div>
         </div>
 
@@ -132,31 +198,38 @@ export default function LawyerProfileView({
           <main className="profile-main-content">
             <section className="profile-section-card">
               <h2>Perfil Profesional</h2>
-              <p className="profile-bio-text">{current.bio || 'Abogado profesional verificado en Colombia con amplia trayectoria en asesoría y representación jurídica de clientes.'}</p>
+              <p className="profile-bio-text">
+                {current.bio?.trim() ||
+                  'Profesional del derecho con habilitación verificada ante el Consejo Superior de la Judicatura en Colombia.'}
+              </p>
             </section>
 
-            <section className="profile-section-card">
-              <h2>Especialidades y Áreas de Práctica</h2>
-              <div className="practice-areas-grid">
-                {specialties.map(s => (
-                  <div key={s} className="practice-area-item">
-                    <CheckCircle2 size={18} className="check-icon" />
-                    <div>
-                      <strong>{formatCategory(s)}</strong>
-                      <p>Asesoría integral, revisión de documentos y representación legal.</p>
+            {specialties.length > 0 && (
+              <section className="profile-section-card">
+                <h2>Especialidades y Áreas de Práctica</h2>
+                <div className="practice-areas-grid">
+                  {specialties.map((s) => (
+                    <div key={s} className="practice-area-item">
+                      <CheckCircle2 size={18} className="check-icon" />
+                      <div>
+                        <strong>{formatCategory(s)}</strong>
+                        <p>Asesoría jurídica, revisión documental y acompañamiento procesal.</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="profile-section-card">
               <div className="section-head-flex">
                 <h2>Opiniones de Clientes</h2>
-                <div className="rating-summary-pill">
-                  <Star size={15} className="star-icon" />
-                  <b>{rating.toFixed(1)}</b> / 5.0 ({count} reseñas)
-                </div>
+                {hasRealRating && (
+                  <div className="rating-summary-pill">
+                    <Star size={15} className="star-icon" />
+                    <b>{current.rating!.toFixed(1)}</b> / 5.0 ({reviews.length})
+                  </div>
+                )}
               </div>
 
               {reviews.length > 0 ? (
@@ -181,65 +254,61 @@ export default function LawyerProfileView({
                       <p className="review-text">“{r.comment}”</p>
                       <div className="review-author">
                         <span>{r.author_name || 'Cliente de MatchJurídico'}</span>
-                        <small>· {new Date(r.created_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'short' })}</small>
+                        <small>
+                          · {new Date(r.created_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'short' })}
+                        </small>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="reviews-list">
-                  <div className="review-card">
-                    <div className="review-card-head">
-                      <div className="stars-row">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} size={14} className="star-filled" />
-                        ))}
-                        <span className="rating-num">5.0</span>
-                      </div>
-                      <span className="verified-review-tag">
-                        <CheckCircle2 size={12} /> Reseña verificada
-                      </span>
-                    </div>
-                    <p className="review-text">
-                      “{current.featured_review || 'Muy clara durante todo el proceso y siempre respondió rápido.'}”
-                    </p>
-                    <div className="review-author">
-                      <span>Cliente verificado en Bogotá</span>
-                      <small>· Reciente</small>
-                    </div>
-                  </div>
-                </div>
+                <p style={{ color: '#6a5e60', fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
+                  Este profesional aún no tiene reseñas publicadas en MatchJurídico. Las opiniones verificadas se habilitan cuando un cliente finaliza un acompañamiento.
+                </p>
               )}
             </section>
           </main>
 
           <aside className="profile-sidebar-cards">
-            <div className="profile-sidebar-card">
-              <h3><GraduationCap size={18} /> Formación Académica</h3>
-              <p>{current.education || 'Universidad Nacional de Colombia · Facultad de Derecho'}</p>
-            </div>
+            {current.education?.trim() && (
+              <div className="profile-sidebar-card">
+                <h3>
+                  <GraduationCap size={18} /> Formación Académica
+                </h3>
+                <p>{current.education}</p>
+              </div>
+            )}
 
             <div className="profile-sidebar-card">
-              <h3><Globe size={18} /> Idiomas</h3>
+              <h3>
+                <Globe size={18} /> Idiomas
+              </h3>
               <div className="tags-flex">
-                {(current.languages || ['Español', 'Inglés']).map((lang: string) => (
-                  <span key={lang} className="lang-tag">{lang}</span>
+                {languages.map((lang: string) => (
+                  <span key={lang} className="lang-tag">
+                    {lang}
+                  </span>
                 ))}
               </div>
             </div>
 
-
             <div className="profile-sidebar-card">
-              <h3><UserCheck size={18} /> Modalidad de Atención</h3>
+              <h3>
+                <UserCheck size={18} /> Modalidad de Atención
+              </h3>
               <ul className="availability-list">
-                <li>
-                  <CheckCircle2 size={15} className="check-icon" />
-                  <span>Atención Virtual (Videollamada / Chat)</span>
-                </li>
-                <li>
-                  <CheckCircle2 size={15} className="check-icon" />
-                  <span>Atención Presencial en {current.city || 'Bogotá'}</span>
-                </li>
+                {current.virtual_available !== false && (
+                  <li>
+                    <CheckCircle2 size={15} className="check-icon" />
+                    <span>Atención Virtual (Videollamada / Chat)</span>
+                  </li>
+                )}
+                {current.in_person_available !== false && (
+                  <li>
+                    <CheckCircle2 size={15} className="check-icon" />
+                    <span>Atención Presencial{current.city ? ` en ${current.city}` : ''}</span>
+                  </li>
+                )}
               </ul>
             </div>
           </aside>

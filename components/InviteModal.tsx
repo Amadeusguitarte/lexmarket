@@ -19,15 +19,16 @@ export default function InviteModal({
   onSendInvite: (caseId: string, lawyerId: string) => Promise<void>;
   onCreateCase: () => void;
 }) {
+  const publishedCases = cases.filter(c => c.status === 'published');
   const [selectedCaseId, setSelectedCaseId] = useState<string>(
-    cases.length === 1 ? cases[0].id : ''
+    publishedCases.length === 1 ? publishedCases[0].id : ''
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (cases.length === 1) {
-      setSelectedCaseId(cases[0].id);
+    if (publishedCases.length === 1) {
+      setSelectedCaseId(publishedCases[0].id);
     }
   }, [cases]);
 
@@ -79,17 +80,21 @@ export default function InviteModal({
 
           <div className="invite-case-list">
             {cases.map(c => {
+              const isPublished = c.status === 'published';
               const isSelected = selectedCaseId === c.id;
+              const statusText = c.status === 'published' ? 'Publicado' : c.status === 'review' ? 'En revisión' : c.status === 'engaged' ? 'En curso' : 'Borrador';
               return (
                 <button
                   key={c.id}
                   type="button"
+                  disabled={!isPublished}
                   className={`invite-case-item ${isSelected ? 'selected' : ''}`}
-                  onClick={() => setSelectedCaseId(c.id)}
+                  style={!isPublished ? { opacity: 0.58, cursor: 'not-allowed' } : undefined}
+                  onClick={() => isPublished && setSelectedCaseId(c.id)}
                 >
                   <div className="case-item-info">
                     <strong>{c.title}</strong>
-                    <span>{c.category} · {c.city || 'Colombia'}</span>
+                    <span>{c.category} · {c.city || 'Colombia'} · {statusText}</span>
                   </div>
                   <div className="case-item-check">
                     {isSelected && <Check size={16} />}
@@ -98,6 +103,11 @@ export default function InviteModal({
               );
             })}
           </div>
+          {publishedCases.length === 0 && (
+            <p className="muted" style={{ fontSize: '12.5px', marginTop: '10px' }}>
+              Para invitar a {lawyer.name}, tu caso debe estar aprobado y publicado. Si acaba de entrar en revisión, podrás invitarlo en cuanto quede activo.
+            </p>
+          )}
 
           {error && <div className="notice-panel error">{error}</div>}
 

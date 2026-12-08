@@ -176,6 +176,7 @@ export default function LawyerOnboardingDashboard({
   const [syncingLinkedIn, setSyncingLinkedIn] = useState(false);
   const [customLinkedInUrl, setCustomLinkedInUrl] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+  const [submittedForReview, setSubmittedForReview] = useState(false);
 
   const [currentStep, setCurrentStep] = useState<number>(() => {
     if (typeof targetStep === 'number' && targetStep >= 1 && targetStep <= 6) {
@@ -641,6 +642,7 @@ export default function LawyerOnboardingDashboard({
           verification_submitted: true,
         });
       }
+      setSubmittedForReview(true);
       return;
     }
 
@@ -728,9 +730,14 @@ export default function LawyerOnboardingDashboard({
           </div>
 
           <div className="lawyer-topbar-right">
-            <button type="button" className="lawyer-bell-btn" aria-label="Notificaciones">
+            <button
+              type="button"
+              className="lawyer-bell-btn"
+              aria-label="Ir al inicio"
+              onClick={() => onNavigate?.('inicio')}
+              title="Volver al panel principal"
+            >
               <Bell size={20} strokeWidth={1.9} />
-              <span className="lawyer-bell-badge">1</span>
             </button>
 
             <div
@@ -763,6 +770,32 @@ export default function LawyerOnboardingDashboard({
 
         {/* Content View */}
         <main className="lawyer-dash-content">
+          {submittedForReview && (
+            <div
+              className="lawyer-profile-compact-banner submitted-state"
+              style={{ marginBottom: '20px' }}
+              role="status"
+            >
+              <div className="banner-left">
+                <div className="submitted-badge-icon">
+                  <CheckCircle2 size={22} className="text-emerald-700" />
+                </div>
+                <div>
+                  <h3 className="banner-title">¡Recibimos tu solicitud de verificación CSJ!</h3>
+                  <p className="banner-subtitle">
+                    Nuestro equipo revisará tu tarjeta profesional y te notificará aquí mismo apenas quedes habilitado para enviar propuestas.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="banner-cta-btn primary"
+                onClick={() => onNavigate?.('inicio')}
+              >
+                Ir a mi panel principal →
+              </button>
+            </div>
+          )}
           {/* Greeting Hero */}
           <section className="lawyer-welcome-hero">
             <h1 className="lawyer-welcome-title">

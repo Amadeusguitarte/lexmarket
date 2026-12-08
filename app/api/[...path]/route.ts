@@ -240,11 +240,15 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
     const profile=p||seed;
     if(!profile) throw new HttpError(404,'Perfil no disponible.');
     
-    let reviews: unknown[] = [];
+    let reviews: any[] = [];
     if(p) {
       reviews=result(await clientDb.from('reviews').select('rating,comment,created_at').eq('lawyer_id',path[1]).order('created_at',{ascending:false}).limit(50))||[];
+      const count=reviews.length;
+      const avg=count>0?Number((reviews.reduce((s,r)=>s+(Number(r.rating)||0),0)/count).toFixed(1)):null;
+      return json({profile:{...p,rating:avg,review_count:count,is_demo:false},reviews});
     } else if(seed) {
       reviews=[{rating:seed.rating||5,comment:seed.featured_review||seed.bio||'',created_at:new Date().toISOString()}];
+      return json({profile:{...seed,is_demo:true},reviews});
     }
     return json({profile,reviews});
 
@@ -549,8 +553,11 @@ Principios clave:
    if(path[0]==='professionals'&&path[1]&&path[2]==='invite'&&method==='POST') {
     if(!profile||profile.role!=='client') throw new HttpError(403,'Usa una cuenta de cliente para enviar invitaciones.');
     const p=z.object({case_id:uuid}).parse(await body(req));
-    const userCase=result(await client.from('cases').select('id,owner_id,title').eq('id',p.case_id).eq('owner_id',user.id).maybeSingle());
+    const userCase=result(await client.from('cases').select('id,owner_id,title,status').eq('id',p.case_id).eq('owner_id',user.id).maybeSingle());
     if(!userCase) throw new HttpError(404,'Caso no encontrado en tu espacio.');
+    if(userCase.status!=='published') {
+      throw new HttpError(409,userCase.status==='review'?'Tu caso está en revisión. Podrás invitar abogados en cuanto quede publicado.':'Publica tu caso primero para que el abogado pueda revisarlo.');
+    }
 
     if(!z.string().uuid().safeParse(path[1]).success) {
       throw new HttpError(400,'Este perfil es ilustrativo. Invita a un abogado verificado activo en el directorio.');
@@ -700,6 +707,17 @@ Principios clave:
     const casesMap=Object.fromEntries(cases.map((c:any)=>[c.id,c]));
     return json({items:proposals.map((p:any)=>({...p,case:casesMap[p.case_id]||null}))});
    }
+   if(path[0]==='invites'&&method==='GET') {
+    if(profile.role!=='lawyer') throw new HttpError(403,'Acceso exclusivo para abogados.');
+    const invites=result(await client.from('lawyer_invites').select('id,case_id,status,created_at').eq('lawyer_id',user.id).order('created_at',{ascending:false}).limit(30))||[];
+    const caseIds=Array.from(new Set(invites.map((i:any)=>i.case_id).filter(Boolean)));
+    const listings=caseIds.length?(result(await client.from('listings').select('case_id,title,category,city,service,summary,urgency,created_at').in('case_id',caseIds))||[]):[];
+    const listingMap=Object.fromEntries(listings.map((l:any)=>[l.case_id,l]));
+    const items=invites
+      .filter((i:any)=>listingMap[i.case_id])
+      .map((i:any)=>({...i,case:listingMap[i.case_id]}));
+    return json({items});
+   }
    if(path[0]==='marketplace'&&method==='GET') {
     if(profile.role!=='lawyer') throw new HttpError(403,'Acceso exclusivo para abogados.');
     const url=new URL(req.url),category=url.searchParams.get('category');
@@ -708,11 +726,18 @@ Principios clave:
     const listings=result(await q)||[];
     const caseIds=listings.map((l:any)=>l.case_id).filter(Boolean);
     const propCounts:Record<string,number>={};
+    const docCounts:Record<string,number>={};
     if(caseIds.length) {
-      const props=result(await client.from('proposals').select('case_id').in('case_id',caseIds).in('status',['pending','accepted']))||[];
+      const [propsRes,docsRes]=await Promise.all([
+        client.from('proposals').select('case_id').in('case_id',caseIds).in('status',['pending','accepted']),
+        client.from('documents').select('case_id').in('case_id',caseIds).eq('state','clean'),
+      ]);
+      const props=(result(propsRes as any)||[]) as any[];
+      const docs=(result(docsRes as any)||[]) as any[];
       for(const pr of props) propCounts[pr.case_id]=(propCounts[pr.case_id]||0)+1;
+      for(const dc of docs) docCounts[dc.case_id]=(docCounts[dc.case_id]||0)+1;
     }
-    return json({items:listings.map((l:any)=>({...l,id:l.case_id||l.id,proposals_count:propCounts[l.case_id]||0}))});
+    return json({items:listings.map((l:any)=>({...l,id:l.case_id||l.id,proposals_count:propCounts[l.case_id]||0,documents_count:docCounts[l.case_id]||0}))});
    }
    if(path[0]==='admin') {
      if(!isAdmin(user)) throw new HttpError(403,'Acceso restringido.');
@@ -831,6 +856,16 @@ Principios clave:
       const p=z.object({verification:z.enum(['verified','rejected']).optional(),featured:z.boolean().optional(),note:z.string().trim().min(20).max(2000).optional()}).parse(await body(req));
       if(p.verification && p.note) {
        result(await client.rpc('review_professional',{p_target:path[1],p_actor:user.id,p_result:p.verification,p_note:p.note}));
+       try {
+        await client.from('notifications').insert({
+         recipient_id: path[1],
+         lawyer_id: path[1],
+         kind: 'verification',
+         title: p.verification==='verified'
+          ? '¡Tu perfil profesional fue verificado! Ya puedes explorar casos y enviar propuestas.'
+          : 'Tu verificación profesional requiere ajustes. Revisa las observaciones en tu perfil.'
+        });
+       } catch {}
       }
       if(p.featured !== undefined) {
        result(await client.from('profiles').update({featured:p.featured}).eq('id',path[1]));
@@ -997,7 +1032,19 @@ Principios clave:
    }
    if(method==='PATCH'&&!action) {
     const c=await getCase(ctx,id,true);if(c.status!=='draft') throw new HttpError(409,'Pausa la publicación antes de editar.');
-    const p=caseSchema.parse(await body(req));result(await client.from('cases').update({...p,updated_at:new Date().toISOString()}).eq('id',id).eq('status','draft'));return json({ok:true});
+    const rawPatch=await body(req);
+    const partialSchema=caseSchema.partial().extend({counterparty:z.string().trim().max(500).optional()});
+    const p=partialSchema.parse(rawPatch);
+    if(Object.keys(p).length===0) return json({ok:true});
+    const updatePayload:Record<string,any>={...p,updated_at:new Date().toISOString()};
+    const res=await client.from('cases').update(updatePayload).eq('id',id).eq('status','draft');
+    if(res.error && res.error.message?.includes('counterparty')) {
+      delete updatePayload.counterparty;
+      result(await client.from('cases').update(updatePayload).eq('id',id).eq('status','draft'));
+    } else {
+      result(res);
+    }
+    return json({ok:true});
    }
    if(method==='DELETE'&&!action) {
     const c=await getCase(ctx,id,true);if(c.status!=='draft') throw new HttpError(409,'Solo puedes eliminar borradores.');

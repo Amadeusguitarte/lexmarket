@@ -46,6 +46,7 @@ interface ClientAdaptiveDashboardProps {
   onCreateCase: () => void;
   onNavigate: (view: NavTarget) => void;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
 }
 
 interface RealLawyer {
@@ -239,6 +240,7 @@ export default function ClientAdaptiveDashboard({
   onCreateCase,
   onNavigate,
   onOpenChat,
+  onExploreDirectory,
 }: ClientAdaptiveDashboardProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [lawyers, setLawyers] = useState<RealLawyer[]>([]);
@@ -297,7 +299,9 @@ export default function ClientAdaptiveDashboard({
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
-    if (typeof window !== 'undefined') {
+    if (onExploreDirectory) {
+      onExploreDirectory({ search: q });
+    } else if (typeof window !== 'undefined') {
       window.location.href = q ? `/abogados?search=${encodeURIComponent(q)}` : '/abogados';
     } else {
       onNavigate('cases');
@@ -305,7 +309,9 @@ export default function ClientAdaptiveDashboard({
   };
 
   const handleCategoryClick = (cat?: string) => {
-    if (typeof window !== 'undefined') {
+    if (onExploreDirectory) {
+      onExploreDirectory({ category: cat || '' });
+    } else if (typeof window !== 'undefined') {
       window.location.href = cat ? `/abogados?category=${encodeURIComponent(cat)}` : '/abogados';
     } else {
       onNavigate('cases');

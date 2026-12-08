@@ -293,6 +293,22 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function downloadAgreement(p: Row) {
+    const lawyerName = name(p.lawyer_id);
+    const createdStr = p.created_at ? date(p.created_at) : new Date().toLocaleDateString('es-CO');
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"/><title>Hoja de Acuerdo — MatchJurídico</title><style>body{font-family:Georgia,serif;max-width:760px;margin:40px auto;padding:0 24px;color:#1e191a;line-height:1.6}h1{color:#722f37;font-size:24px;margin-bottom:4px}.meta{color:#6a5e60;font-size:13px;margin-bottom:24px}.box{border:1px solid #ebdccc;border-radius:12px;padding:18px 20px;margin-bottom:16px;background:#fbf8f3}.box h3{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;color:#722f37;font-family:sans-serif}.price{font-size:26px;font-weight:700;color:#1e191a}.foot{margin-top:28px;font-size:12px;color:#6a5e60;border-top:1px solid #ebdccc;padding-top:14px;font-family:sans-serif}@media print{.noprint{display:none}}</style></head><body><h1>Hoja de Acuerdo de Acompañamiento Legal</h1><p class="meta">Documento de referencia generado en MatchJurídico · ${createdStr}</p><div class="box"><h3>Datos del caso y profesional</h3><p><strong>Caso:</strong> ${String(c?.title || '').replace(/</g, '&lt;')}</p><p><strong>Área / Ciudad:</strong> ${String(c?.category || '').replace(/</g, '&lt;')} · ${String(c?.city || 'Colombia').replace(/</g, '&lt;')}</p><p><strong>Abogado seleccionado:</strong> ${String(lawyerName).replace(/</g, '&lt;')}</p></div><div class="box"><h3>Honorarios y plazo estimado</h3><div class="price">${money(p.amount)} COP</div><p><strong>Duración estimada:</strong> ${p.days} días desde el inicio acordado (no equivale a plazo judicial).</p><p><strong>Forma de pago, impuestos y gastos:</strong> ${String(p.payment_terms || '').replace(/</g, '&lt;')}</p></div><div class="box"><h3>Alcance y entregables incluidos</h3><p style="white-space:pre-wrap">${String(p.scope || '').replace(/</g, '&lt;')}</p></div><div class="box"><h3>Exclusiones (no incluido)</h3><p style="white-space:pre-wrap">${String(p.exclusions || '').replace(/</g, '&lt;')}</p></div><p class="foot">Esta hoja resume las condiciones aceptadas en MatchJurídico. Las partes deberán formalizar el encargo y otorgar el poder legal correspondiente cuando la actuación lo requiera.</p><button class="noprint" onclick="window.print()" style="margin-top:14px;padding:10px 18px;background:#722f37;color:#fff;border:0;border-radius:8px;cursor:pointer">Imprimir / Guardar como PDF</button></body></html>`;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `acuerdo-${id.slice(0, 8)}.html`;
+      a.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  }
+
   function exportCase() {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -510,7 +526,6 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                           await run(async () => {
                             await api('cases/' + id, 'PATCH', {
                               description: editDescription,
-                              public_summary: editDescription
                             });
                             await refresh();
                             onNotice('Relato de tu situación actualizado.');
@@ -1523,8 +1538,9 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                                 type="button"
                                 className="button button-burgundy small"
                                 onClick={() => props.onChat?.(id, r.lawyer_id)}
+                                title="Habla o haz una videollamada corta sin compartir tus documentos todavía"
                               >
-                                Conversar
+                                Chatear / Videollamada primero
                               </button>
                             )}
                             {r.state !== 'granted' ? (
@@ -1537,7 +1553,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                                   setModal('grant');
                                 }}
                               >
-                                Autorizar acceso
+                                Autorizar expediente
                               </button>
                             ) : (
                               <>
@@ -1616,6 +1632,17 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                 )}
               </div>
 
+              {owner && data.proposals.filter((p: Row) => p.status === 'pending').length >= 2 && (
+                <div className="notice-panel" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+                  <span>
+                    <strong>Comparativa rápida ({data.proposals.filter((p: Row) => p.status === 'pending').length} propuestas):</strong>{' '}
+                    Desde {money(Math.min(...data.proposals.filter((p: Row) => p.status === 'pending').map((p: Row) => Number(p.amount) || 0)))} COP ·{' '}
+                    Plazo desde {Math.min(...data.proposals.filter((p: Row) => p.status === 'pending').map((p: Row) => Number(p.days) || 1))} días.
+                  </span>
+                  <small style={{ color: '#6a5e60' }}>Tip: puedes conversar o hacer una videollamada corta antes de elegir.</small>
+                </div>
+              )}
+
               {data.proposals.length ? (
                 <div className="proposals-cards-grid">
                   {data.proposals.map((p: Row) => (
@@ -1642,19 +1669,39 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                       <p>{p.days} días desde el inicio acordado. No es un plazo de resolución judicial.</p>
                       <h4>Forma de pago propuesta</h4>
                       <p>{p.payment_terms}</p>
-                      {owner && p.status === 'pending' && c.status === 'published' && (
-                        <button
-                          type="button"
-                          className="button button-burgundy"
-                          disabled={busy}
-                          onClick={() => {
-                            setSelected(p);
-                            setModal('accept');
-                          }}
-                        >
-                          Elegir esta propuesta <ArrowRight size={16} />
-                        </button>
-                      )}
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
+                        {owner && p.status === 'pending' && c.status === 'published' && (
+                          <>
+                            <button
+                              type="button"
+                              className="button button-burgundy"
+                              disabled={busy}
+                              onClick={() => {
+                                setSelected(p);
+                                setModal('accept');
+                              }}
+                            >
+                              Elegir esta propuesta <ArrowRight size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="button outline small"
+                              onClick={() => props.onChat?.(id, p.lawyer_id)}
+                            >
+                              <MessageCircle size={15} /> Conversar antes
+                            </button>
+                          </>
+                        )}
+                        {p.status === 'accepted' && (
+                          <button
+                            type="button"
+                            className="button outline small"
+                            onClick={() => downloadAgreement(p)}
+                          >
+                            <Download size={15} /> Descargar Hoja de Acuerdo
+                          </button>
+                        )}
+                      </div>
                     </article>
                   ))}
                 </div>
