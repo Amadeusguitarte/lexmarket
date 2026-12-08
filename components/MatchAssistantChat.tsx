@@ -72,9 +72,9 @@ export default function MatchAssistantChat({
   const [minimized, setMinimized] = useState(false);
   const timelineRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom of conversation
+  // Auto-scroll to bottom only after the user sends a message (keep initial welcome readable from top)
   useEffect(() => {
-    if (timelineRef.current) {
+    if (timelineRef.current && (messages.length > 1 || loading)) {
       timelineRef.current.scrollTop = timelineRef.current.scrollHeight;
     }
   }, [messages, loading]);
@@ -273,7 +273,7 @@ export default function MatchAssistantChat({
             <Sparkles size={16} className="coral-icon" />
           </div>
           <div>
-            <div className="flex items-center gap-1.5">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span className="assistant-name">MatchAsistente</span>
               <span className="assistant-card-badge">Inteligencia Jurídica</span>
             </div>
