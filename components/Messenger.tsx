@@ -428,10 +428,28 @@ export default function Messenger({
                 onStartCall={(kind, info) => startCall(target, kind, info)}
               />
             ) : (
-              <div className="chat-empty">
-                <MessageCircle size={42} />
-                <h2>Una conversación a la vez.</h2>
-                <p>Selecciona a alguien a la izquierda para continuar.</p>
+              <div className="chat-empty" style={{ maxWidth: '420px' }}>
+                <div
+                  style={{
+                    width: '56px',
+                    height: '56px',
+                    borderRadius: '16px',
+                    background: '#f5ece0',
+                    color: '#6b2d3e',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: '14px',
+                  }}
+                >
+                  <MessageCircle size={26} />
+                </div>
+                <h2 style={{ color: '#241e1f', fontSize: '20px', marginBottom: '8px' }}>
+                  Comunicación privada por caso
+                </h2>
+                <p style={{ fontSize: '13.5px', color: '#726665', lineHeight: 1.65 }}>
+                  Selecciona una conversación a la izquierda para chatear, compartir documentos PDF con vista previa o iniciar una llamada o videollamada directa.
+                </p>
               </div>
             )}
           </div>

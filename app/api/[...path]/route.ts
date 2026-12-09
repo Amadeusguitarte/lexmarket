@@ -11,6 +11,30 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const uuid=z.string().uuid();
 const professionalFields='id,name,city,bio,specialties,verification,verified_at,avatar_url,years_of_experience,education,languages,virtual_available,in_person_available,featured';
+const baseProfessionalFields='id,name,city,bio,specialties,verification,verified_at,avatar_url';
+const minimalProfessionalFields='id,name,city,bio,specialties,verification,verified_at';
+
+function isMissingSchemaError(err: any): boolean {
+  const msg = String(err?.message || err?.details || '');
+  return (
+    /column\s+[\w."]+\s+does not exist/i.test(msg) ||
+    /relation\s+[\w."]+\s+does not exist/i.test(msg) ||
+    /schema cache/i.test(msg) ||
+    /could not find the/i.test(msg)
+  );
+}
+
+async function queryProfilesResilient(
+  runQuery: (fields: string, supportsFeatured: boolean) => Promise<{ data: any; error: any }>
+): Promise<any> {
+  const res1 = await runQuery(professionalFields, true);
+  if (!res1.error) return res1.data;
+  if (!isMissingSchemaError(res1.error)) return result(res1);
+  const res2 = await runQuery(baseProfessionalFields, false);
+  if (!res2.error) return res2.data;
+  if (!isMissingSchemaError(res2.error)) return result(res2);
+  return result(await runQuery(minimalProfessionalFields, false));
+}
 
 async function readLimited(req:Request,limit:number) {
  if(Number(req.headers.get('content-length')||0)>limit)throw new HttpError(413,'La solicitud supera el tamaño permitido.');
@@ -173,16 +197,20 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
     const city=url.searchParams.get('city');
     const search=url.searchParams.get('search')?.toLowerCase()||'';
     const clientDb=db();
-    let q=clientDb.from('profiles').select(professionalFields).eq('role','lawyer').eq('verification','verified');
-    if(featuredOnly) q=q.eq('featured',true);
-    if(city) q=q.ilike('city',`%${city}%`);
-    let dbProfiles:any[]=result(await q)||[];
+    let dbProfiles:any[]=(await queryProfilesResilient(async (fields, supportsFeatured) => {
+      let q=clientDb.from('profiles').select(fields).eq('role','lawyer').eq('verification','verified');
+      if(featuredOnly && supportsFeatured) q=q.eq('featured',true);
+      if(city) q=q.ilike('city',`%${city}%`);
+      return await q;
+    }))||[];
 
     // If featuredOnly had no featured DB lawyers, fall back to any verified DB lawyers before demos
     if(featuredOnly && dbProfiles.length===0) {
-      let qAny=clientDb.from('profiles').select(professionalFields).eq('role','lawyer').eq('verification','verified').limit(12);
-      if(city) qAny=qAny.ilike('city',`%${city}%`);
-      dbProfiles=result(await qAny)||[];
+      dbProfiles=(await queryProfilesResilient(async (fields) => {
+        let qAny=clientDb.from('profiles').select(fields).eq('role','lawyer').eq('verification','verified').limit(12);
+        if(city) qAny=qAny.ilike('city',`%${city}%`);
+        return await qAny;
+      }))||[];
     }
 
     // Attach real review stats to DB lawyers
@@ -234,7 +262,9 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
     let p=null;
     try {
       if(z.string().uuid().safeParse(path[1]).success) {
-        p=result(await clientDb.from('profiles').select(professionalFields).eq('id',path[1]).eq('role','lawyer').maybeSingle());
+        p=await queryProfilesResilient(async (fields) =>
+          await clientDb.from('profiles').select(fields).eq('id',path[1]).eq('role','lawyer').maybeSingle()
+        );
       }
     } catch {}
     const profile=p||seed;
@@ -709,7 +739,18 @@ Principios clave:
    }
    if(path[0]==='invites'&&method==='GET') {
     if(profile.role!=='lawyer') throw new HttpError(403,'Acceso exclusivo para abogados.');
-    const invites=result(await client.from('lawyer_invites').select('id,case_id,status,created_at').eq('lawyer_id',user.id).order('created_at',{ascending:false}).limit(30))||[];
+    let invites: any[] = [];
+    const invRes = await client.from('lawyer_invites').select('id,case_id,status,created_at').eq('lawyer_id',user.id).order('created_at',{ascending:false}).limit(30);
+    if (!invRes.error) {
+      invites = invRes.data || [];
+    } else if (isMissingSchemaError(invRes.error)) {
+      const notifInvites = await client.from('notifications').select('id,case_id,created_at').eq('recipient_id',user.id).eq('kind','invite').order('created_at',{ascending:false}).limit(30);
+      invites = (!notifInvites.error && Array.isArray(notifInvites.data))
+        ? notifInvites.data.filter((n:any)=>n.case_id).map((n:any)=>({id:n.id,case_id:n.case_id,status:'pending',created_at:n.created_at}))
+        : [];
+    } else {
+      result(invRes);
+    }
     const caseIds=Array.from(new Set(invites.map((i:any)=>i.case_id).filter(Boolean)));
     const listings=caseIds.length?(result(await client.from('listings').select('case_id,title,category,city,service,summary,urgency,created_at').in('case_id',caseIds))||[]):[];
     const listingMap=Object.fromEntries(listings.map((l:any)=>[l.case_id,l]));
@@ -796,7 +837,7 @@ Principios clave:
 
       if(method==='GET') {
        const url=new URL(req.url);const statusFilter=url.searchParams.get('status');
-       let q=client.from('cases').select('id,owner_id,title,category,city,service,urgency,status,description,public_summary,counterparty,moderation_note,created_at,updated_at').order('updated_at',{ascending:false}).limit(200);
+       let q=client.from('cases').select('id,owner_id,title,category,city,service,urgency,status,description,public_summary,moderation_note,created_at,updated_at').order('updated_at',{ascending:false}).limit(200);
        if(statusFilter&&statusFilter!=='all') q=q.eq('status',statusFilter);
        const casesList=result(await q)||[];
        const caseIds=casesList.map((c:any)=>c.id);
@@ -868,7 +909,8 @@ Principios clave:
        } catch {}
       }
       if(p.featured !== undefined) {
-       result(await client.from('profiles').update({featured:p.featured}).eq('id',path[1]));
+       const featRes = await client.from('profiles').update({featured:p.featured}).eq('id',path[1]);
+       if (featRes.error && !isMissingSchemaError(featRes.error)) result(featRes);
       }
       return json({ok:true});
      }
@@ -939,15 +981,17 @@ Principios clave:
      const rawCases=result(await client.from('cases').select('id,title,category,city,service,urgency,status,public_summary,selected_lawyer,created_at,updated_at').eq('owner_id',user.id).order('updated_at',{ascending:false}).limit(100))||[];
      const caseIds=rawCases.map((c:any)=>c.id);
      const selectedIds=Array.from(new Set(rawCases.map((c:any)=>c.selected_lawyer).filter(Boolean)));
-     const [reqsRes,propsRes,docsRes,eventsRes,lawyersRes]=caseIds.length?await Promise.all([
+     const [reqsRes,propsRes,docsRes,eventsRes,lProfs]=caseIds.length?await Promise.all([
       client.from('access_requests').select('case_id,lawyer_id,state,created_at').in('case_id',caseIds),
       client.from('proposals').select('id,case_id,lawyer_id,amount,days,payment_terms,status,created_at').in('case_id',caseIds).order('created_at',{ascending:false}),
       client.from('documents').select('id,case_id,name,state,created_at').in('case_id',caseIds).order('created_at',{ascending:false}),
       client.from('events').select('id,case_id,title,detail,created_at').in('case_id',caseIds).order('created_at',{ascending:false}).limit(60),
-      selectedIds.length?client.from('profiles').select('id,name,avatar_url,city,specialties,years_of_experience').in('id',selectedIds):Promise.resolve({data:[],error:null})
-     ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
-     const reqs=(result(reqsRes as any)||[]) as any[],props=(result(propsRes as any)||[]) as any[],docs=(result(docsRes as any)||[]) as any[],evts=(result(eventsRes as any)||[]) as any[],lProfs=(result(lawyersRes as any)||[]) as any[];
-     const lawyerMap=Object.fromEntries(lProfs.map((l:any)=>[l.id,l]));
+      selectedIds.length
+        ? queryProfilesResilient(async (fields) => await client.from('profiles').select(fields).in('id',selectedIds))
+        : Promise.resolve([])
+     ]):[{data:[]},{data:[]},{data:[]},{data:[]},[]];
+     const reqs=(result(reqsRes as any)||[]) as any[],props=(result(propsRes as any)||[]) as any[],docs=(result(docsRes as any)||[]) as any[],evts=(result(eventsRes as any)||[]) as any[];
+     const lawyerMap=Object.fromEntries(((lProfs||[]) as any[]).map((l:any)=>[l.id,l]));
      return json({items:rawCases.map((c:any)=>{
       const cReqs=reqs.filter((r:any)=>r.case_id===c.id);
       const cProps=props.filter((p:any)=>p.case_id===c.id);
@@ -1019,16 +1063,18 @@ Principios clave:
      return json({case:{...listing,id,public_summary:listing.summary,status:'published'},private:false,owner:false,requests,documents:result(await client.from('documents').select('id,name,mime,size,state,preview_shared').eq('case_id',id).eq('preview_shared',true).eq('state','clean')),proposals:[],messages:[],events:[],jobs:[],professionals:[]});
     }
     const ids=requests.map(r=>r.lawyer_id);
-    const [documents,proposals,messages,events,jobs,professionals,reviews]=await Promise.all([
+    const [documents,proposals,messages,events,jobs,professionalsList,reviews]=await Promise.all([
      client.from('documents').select('id,name,mime,size,state,extraction_note,created_at,preview_shared').eq('case_id',id).order('created_at'),
      client.from('proposals').select('*').eq('case_id',id).match(owner?{}:{lawyer_id:user.id}).order('created_at'),
      client.from('messages').select('*').eq('case_id',id).match(owner?{}:{lawyer_id:user.id}).order('created_at').limit(500),
      client.from('events').select('*').eq('case_id',id).order('created_at'),
      owner?client.from('jobs').select('id,kind,state,error,created_at').eq('case_id',id).order('created_at',{ascending:false}).limit(10):Promise.resolve({data:[],error:null}),
-     ids.length?client.from('profiles').select(professionalFields).in('id',ids):Promise.resolve({data:[],error:null}),
+     ids.length
+       ? queryProfilesResilient(async (fields) => await client.from('profiles').select(fields).in('id',ids))
+       : Promise.resolve([]),
      client.from('reviews').select('rating,comment').eq('case_id',id),
     ]);
-    return json({case:owner?c:{...c,ai_result:null,ai_consent_at:null},private:true,owner,requests,documents:result(documents),proposals:result(proposals),messages:result(messages),events:result(events),jobs:result(jobs),professionals:result(professionals),reviews:result(reviews)});
+    return json({case:owner?c:{...c,ai_result:null,ai_consent_at:null},private:true,owner,requests,documents:result(documents),proposals:result(proposals),messages:result(messages),events:result(events),jobs:result(jobs),professionals:professionalsList||[],reviews:result(reviews)});
    }
    if(method==='PATCH'&&!action) {
     const c=await getCase(ctx,id,true);if(c.status!=='draft') throw new HttpError(409,'Pausa la publicación antes de editar.');

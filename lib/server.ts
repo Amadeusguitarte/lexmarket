@@ -9,8 +9,20 @@ export function db() {
 export function result<T>(r:{data:T;error:unknown}):T {
   if(r.error) {
     console.error('Supabase DB Error:', r.error);
-    const msg = (r.error as any)?.message || (r.error as any)?.details;
-    throw new HttpError(409, msg || 'No se pudo guardar el cambio. Actualiza e inténtalo de nuevo.');
+    const rawMsg = String((r.error as any)?.message || (r.error as any)?.details || '');
+    const isInternalSql =
+      /column\s+[\w."]+\s+does not exist/i.test(rawMsg) ||
+      /relation\s+[\w."]+\s+does not exist/i.test(rawMsg) ||
+      /schema cache/i.test(rawMsg) ||
+      /syntax error/i.test(rawMsg) ||
+      /violates\s+(foreign key|not-null|check)/i.test(rawMsg);
+    if (isInternalSql) {
+      throw new HttpError(500, 'No pudimos cargar esta información en este momento. Intenta actualizar en unos segundos.');
+    }
+    if (/duplicate key value/i.test(rawMsg)) {
+      throw new HttpError(409, 'Esta acción ya se encontraba registrada.');
+    }
+    throw new HttpError(409, rawMsg || 'No se pudo guardar el cambio. Actualiza e inténtalo de nuevo.');
   }
   return r.data;
 }

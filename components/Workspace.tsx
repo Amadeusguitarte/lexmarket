@@ -1442,120 +1442,233 @@ export default function Workspace(props: WorkProps) {
                           <div />
                           <div />
                         </div>
-                      ) : filtered.length ? (
-                        <div className="case-grid">
-                          {filtered.map((c) => {
-                            const statusKey = c.access_state || c.status || 'draft';
-                            const docsCount = Number(c.documents_count || 0);
-                            const reqsCount = Number(c.requests_count || 0);
-                            const propsCount = Number(c.proposals_count || 0);
-                            const dateStr = c.created_at
-                              ? new Date(c.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
-                              : '';
-                            const ctaLabel =
-                              view === 'marketplace'
-                                ? 'Revisar caso'
-                                : c.status === 'draft'
-                                ? 'Completar borrador'
-                                : propsCount > 0 && c.status !== 'engaged'
-                                ? `Revisar ${propsCount === 1 ? 'propuesta' : `${propsCount} propuestas`}`
-                                : c.status === 'engaged'
-                                ? 'Ver acompañamiento'
-                                : 'Abrir expediente';
-
-                            return (
-                              <button
-                                key={c.id || c.case_id}
-                                className="case-card-exec"
-                                onClick={() => navigate(view === 'marketplace' ? 'marketplace' : 'cases', c.id || c.case_id)}
-                              >
-                                <div className="case-card-exec-top">
-                                  <div className="case-card-exec-badges">
-                                    <span className={`case-status-badge status-${statusKey}`}>
-                                      <span className="dot" />
-                                      {view === 'marketplace'
-                                        ? c.urgency === 'urgent'
-                                          ? 'Atención pronta'
-                                          : 'Abierto'
-                                        : statusLabels[statusKey] || 'Activo'}
-                                    </span>
-                                    <span className="case-area-chip">{c.category || 'General'}</span>
-                                  </div>
-                                  {dateStr && <span className="case-card-exec-date">{dateStr}</span>}
-                                </div>
-
-                                <h3>{c.title}</h3>
-                                {(c.summary || c.public_summary) && (
-                                  <p className="case-card-exec-summary">{c.summary || c.public_summary}</p>
-                                )}
-
-                                <div className="case-card-meta-strip">
-                                  <span className="case-card-meta-chip">
-                                    <FileText size={13} />
-                                    {docsCount} {docsCount === 1 ? 'documento' : 'documentos'}
-                                  </span>
-                                  {view === 'marketplace' ? (
-                                    <span className={`case-card-meta-chip ${propsCount === 0 ? 'highlight' : ''}`}>
-                                      <Users size={13} />
-                                      {propsCount === 0
-                                        ? 'Sé el primero en postularte'
-                                        : `${propsCount} ${propsCount === 1 ? 'propuesta' : 'propuestas'}`}
-                                    </span>
-                                  ) : !isLawyer ? (
-                                    <>
-                                      <span className={`case-card-meta-chip ${reqsCount > 0 ? 'highlight' : ''}`}>
-                                        <Users size={13} />
-                                        {reqsCount} {reqsCount === 1 ? 'interesado' : 'interesados'}
-                                      </span>
-                                      <span className={`case-card-meta-chip ${propsCount > 0 ? 'highlight' : ''}`}>
-                                        <BriefcaseBusiness size={13} />
-                                        {propsCount} {propsCount === 1 ? 'propuesta' : 'propuestas'}
-                                      </span>
-                                    </>
-                                  ) : null}
-                                </div>
-
-                                <div className="case-card-exec-footer">
-                                  <span className="case-card-exec-loc">
-                                    <MapPin size={13} />
-                                    {c.city || 'Colombia'}
-                                  </span>
-                                  <span className="case-card-cta-label">
-                                    {ctaLabel} <ArrowRight size={15} />
-                                  </span>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
                       ) : (
-                        <Empty
-                          title={
-                            query || category
-                              ? 'No encontramos coincidencias'
-                              : view === 'marketplace'
-                              ? 'Los próximos casos aparecerán aquí'
-                              : isLawyer
-                              ? 'Aquí empiezan tus oportunidades'
-                              : 'Hagamos espacio para tu siguiente paso'
-                          }
-                          text={
-                            query || category
-                              ? 'Prueba con otra búsqueda o especialidad.'
-                              : view === 'marketplace'
-                              ? 'Vuelve pronto para conocer nuevos asuntos.'
-                              : isLawyer
-                              ? 'Explora los casos y solicita acceso a los que te interesen.'
-                              : 'Comparte tu asunto y reúne lo que has preparado. Puedes completar los detalles a tu ritmo.'
-                          }
-                          action={
-                            !isLawyer ? (
-                              <button className="button" onClick={() => setCreate(true)}>
-                                Crear mi primer espacio <ArrowRight size={17} />
-                              </button>
-                            ) : undefined
-                          }
-                        />
+                        <div className="cases-workspace-layout">
+                          <div className="cases-workspace-main">
+                            {filtered.length ? (
+                              <div className="cases-exec-stack">
+                                {filtered.map((c) => {
+                                  const statusKey = c.access_state || c.status || 'draft';
+                                  const docsCount = Number(c.documents_count || 0);
+                                  const reqsCount = Number(c.requests_count || 0);
+                                  const propsCount = Number(c.proposals_count || 0);
+                                  const dateStr = c.created_at
+                                    ? new Date(c.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+                                    : '';
+                                  const stageIndex =
+                                    c.status === 'engaged' || c.status === 'closed'
+                                      ? 4
+                                      : propsCount > 0
+                                      ? 3
+                                      : reqsCount > 0
+                                      ? 2
+                                      : c.status === 'published' || c.status === 'review'
+                                      ? 1
+                                      : 0;
+                                  const ctaLabel =
+                                    view === 'marketplace'
+                                      ? 'Revisar caso'
+                                      : c.status === 'draft'
+                                      ? 'Completar borrador'
+                                      : propsCount > 0 && c.status !== 'engaged'
+                                      ? `Revisar ${propsCount === 1 ? 'propuesta' : `${propsCount} propuestas`}`
+                                      : c.status === 'engaged'
+                                      ? 'Ver acompañamiento'
+                                      : 'Abrir expediente';
+
+                                  return (
+                                    <button
+                                      key={c.id || c.case_id}
+                                      className="case-card-exec"
+                                      onClick={() => navigate(view === 'marketplace' ? 'marketplace' : 'cases', c.id || c.case_id)}
+                                    >
+                                      <div className="case-card-exec-top">
+                                        <div className="case-card-exec-badges">
+                                          <span className={`case-status-badge status-${statusKey}`}>
+                                            <span className="dot" />
+                                            {view === 'marketplace'
+                                              ? c.urgency === 'urgent'
+                                                ? 'Atención pronta'
+                                                : 'Abierto'
+                                              : statusLabels[statusKey] || 'Activo'}
+                                          </span>
+                                          <span className="case-area-chip">{c.category || 'General'}</span>
+                                        </div>
+                                        {dateStr && <span className="case-card-exec-date">Creado {dateStr}</span>}
+                                      </div>
+
+                                      <h3>{c.title}</h3>
+                                      {(c.summary || c.public_summary) && (
+                                        <p className="case-card-exec-summary">{c.summary || c.public_summary}</p>
+                                      )}
+
+                                      {!isLawyer && view === 'cases' && (
+                                        <div className="case-mini-progress" aria-label="Etapa del caso">
+                                          {['Borrador', 'Publicado', 'Interesados', 'Propuestas', 'En curso'].map((lbl, idx) => (
+                                            <div
+                                              key={lbl}
+                                              className={`case-mini-step ${idx <= stageIndex ? 'done' : ''} ${idx === stageIndex ? 'current' : ''}`}
+                                            >
+                                              <span className="case-mini-bar" />
+                                              <small>{lbl}</small>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+
+                                      <div className="case-card-meta-strip">
+                                        <span className="case-card-meta-chip">
+                                          <FileText size={13} />
+                                          {docsCount} {docsCount === 1 ? 'documento' : 'documentos'}
+                                        </span>
+                                        {view === 'marketplace' ? (
+                                          <span className={`case-card-meta-chip ${propsCount === 0 ? 'highlight' : ''}`}>
+                                            <Users size={13} />
+                                            {propsCount === 0
+                                              ? 'Sé el primero en postularte'
+                                              : `${propsCount} ${propsCount === 1 ? 'propuesta' : 'propuestas'}`}
+                                          </span>
+                                        ) : !isLawyer ? (
+                                          <>
+                                            <span className={`case-card-meta-chip ${reqsCount > 0 ? 'highlight' : ''}`}>
+                                              <Users size={13} />
+                                              {reqsCount} {reqsCount === 1 ? 'interesado' : 'interesados'}
+                                            </span>
+                                            <span className={`case-card-meta-chip ${propsCount > 0 ? 'highlight' : ''}`}>
+                                              <BriefcaseBusiness size={13} />
+                                              {propsCount} {propsCount === 1 ? 'propuesta' : 'propuestas'}
+                                            </span>
+                                          </>
+                                        ) : null}
+                                      </div>
+
+                                      <div className="case-card-exec-footer">
+                                        <span className="case-card-exec-loc">
+                                          <MapPin size={13} />
+                                          {c.city || 'Colombia'}
+                                        </span>
+                                        <span className="case-card-cta-label">
+                                          {ctaLabel} <ArrowRight size={15} />
+                                        </span>
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <Empty
+                                title={
+                                  query || category
+                                    ? 'No encontramos coincidencias'
+                                    : view === 'marketplace'
+                                    ? 'Los próximos casos aparecerán aquí'
+                                    : isLawyer
+                                    ? 'Aquí empiezan tus oportunidades'
+                                    : 'Crea tu primer expediente privado'
+                                }
+                                text={
+                                  query || category
+                                    ? 'Prueba con otra búsqueda o especialidad.'
+                                    : view === 'marketplace'
+                                    ? 'Vuelve pronto para conocer nuevos asuntos publicados.'
+                                    : isLawyer
+                                    ? 'Explora los casos disponibles y solicita acceso a los que encajen con tu especialidad.'
+                                    : 'Cuéntanos tu situación en tus propias palabras y recibe propuestas por escrito de abogados verificados.'
+                                }
+                                action={
+                                  !isLawyer ? (
+                                    <button className="button" onClick={() => setCreate(true)}>
+                                      Empezar mi caso <ArrowRight size={17} />
+                                    </button>
+                                  ) : undefined
+                                }
+                              />
+                            )}
+                          </div>
+
+                          <aside className="cases-workspace-rail">
+                            <div className="trust-side-card">
+                              <h3>Resumen de tu espacio</h3>
+                              <div className="rail-kpi-grid">
+                                <div className="rail-kpi-cell">
+                                  <span>{view === 'marketplace' ? 'Disponibles' : 'Total casos'}</span>
+                                  <b>{items.length}</b>
+                                </div>
+                                <div className="rail-kpi-cell">
+                                  <span>{isLawyer ? 'En curso' : 'Publicados'}</span>
+                                  <b>
+                                    {isLawyer
+                                      ? items.filter((c) => c.status === 'engaged').length
+                                      : items.filter((c) => ['published', 'review'].includes(c.status)).length}
+                                  </b>
+                                </div>
+                                <div className="rail-kpi-cell">
+                                  <span>{isLawyer ? 'Con acceso' : 'Propuestas'}</span>
+                                  <b>
+                                    {isLawyer
+                                      ? items.filter((c) => c.access_state === 'granted').length
+                                      : items.reduce((s, c) => s + Number(c.proposals_count || 0), 0)}
+                                  </b>
+                                </div>
+                                <div className="rail-kpi-cell">
+                                  <span>Documentos</span>
+                                  <b>{items.reduce((s, c) => s + Number(c.documents_count || 0), 0)}</b>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="trust-side-card warm">
+                              <h3>
+                                <ShieldCheck size={17} style={{ color: '#6b2d3e' }} />
+                                {isLawyer ? 'Buenas prácticas al postularte' : 'Cómo avanza tu caso'}
+                              </h3>
+                              <ul className="privacy-pillars-list">
+                                {isLawyer ? (
+                                  <>
+                                    <li>
+                                      <CheckCircle2 size={15} />
+                                      <span>Envía una nota concreta explicando tu experiencia en casos similares.</span>
+                                    </li>
+                                    <li>
+                                      <CheckCircle2 size={15} />
+                                      <span>Al recibir acceso, revisa los documentos antes de cotizar honorarios.</span>
+                                    </li>
+                                    <li>
+                                      <CheckCircle2 size={15} />
+                                      <span>Detalla alcance, exclusiones y tiempos claros en tu propuesta.</span>
+                                    </li>
+                                  </>
+                                ) : (
+                                  <>
+                                    <li>
+                                      <CheckCircle2 size={15} />
+                                      <span>Tu caso se publica de forma anónima: nadie ve tu nombre ni tus archivos.</span>
+                                    </li>
+                                    <li>
+                                      <CheckCircle2 size={15} />
+                                      <span>Puedes chatear o hacer videollamada antes de autorizar tu expediente.</span>
+                                    </li>
+                                    <li>
+                                      <CheckCircle2 size={15} />
+                                      <span>Compara propuestas con honorarios y alcance por escrito sin compromiso.</span>
+                                    </li>
+                                  </>
+                                )}
+                              </ul>
+                              <div style={{ marginTop: '16px' }}>
+                                <button
+                                  type="button"
+                                  className="button outline small"
+                                  style={{ width: '100%' }}
+                                  onClick={() => navigate(isLawyer ? 'marketplace' : 'directory')}
+                                >
+                                  {isLawyer ? 'Explorar casos disponibles' : 'Explorar abogados verificados'}{' '}
+                                  <ArrowRight size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          </aside>
+                        </div>
                       )}
                     </>
                   )}

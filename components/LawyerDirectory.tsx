@@ -320,25 +320,58 @@ export default function LawyerDirectory({
             ))}
           </div>
         ) : (
-          <div className="directory-empty-state">
-            <ShieldCheck size={40} className="empty-icon" />
-            <h3>No encontramos abogados con los filtros seleccionados</h3>
-            <p>Intenta ajustar la búsqueda, borrar algunos filtros o buscar por otra ciudad.</p>
-            <button
-              type="button"
-              className="button outline"
-              onClick={() => {
-                setSearch('');
-                setCategory('');
-                setCity('');
-                setExperience('');
-                setRatingFilter('');
-                setVirtualOnly(false);
-                setInPersonOnly(false);
-              }}
-            >
-              Restablecer filtros
-            </button>
+          <div className="directory-assurance-grid">
+            <div className="trust-side-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', color: '#6b2d3e' }}>
+                <ShieldCheck size={24} />
+                <strong style={{ fontSize: '15px', color: '#241e1f' }}>
+                  {search || category || city || experience || ratingFilter || virtualOnly || inPersonOnly
+                    ? 'No encontramos perfiles con esos filtros exactos'
+                    : 'Abogados verificados ante el Consejo Superior de la Judicatura'}
+                </strong>
+              </div>
+              <p style={{ margin: 0, fontSize: '13.5px', color: '#6e6362', lineHeight: 1.65 }}>
+                {search || category || city || experience || ratingFilter || virtualOnly || inPersonOnly
+                  ? 'Prueba limpiar alguno de los filtros o buscar por otra especialidad o ciudad para ver los profesionales habilitados.'
+                  : 'Cada abogado en MatchJurídico pasa por validación de tarjeta profesional (CSJ / SIRNA). Publica tu caso de forma anónima y los especialistas habilitados en tu área podrán revisarlo y enviarte propuestas por escrito.'}
+              </p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                {(search || category || city || experience || ratingFilter || virtualOnly || inPersonOnly) && (
+                  <button
+                    type="button"
+                    className="button outline small"
+                    onClick={() => {
+                      setSearch('');
+                      setCategory('');
+                      setCity('');
+                      setExperience('');
+                      setRatingFilter('');
+                      setVirtualOnly(false);
+                      setInPersonOnly(false);
+                    }}
+                  >
+                    Restablecer filtros
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="trust-side-card warm">
+              <h3>Cobertura jurídica en Colombia</h3>
+              <p>Atención virtual en todo el país y presencial en las principales ciudades.</p>
+              <div className="directory-quick-chips">
+                {lawyerCategories.slice(0, 6).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className="directory-quick-chip"
+                    onClick={() => setCategory(c)}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </main>

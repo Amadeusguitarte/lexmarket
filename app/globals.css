@@ -19385,3 +19385,211 @@ html {
   color: #ffffff;
   font-weight: 600;
 }
+
+/* 8. Structured 2-Column Layouts for Mis Casos & CaseView Overview (Zero Empty Voids) */
+.cases-workspace-layout,
+.case-overview-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 0.95fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cases-workspace-main,
+.cases-exec-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cases-workspace-rail,
+.case-overview-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.case-mini-progress {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 4px 0 14px;
+}
+
+.case-mini-step {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.case-mini-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: #efe6da;
+  transition: background 0.2s ease;
+}
+
+.case-mini-step.done .case-mini-bar {
+  background: #6b2d3e;
+}
+
+.case-mini-step small {
+  font-size: 10.5px;
+  color: #9a8d8a;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.case-mini-step.done small {
+  color: #5c4f4d;
+}
+
+.case-mini-step.current small {
+  color: #6b2d3e;
+  font-weight: 650;
+}
+
+.rail-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rail-kpi-cell {
+  background: #faf6ef;
+  border: 1px solid #ece2d4;
+  border-radius: 14px;
+  padding: 13px 14px;
+}
+
+.rail-kpi-cell span {
+  display: block;
+  font-size: 11px;
+  color: #796d6b;
+  margin-bottom: 4px;
+}
+
+.rail-kpi-cell b {
+  display: block;
+  font-size: 22px;
+  font-weight: 650;
+  color: #241e1f;
+  line-height: 1.1;
+}
+
+.case-rail-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.case-rail-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid #ece2d4;
+  background: #fdfbf8;
+  color: #362d2e;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.case-rail-link-btn:hover {
+  border-color: #c9a7b0;
+  background: #faf3ec;
+  color: #6b2d3e;
+}
+
+.case-rail-link-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-rail-link-btn b {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #f2e8dc;
+  color: #5c4f4d;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 980px) {
+  .cases-workspace-layout,
+  .case-overview-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 9. Final Warm Unification for Full-Page Messages & Staged PDF Tray */
+.messages-page {
+  border-color: #e6dcd0;
+  box-shadow: 0 4px 24px rgba(38, 31, 32, 0.04);
+}
+
+.messages-page > .chat-inbox {
+  border-right-color: #ebe2d6;
+}
+
+.chat-staged-file {
+  border-color: #e6dacb;
+  background: #faf6ef;
+}
+
+.chat-staged-file-meta {
+  color: #6b2d3e;
+}
+
+.chat-staged-file-meta strong {
+  color: #241e1f;
+}
+
+.chat-staged-file-meta small {
+  color: #7c706f;
+}
+
+.chat-staged-action {
+  border-color: #e0d3c3;
+  color: #6b2d3e;
+}
+
+.chat-staged-action:hover {
+  background: #f4ebe0;
+}
+
+.chat-staged-pdf-wrap {
+  border-top-color: #e6dacb;
+  background: #f5efe6;
+}
+
+/* Structured Directory Assurance Panel (when 0 matching lawyers) */
+.directory-assurance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  gap: 20px;
+  margin-top: 8px;
+}
+
+@media (max-width: 860px) {
+  .directory-assurance-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -63,3 +63,37 @@ test('chat attachment cannot be downloaded by another lawyer even with access to
  const r=await GET(new Request('https://lexmarket.test/api/chat-files/'+docid,{headers:{Authorization:'Bearer fake'}}),{params:Promise.resolve({path:['chat-files',docid]})});
  assert.equal(r.status,403);assert.equal(storageRead,false);
 });
+
+test('GET /api/cases/:id falls back cleanly when optional discovery columns do not exist on profiles',async t=>{
+ process.env.NEXT_PUBLIC_SUPABASE_URL='https://fake.supabase.co';process.env.SUPABASE_SERVICE_ROLE_KEY='fake-service-role';
+ const cid='00000000-0000-4000-8000-000000000081',lid='00000000-0000-4000-8000-000000000082';
+ let fellBack=false;
+ t.mock.method(globalThis,'fetch',async (url:string|URL)=>{
+  const u=new URL(String(url)),p=u.pathname,sel=u.searchParams.get('select')||'';
+  if(p==='/auth/v1/user') return new Response(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',email_confirmed_at:'2026-01-01T00:00:00Z'}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/rest/v1/profiles' && sel.includes('years_of_experience')) {
+   return new Response(JSON.stringify({code:'42703',message:'column profiles.years_of_experience does not exist'}),{status:400,headers:{'Content-Type':'application/json'}});
+  }
+  if(p==='/rest/v1/profiles') {
+   if(sel.includes('verified_at')) { fellBack=true; return new Response(JSON.stringify([{id:lid,name:'Dra. Elena Ríos',city:'Bogotá',bio:'Especialista',specialties:['Laboral'],verification:'verified',verified_at:'2026-01-01T00:00:00Z',avatar_url:null}]),{status:200,headers:{'Content-Type':'application/json'}}); }
+   return new Response(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',role:'client',verification:'verified'}),{status:200,headers:{'Content-Type':'application/json'}});
+  }
+  if(p==='/rest/v1/cases') return new Response(JSON.stringify({id:cid,owner_id:'00000000-0000-4000-8000-000000000001',title:'Caso laboral',category:'Laboral',city:'Bogotá',service:'Asesoría',description:'Detalle del caso laboral',public_summary:'Resumen público del caso laboral',urgency:'normal',status:'published'}),{status:200,headers:{'Content-Type':'application/json'}});
+  if(p==='/rest/v1/access_requests') return new Response(JSON.stringify([{id:'req-1',case_id:cid,lawyer_id:lid,state:'requested',note:'Puedo ayudarte'}]),{status:200,headers:{'Content-Type':'application/json'}});
+  return new Response(JSON.stringify([]),{status:200,headers:{'Content-Type':'application/json'}});
+ });
+ const r=await GET(new Request('https://lexmarket.test/api/cases/'+cid,{headers:{Authorization:'Bearer fake'}}),{params:Promise.resolve({path:['cases',cid]})});
+ assert.equal(r.status,200);
+ const payload=await r.json();
+ assert.equal(fellBack,true);
+ assert.equal(payload.professionals.length,1);
+ assert.equal(payload.professionals[0].name,'Dra. Elena Ríos');
+});
+
+test('server result() masks internal PostgreSQL schema errors from end users',async()=>{
+ const {result}=await import('../lib/server');
+ assert.throws(
+  ()=>result({data:null,error:{message:'column profiles.years_of_experience does not exist'}}),
+  (err:any)=>err?.status===500 && !String(err?.message||'').includes('years_of_experience')
+ );
+});

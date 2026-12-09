@@ -1426,105 +1426,148 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
 
           {/* Overview Tab for Published Case */}
           {tab === 'overview' && (
-            <div className="published-overview-card">
-              <div className="extracted-overview-card">
-                <div className="summary-category-bar compact-view">
-                  <div className="category-meta">
-                    <span className="provisional-tag">ÁREA LEGAL</span>
-                    <div className="category-current-badge-row">
-                      <span className="current-area-badge">
-                        <span className="area-indicator-dot" />
-                        {catInfo.label}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="summary-details-list">
-                  <article className="summary-field-row">
-                    <div className="field-meta">
-                      <span className="field-title">Resumen publicado</span>
-                      <p className="field-value">{c.public_summary || c.description}</p>
-                    </div>
-                  </article>
-
-                  <div className="summary-two-col">
-                    <article className="summary-field-box direct-selector-box">
-                      <div className="box-header">
-                        <span className="box-title"><Calendar size={14} /> Tiempos</span>
-                        <span className="direct-selected-badge"><Check size={11} strokeWidth={2.5} /> Definida</span>
-                      </div>
-                      <p className="field-value" style={{ margin: '8px 0 0', fontSize: '13px' }}>
-                        {c.urgency === 'urgent' ? 'Atención urgente' : 'Estándar'}
-                      </p>
-                    </article>
-
-                    <article className="summary-field-box direct-selector-box">
-                      <div className="box-header">
-                        <span className="box-title"><MapPin size={14} /> Ciudad / Ubicación</span>
-                        <span className="direct-selected-badge"><Check size={11} strokeWidth={2.5} /> Definida</span>
-                      </div>
-                      <p className="field-value" style={{ margin: '8px 0 0', fontSize: '13px' }}>
-                        {c.city || 'Colombia'}
-                      </p>
-                    </article>
-                  </div>
-
-                  {factsList.length > 0 && (
-                    <div className="facts-section">
-                      <span className="facts-header">Hechos identificados:</span>
-                      <ul className="facts-list">
-                        {factsList.map((fact: string, i: number) => (
-                          <li key={i}>
-                            <Check size={14} className="fact-check" />
-                            <span>{fact}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {data.documents.length > 0 && (
-                    <div className="summary-documents-row">
-                      <div className="summary-docs-header">
-                        <span className="facts-header">
-                          Documentos en el expediente ({data.documents.length}):
+            <div className="case-overview-two-col">
+              <div className="published-overview-card" style={{ margin: 0 }}>
+                <div className="extracted-overview-card">
+                  <div className="summary-category-bar compact-view">
+                    <div className="category-meta">
+                      <span className="provisional-tag">ÁREA LEGAL</span>
+                      <div className="category-current-badge-row">
+                        <span className="current-area-badge">
+                          <span className="area-indicator-dot" />
+                          {catInfo.label}
                         </span>
-                        <button
-                          type="button"
-                          className="text-button"
-                          onClick={() => setTab('documents')}
-                        >
-                          Ver todos en Documentos <ArrowRight size={14} />
-                        </button>
-                      </div>
-                      <div className="summary-docs-chips-wrap">
-                        {data.documents.map((d: Row) => (
-                          <div key={d.id} className="summary-doc-pill">
-                            <FileText size={14} className="doc-pill-icon" />
-                            <button
-                              type="button"
-                              className="doc-pill-name"
-                              onClick={() => run(() => download(d))}
-                              title={`Descargar ${d.name}`}
-                            >
-                              {d.name}
-                            </button>
-                            <button
-                              type="button"
-                              className="doc-pill-action"
-                              onClick={() => run(() => download(d))}
-                              aria-label={`Descargar ${d.name}`}
-                            >
-                              <Download size={13} />
-                            </button>
-                          </div>
-                        ))}
                       </div>
                     </div>
-                  )}
+                  </div>
+
+                  <div className="summary-details-list">
+                    <article className="summary-field-row">
+                      <div className="field-meta">
+                        <span className="field-title">Resumen publicado</span>
+                        <p className="field-value">{c.public_summary || c.description}</p>
+                      </div>
+                    </article>
+
+                    <div className="summary-two-col">
+                      <article className="summary-field-box direct-selector-box">
+                        <div className="box-header">
+                          <span className="box-title"><Calendar size={14} /> Tiempos</span>
+                          <span className="direct-selected-badge"><Check size={11} strokeWidth={2.5} /> Definida</span>
+                        </div>
+                        <p className="field-value" style={{ margin: '8px 0 0', fontSize: '13px' }}>
+                          {c.urgency === 'urgent' ? 'Atención urgente' : 'Estándar'}
+                        </p>
+                      </article>
+
+                      <article className="summary-field-box direct-selector-box">
+                        <div className="box-header">
+                          <span className="box-title"><MapPin size={14} /> Ciudad / Ubicación</span>
+                          <span className="direct-selected-badge"><Check size={11} strokeWidth={2.5} /> Definida</span>
+                        </div>
+                        <p className="field-value" style={{ margin: '8px 0 0', fontSize: '13px' }}>
+                          {c.city || 'Colombia'}
+                        </p>
+                      </article>
+                    </div>
+
+                    {factsList.length > 0 && (
+                      <div className="facts-section">
+                        <span className="facts-header">Hechos identificados:</span>
+                        <ul className="facts-list">
+                          {factsList.map((fact: string, i: number) => (
+                            <li key={i}>
+                              <Check size={14} className="fact-check" />
+                              <span>{fact}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {data.documents.length > 0 && (
+                      <div className="summary-documents-row">
+                        <div className="summary-docs-header">
+                          <span className="facts-header">
+                            Documentos en el expediente ({data.documents.length}):
+                          </span>
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => setTab('documents')}
+                          >
+                            Ver todos en Documentos <ArrowRight size={14} />
+                          </button>
+                        </div>
+                        <div className="summary-docs-chips-wrap">
+                          {data.documents.map((d: Row) => (
+                            <div key={d.id} className="summary-doc-pill">
+                              <FileText size={14} className="doc-pill-icon" />
+                              <button
+                                type="button"
+                                className="doc-pill-name"
+                                onClick={() => run(() => download(d))}
+                                title={`Descargar ${d.name}`}
+                              >
+                                {d.name}
+                              </button>
+                              <button
+                                type="button"
+                                className="doc-pill-action"
+                                onClick={() => run(() => download(d))}
+                                aria-label={`Descargar ${d.name}`}
+                              >
+                                <Download size={13} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              <aside className="case-overview-rail">
+                <div className="trust-side-card warm">
+                  <h3>
+                    <Lock size={16} style={{ color: '#6b2d3e' }} /> Privacidad del expediente
+                  </h3>
+                  <p>
+                    {activeRequests.length === 0
+                      ? 'Ningún abogado tiene acceso aún a tus documentos ni a tu relato privado.'
+                      : `${activeRequests.length} ${activeRequests.length === 1 ? 'abogado autorizado puede' : 'abogados autorizados pueden'} revisar tu expediente completo.`}
+                  </p>
+                  <ul className="privacy-pillars-list">
+                    <li>
+                      <Check size={15} />
+                      <span><strong>Visible de forma anónima:</strong> área, ciudad y resumen aprobado.</span>
+                    </li>
+                    <li>
+                      <Lock size={14} style={{ color: '#6b2d3e' }} />
+                      <span><strong>Bajo tu autorización:</strong> tu identidad, relato detallado y {data.documents.length} {data.documents.length === 1 ? 'documento' : 'documentos'}.</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="trust-side-card">
+                  <h3>Accesos rápidos</h3>
+                  <div className="case-rail-links">
+                    <button type="button" className="case-rail-link-btn" onClick={() => setTab('documents')}>
+                      <span><FileText size={15} /> Documentos del expediente</span>
+                      <b>{data.documents.length}</b>
+                    </button>
+                    <button type="button" className="case-rail-link-btn" onClick={() => setTab('proposals')}>
+                      <span><ShieldCheck size={15} /> {owner ? 'Abogados y propuestas' : 'Mi propuesta'}</span>
+                      <b>{data.proposals.length}</b>
+                    </button>
+                    <button type="button" className="case-rail-link-btn" onClick={() => setTab('progress')}>
+                      <span><Calendar size={15} /> Historial y seguimiento</span>
+                      <b>{data.events.length}</b>
+                    </button>
+                  </div>
+                </div>
+              </aside>
             </div>
           )}
 
