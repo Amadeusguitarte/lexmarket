@@ -7,6 +7,7 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  Clock,
   Download,
   Edit2,
   FileText,
@@ -21,6 +22,8 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Users,
+  Video,
   X
 } from 'lucide-react';
 import { api, browserDB } from '@/lib/browser';
@@ -32,7 +35,7 @@ import {
 } from '@/lib/intake-engine';
 import type { IntakeStage } from './intake/types';
 import IntakeProgress from './intake/IntakeProgress';
-import CasePermissionsManager from './intake/CasePermissionsManager';
+import Avatar from './Avatar';
 import { CaseForm, Field, Modal, UploadBox, type Row } from './Forms';
 import { Empty, type WorkProps } from './Workspace';
 import { calculateProfileProgress, getFirstIncompleteStep } from '@/lib/lawyer-profile';
@@ -1261,9 +1264,11 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
         /* PUBLISHED / ACTIVE INTERFACE: Full post-publication navigation tabs and case management */
         <>
           {(() => {
-            const activeReqsCount = data.requests.filter((r: Row) => r.state !== 'revoked').length;
-            const pendingPropsCount = data.proposals.filter((p: Row) => p.status === 'pending').length;
+            const pendingReqs = data.requests.filter((r: Row) => r.state === 'requested');
+            const grantedReqs = data.requests.filter((r: Row) => r.state === 'granted');
+            const pendingProps = data.proposals.filter((p: Row) => p.status === 'pending');
             const acceptedProp = data.proposals.find((p: Row) => p.status === 'accepted');
+            const firstGranted = grantedReqs[0];
             return (
               <header className="case-exec-header">
                 <div className="case-exec-header-row">
@@ -1278,6 +1283,14 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                         <span className="dot" />
                         {statusLabels[c.status] || 'Publicado'}
                       </span>
+                      {c.urgency === 'urgent' && (
+                        <span
+                          className="case-status-badge status-draft"
+                          title="Se indicó atención prioritaria. Los tiempos acordados en la plataforma no sustituyen los plazos de una autoridad."
+                        >
+                          <Clock size={11} /> Atención prioritaria
+                        </span>
+                      )}
                       <span>{catInfo.label}</span>
                       <span>·</span>
                       <span>{c.city || 'Colombia'}</span>
@@ -1308,28 +1321,44 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                       <ShieldCheck size={18} />
                       <div>
                         <strong>
-                          {pendingPropsCount > 0
-                            ? `Tienes ${pendingPropsCount} ${pendingPropsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar`
-                            : activeReqsCount > 0
-                            ? `${activeReqsCount} ${activeReqsCount === 1 ? 'abogado solicitó' : 'abogados solicitaron'} revisar tu caso`
+                          {pendingProps.length > 0
+                            ? `Tienes ${pendingProps.length} ${pendingProps.length === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar`
+                            : pendingReqs.length > 0
+                            ? `${pendingReqs.length} ${pendingReqs.length === 1 ? 'abogado solicitó' : 'abogados solicitaron'} revisar tu expediente`
+                            : grantedReqs.length > 0
+                            ? `${grantedReqs.length} ${grantedReqs.length === 1 ? 'abogado está revisando' : 'abogados están revisando'} tu expediente`
                             : 'Tu caso ya es visible de forma anónima para abogados verificados'}
                         </strong>
                         <span>
-                          {pendingPropsCount > 0
+                          {pendingProps.length > 0
                             ? 'Compara alcance, tiempos y honorarios o agenda una videollamada antes de elegir.'
-                            : activeReqsCount > 0
-                            ? 'Puedes conversar primero por chat o videollamada antes de autorizar tus documentos.'
-                            : 'Mientras llegan solicitudes, puedes acelerar el proceso invitando directamente a especialistas del directorio.'}
+                            : pendingReqs.length > 0
+                            ? 'Revisa su perfil o conversa primero por chat y videollamada antes de autorizar tus documentos.'
+                            : grantedReqs.length > 0
+                            ? 'Mientras prepara su propuesta formal por escrito, puedes chatear o hacer una videollamada directa.'
+                            : 'Mientras llegan solicitudes, puedes invitar directamente a especialistas del directorio.'}
                         </span>
                       </div>
                     </div>
-                    {pendingPropsCount > 0 || activeReqsCount > 0 ? (
+                    {pendingProps.length > 0 ? (
+                      tab !== 'proposals' && (
+                        <button type="button" className="button small" onClick={() => setTab('proposals')}>
+                          Comparar propuestas <ArrowRight size={14} />
+                        </button>
+                      )
+                    ) : pendingReqs.length > 0 ? (
+                      tab !== 'proposals' && (
+                        <button type="button" className="button small" onClick={() => setTab('proposals')}>
+                          Revisar solicitudes <ArrowRight size={14} />
+                        </button>
+                      )
+                    ) : grantedReqs.length > 0 && firstGranted ? (
                       <button
                         type="button"
                         className="button small"
-                        onClick={() => setTab('proposals')}
+                        onClick={() => props.onChat?.(id, firstGranted.lawyer_id)}
                       >
-                        {pendingPropsCount > 0 ? 'Comparar propuestas' : 'Ver interesados'} <ArrowRight size={14} />
+                        <MessageCircle size={14} /> Conversar con {name(firstGranted.lawyer_id)}
                       </button>
                     ) : props.onExploreDirectory ? (
                       <button
@@ -1399,7 +1428,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                   {k === 'proposals' && (
                     <span className="tab-count-pill">
                       {owner
-                        ? `${data.requests.filter((r: Row) => r.state !== 'revoked').length} interesados · ${data.proposals.filter((p: Row) => p.status === 'pending').length} propuestas`
+                        ? `${data.requests.filter((r: Row) => r.state !== 'revoked').length} · ${data.proposals.filter((p: Row) => p.status === 'pending').length}`
                         : data.proposals.filter((p: Row) => p.status === 'pending').length}
                     </span>
                   )}
@@ -1408,20 +1437,11 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
             </nav>
           </div>
 
-          {c.urgency === 'urgent' && tab !== 'overview' && (
-            <div className="notice-panel case-urgent-panel">
-              Se ha indicado una situación urgente. Los tiempos que acuerdes aquí no sustituyen los plazos de una autoridad.
-            </div>
-          )}
-
           {owner && c.status === 'review' && (
             <p className="notice-panel" role="status">
               Tu caso está en revisión. Puedes retirar la solicitud para editarlo. Los documentos siguen privados.
+              {c.moderation_note ? ` Observación: ${c.moderation_note}` : ''}
             </p>
-          )}
-
-          {owner && c.moderation_note && (
-            <p className="notice-panel">Revisión de la publicación: {c.moderation_note}</p>
           )}
 
           {/* Overview Tab for Published Case */}
@@ -1655,218 +1675,424 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
             </section>
           )}
 
-          {/* 8. Proposals Tab */}
+          {/* 8. Proposals Tab — Unified Executive 2-Column Workspace */}
           {tab === 'proposals' && (
-            <>
-              {owner && (
-                <section className="case-panel">
-                  <h2 className="case-panel-title">Profesionales interesados</h2>
-                  <p className="case-panel-subtitle">
-                    Conoce su perfil y decide a quién invitas a revisar el expediente. Autorizar acceso no equivale a contratar.
-                  </p>
-                  {data.requests.length ? (
-                    <div className="requests-stack">
-                      {data.requests.map((r: Row) => (
-                        <article className="request-card-row" key={r.id}>
-                          <div className="request-profile-meta">
-                            <span className="avatar-circle">{name(r.lawyer_id).slice(0, 1)}</span>
-                            <div>
-                              <button
-                                type="button"
-                                className="profile-name-button"
-                                onClick={() => run(() => showProfessional(r.lawyer_id))}
-                              >
-                                {name(r.lawyer_id)}
-                                <ArrowRight size={13} />
-                              </button>
-                              <small>{statusLabels[r.state]}</small>
-                            </div>
+            (() => {
+              const profMap: Record<string, Row> = Object.fromEntries(
+                (data.professionals || []).map((pr: Row) => [pr.id, pr])
+              );
+              const pendingProposals = data.proposals.filter((p: Row) => p.status === 'pending');
+              const grantedCount = data.requests.filter((r: Row) => r.state === 'granted').length;
+              const activeInterestedCount = data.requests.filter((r: Row) => r.state !== 'revoked').length;
+
+              return (
+                <div className="proposals-workspace-grid">
+                  <div className="proposals-workspace-main">
+                    {/* Formal Proposals First when present (or Lawyer's own proposal panel) */}
+                    {(data.proposals.length > 0 || !owner) && (
+                      <section className="case-panel" style={{ marginBottom: 0 }}>
+                        <div className="case-proposals-section-header" style={{ marginTop: 0, marginBottom: '16px' }}>
+                          <div>
+                            <h2 className="case-panel-title" style={{ marginBottom: '4px' }}>
+                              {owner ? `Propuestas formales (${data.proposals.length})` : 'Tu propuesta profesional'}
+                            </h2>
+                            <p className="case-panel-subtitle" style={{ margin: 0 }}>
+                              {owner
+                                ? 'Compara honorarios, entregables incluidos, exclusiones y plazos antes de decidir.'
+                                : 'Presenta una propuesta clara con alcance, exclusiones, plazo y forma de pago.'}
+                            </p>
                           </div>
-                          <p className="request-note-text">{r.note}</p>
-                          <div className="request-actions-row">
-                            {r.state === 'requested' && (
-                              <button
-                                type="button"
-                                className="button button-burgundy small"
-                                onClick={() => props.onChat?.(id, r.lawyer_id)}
-                                title="Habla o haz una videollamada corta sin compartir tus documentos todavía"
-                              >
-                                Chatear / Videollamada primero
-                              </button>
-                            )}
-                            {r.state !== 'granted' ? (
-                              <button
-                                type="button"
-                                className="button outline small"
-                                disabled={busy}
-                                onClick={() => {
-                                  setSelected(r);
-                                  setModal('grant');
-                                }}
-                              >
-                                Autorizar expediente
-                              </button>
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  className="button button-burgundy small"
-                                  onClick={() => {
-                                    setLawyerId(r.lawyer_id);
-                                    props.onChat?.(id, r.lawyer_id);
-                                  }}
-                                >
-                                  Conversar <MessageCircle size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="text-button"
-                                  disabled={busy}
-                                  onClick={() => {
-                                    setSelected(r);
-                                    setModal('revoke');
-                                  }}
-                                >
-                                  Retirar acceso
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="notice-panel">Las solicitudes aparecerán aquí cuando un abogado se interese por tu caso.</p>
-                  )}
-                </section>
-              )}
-
-              {owner && (
-                <CasePermissionsManager
-                  grants={data.requests
-                    .filter((r: Row) => r.state === 'granted')
-                    .map((r: Row) => ({
-                      lawyerId: r.lawyer_id,
-                      lawyerName: name(r.lawyer_id),
-                      canViewSummary: true,
-                      canViewFacts: true,
-                      canViewIdentity: false,
-                      canViewPrivateParties: false,
-                      grantedDocumentIds: data.documents.map((d: Row) => d.id),
-                      canViewFullExpediente: true,
-                      grantedAt: r.updated_at || r.created_at
-                    }))}
-                  onRevokeAccess={async (lid) => {
-                    await action('access', { lawyer_id: lid, state: 'revoked' }, 'PATCH');
-                    onNotice('Acceso retirado correctamente.');
-                  }}
-                  busy={busy}
-                />
-              )}
-
-              <div className="case-proposals-section-header">
-                <h2 className="case-panel-title">{owner ? 'Propuestas para avanzar' : 'Tu propuesta'}</h2>
-                {!owner && c.status === 'published' && (
-                  <button
-                    type="button"
-                    className="button button-burgundy"
-                    onClick={() => {
-                      if (props.me?.profile?.role === 'lawyer' && props.me?.profile?.verification !== 'verified') {
-                        setShowVerificationGuard(true);
-                      } else {
-                        setModal('proposal');
-                      }
-                    }}
-                  >
-                    Preparar propuesta <Plus size={16} />
-                  </button>
-                )}
-              </div>
-
-              {owner && data.proposals.filter((p: Row) => p.status === 'pending').length >= 2 && (
-                <div className="notice-panel" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-                  <span>
-                    <strong>Comparativa rápida ({data.proposals.filter((p: Row) => p.status === 'pending').length} propuestas):</strong>{' '}
-                    Desde {money(Math.min(...data.proposals.filter((p: Row) => p.status === 'pending').map((p: Row) => Number(p.amount) || 0)))} COP ·{' '}
-                    Plazo desde {Math.min(...data.proposals.filter((p: Row) => p.status === 'pending').map((p: Row) => Number(p.days) || 1))} días.
-                  </span>
-                  <small style={{ color: '#6a5e60' }}>Tip: puedes conversar o hacer una videollamada corta antes de elegir.</small>
-                </div>
-              )}
-
-              {data.proposals.length ? (
-                <div className="proposals-cards-grid">
-                  {data.proposals.map((p: Row) => (
-                    <article className="proposal-card-item" key={p.id}>
-                      <div className="proposal-top-row">
-                        <button
-                          type="button"
-                          className="profile-name-button"
-                          onClick={() => run(() => showProfessional(p.lawyer_id))}
-                        >
-                          {name(p.lawyer_id)}
-                        </button>
-                        <span className="case-pill status-pill">{statusLabels[p.status]}</span>
-                      </div>
-                      <div className="proposal-price-box">
-                        <span className="price-amount">{money(p.amount)}</span>
-                        <small>Honorarios propuestos · COP</small>
-                      </div>
-                      <h4>Qué incluye</h4>
-                      <p className="preserve">{p.scope}</p>
-                      <h4>Qué queda fuera</h4>
-                      <p className="preserve">{p.exclusions}</p>
-                      <h4>Tiempo estimado de trabajo</h4>
-                      <p>{p.days} días desde el inicio acordado. No es un plazo de resolución judicial.</p>
-                      <h4>Forma de pago propuesta</h4>
-                      <p>{p.payment_terms}</p>
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
-                        {owner && p.status === 'pending' && c.status === 'published' && (
-                          <>
+                          {!owner && c.status === 'published' && (
                             <button
                               type="button"
-                              className="button button-burgundy"
-                              disabled={busy}
+                              className="button button-burgundy small"
                               onClick={() => {
-                                setSelected(p);
-                                setModal('accept');
+                                if (props.me?.profile?.role === 'lawyer' && props.me?.profile?.verification !== 'verified') {
+                                  setShowVerificationGuard(true);
+                                } else {
+                                  setModal('proposal');
+                                }
                               }}
                             >
-                              Elegir esta propuesta <ArrowRight size={16} />
+                              <Plus size={15} /> Preparar propuesta
                             </button>
-                            <button
-                              type="button"
-                              className="button outline small"
-                              onClick={() => props.onChat?.(id, p.lawyer_id)}
-                            >
-                              <MessageCircle size={15} /> Conversar antes
-                            </button>
-                          </>
+                          )}
+                        </div>
+
+                        {owner && pendingProposals.length >= 2 && (
+                          <div className="proposals-compare-strip">
+                            <span>
+                              <strong>Comparativa rápida ({pendingProposals.length} propuestas):</strong>{' '}
+                              Desde {money(Math.min(...pendingProposals.map((p: Row) => Number(p.amount) || 0)))} COP ·{' '}
+                              Plazo desde {Math.min(...pendingProposals.map((p: Row) => Number(p.days) || 1))} días
+                            </span>
+                            <small>Puedes conversar por chat o videollamada antes de elegir.</small>
+                          </div>
                         )}
-                        {p.status === 'accepted' && (
+
+                        {data.proposals.length > 0 ? (
+                          <div className="proposals-exec-stack">
+                            {data.proposals.map((p: Row) => {
+                              const prof = profMap[p.lawyer_id] || {};
+                              return (
+                                <article className="exec-proposal-card" key={p.id}>
+                                  <div className="exec-proposal-head">
+                                    <div className="candidate-identity">
+                                      <Avatar name={name(p.lawyer_id)} url={prof.avatar_url} />
+                                      <div>
+                                        <div className="candidate-name-row">
+                                          <button
+                                            type="button"
+                                            className="candidate-name-link"
+                                            onClick={() => run(() => showProfessional(p.lawyer_id))}
+                                          >
+                                            {name(p.lawyer_id)}
+                                          </button>
+                                          {prof.verification === 'verified' && (
+                                            <span className="candidate-verified-pill">
+                                              <ShieldCheck size={12} /> Verificado CSJ
+                                            </span>
+                                          )}
+                                        </div>
+                                        <span className="candidate-meta-line">
+                                          {prof.city || 'Colombia'}
+                                          {Array.isArray(prof.specialties) && prof.specialties.length > 0
+                                            ? ` · ${prof.specialties.slice(0, 2).join(', ')}`
+                                            : ''}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <div className="exec-proposal-price-pill">
+                                      <strong>{money(p.amount)} COP</strong>
+                                      <span>{p.days} días estimados · {statusLabels[p.status]}</span>
+                                    </div>
+                                  </div>
+
+                                  <div className="exec-proposal-body-grid">
+                                    <div className="exec-proposal-detail-box">
+                                      <h4>Qué incluye</h4>
+                                      <p className="preserve">{p.scope}</p>
+                                    </div>
+                                    <div className="exec-proposal-detail-box muted-box">
+                                      <h4>Qué queda fuera</h4>
+                                      <p className="preserve">{p.exclusions}</p>
+                                    </div>
+                                  </div>
+
+                                  <div className="exec-proposal-terms">
+                                    <span><strong>Forma de pago:</strong> {p.payment_terms}</span>
+                                    <small>El plazo estimado corresponde a la gestión del abogado, no a tiempos judiciales.</small>
+                                  </div>
+
+                                  <div className="exec-proposal-actions">
+                                    {owner && p.status === 'pending' && c.status === 'published' && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="button button-burgundy small"
+                                          disabled={busy}
+                                          onClick={() => {
+                                            setSelected(p);
+                                            setModal('accept');
+                                          }}
+                                        >
+                                          Elegir esta propuesta <ArrowRight size={15} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="button outline small"
+                                          onClick={() => props.onChat?.(id, p.lawyer_id)}
+                                        >
+                                          <MessageCircle size={15} /> Chatear / Videollamada
+                                        </button>
+                                      </>
+                                    )}
+                                    {p.status === 'accepted' && (
+                                      <button
+                                        type="button"
+                                        className="button outline small"
+                                        onClick={() => downloadAgreement(p)}
+                                      >
+                                        <Download size={15} /> Descargar Hoja de Acuerdo
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="text-button"
+                                      onClick={() => run(() => showProfessional(p.lawyer_id))}
+                                    >
+                                      Ver perfil completo
+                                    </button>
+                                  </div>
+                                </article>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <Empty
+                            title="Explica cómo puedes ayudar"
+                            text="Define entregables, límites, tiempos y honorarios. El cliente podrá comparar y decidir con claridad."
+                          />
+                        )}
+                      </section>
+                    )}
+
+                    {/* Unified Candidate Cards (Profesionales interesados + Control de acceso integrados) */}
+                    {owner && (
+                      <section className="case-panel" style={{ marginBottom: 0 }}>
+                        <div className="case-panel-header" style={{ marginBottom: '18px' }}>
+                          <div>
+                            <h2 className="case-panel-title" style={{ marginBottom: '4px' }}>
+                              Profesionales en tu caso ({data.requests.length})
+                            </h2>
+                            <p className="case-panel-subtitle" style={{ margin: 0 }}>
+                              Revisa su perfil, controla el acceso a tus documentos y conversa por chat o videollamada. Autorizar acceso no equivale a contratar.
+                            </p>
+                          </div>
+                        </div>
+
+                        {data.requests.length > 0 ? (
+                          <div className="candidates-exec-stack">
+                            {data.requests.map((r: Row) => {
+                              const prof = profMap[r.lawyer_id] || {};
+                              const lawyerProposal = data.proposals.find((p: Row) => p.lawyer_id === r.lawyer_id);
+                              const isGranted = r.state === 'granted';
+                              const isRevoked = r.state === 'revoked';
+                              const reqDate = r.created_at
+                                ? new Date(r.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+                                : '';
+                              return (
+                                <article className={`candidate-card-exec ${isRevoked ? 'is-revoked' : ''}`} key={r.id}>
+                                  <div className="candidate-card-left">
+                                    <div className="candidate-top-bar">
+                                      <div className="candidate-identity">
+                                        <Avatar name={name(r.lawyer_id)} url={prof.avatar_url} />
+                                        <div>
+                                          <div className="candidate-name-row">
+                                            <button
+                                              type="button"
+                                              className="candidate-name-link"
+                                              onClick={() => run(() => showProfessional(r.lawyer_id))}
+                                            >
+                                              {name(r.lawyer_id)}
+                                            </button>
+                                            {prof.verification === 'verified' && (
+                                              <span className="candidate-verified-pill">
+                                                <ShieldCheck size={12} /> Verificado CSJ
+                                              </span>
+                                            )}
+                                          </div>
+                                          <span className="candidate-meta-line">
+                                            {prof.city || 'Colombia'}
+                                            {Array.isArray(prof.specialties) && prof.specialties.length > 0
+                                              ? ` · ${prof.specialties.slice(0, 3).join(', ')}`
+                                              : ''}
+                                            {reqDate ? ` · Interesado el ${reqDate}` : ''}
+                                          </span>
+                                        </div>
+                                      </div>
+
+                                      <span
+                                        className={`case-status-badge ${
+                                          lawyerProposal
+                                            ? 'status-published'
+                                            : isGranted
+                                            ? 'status-granted'
+                                            : isRevoked
+                                            ? 'status-closed'
+                                            : 'status-draft'
+                                        }`}
+                                      >
+                                        <span className="dot" />
+                                        {lawyerProposal
+                                          ? 'Propuesta enviada'
+                                          : isGranted
+                                          ? 'Expediente autorizado'
+                                          : isRevoked
+                                          ? 'Acceso retirado'
+                                          : 'Solicita acceso'}
+                                      </span>
+                                    </div>
+
+                                    {r.note && (
+                                      <div className="candidate-note-quote">
+                                        <small>Mensaje de presentación</small>
+                                        <p>{r.note}</p>
+                                      </div>
+                                    )}
+
+                                    <div className="candidate-permissions-strip" aria-label="Permisos actuales de este profesional">
+                                      <span className="perm-chip granted">
+                                        <Check size={12} /> Resumen anónimo
+                                      </span>
+                                      <span className={`perm-chip ${isGranted ? 'granted' : 'locked'}`}>
+                                        {isGranted ? <Check size={12} /> : <Lock size={11} />}
+                                        {isGranted
+                                          ? `Documentos (${data.documents.length})`
+                                          : 'Documentos bloqueados'}
+                                      </span>
+                                      <span className={`perm-chip ${isGranted ? 'granted' : 'locked'}`}>
+                                        {isGranted ? <Check size={12} /> : <Lock size={11} />}
+                                        {isGranted ? 'Expediente completo' : 'Identidad anónima'}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="candidate-card-actions">
+                                    <span className="candidate-action-hint">
+                                      {lawyerProposal
+                                        ? `Propuesta por ${money(lawyerProposal.amount)} COP`
+                                        : isGranted
+                                        ? 'Revisando tu caso · Esperando su propuesta formal'
+                                        : isRevoked
+                                        ? 'Este profesional ya no puede ver tus documentos'
+                                        : 'Puedes hablar primero sin compartir archivos'}
+                                    </span>
+
+                                    {isGranted ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="button button-burgundy small"
+                                          style={{ width: '100%' }}
+                                          onClick={() => {
+                                            setLawyerId(r.lawyer_id);
+                                            props.onChat?.(id, r.lawyer_id);
+                                          }}
+                                        >
+                                          <MessageCircle size={15} /> Chatear / Videollamada
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="button outline small"
+                                          style={{ width: '100%' }}
+                                          onClick={() => run(() => showProfessional(r.lawyer_id))}
+                                        >
+                                          Ver perfil completo
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="candidate-revoke-link"
+                                          disabled={busy}
+                                          onClick={() => {
+                                            setSelected(r);
+                                            setModal('revoke');
+                                          }}
+                                        >
+                                          Retirar acceso al expediente
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="button button-burgundy small"
+                                          style={{ width: '100%' }}
+                                          disabled={busy}
+                                          onClick={() => {
+                                            setSelected(r);
+                                            setModal('grant');
+                                          }}
+                                        >
+                                          Autorizar expediente
+                                        </button>
+                                        {r.state === 'requested' && (
+                                          <button
+                                            type="button"
+                                            className="button outline small"
+                                            style={{ width: '100%' }}
+                                            onClick={() => props.onChat?.(id, r.lawyer_id)}
+                                          >
+                                            <Video size={14} /> Hablar primero
+                                          </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          className="candidate-profile-quiet"
+                                          onClick={() => run(() => showProfessional(r.lawyer_id))}
+                                        >
+                                          Ver perfil completo →
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                </article>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="candidates-empty-box">
+                            <Users size={26} style={{ color: '#6b2d3e' }} />
+                            <h4>Aún no hay solicitudes en este caso</h4>
+                            <p>
+                              Tu caso ya está visible de forma anónima para especialistas verificados. También puedes invitar directamente a abogados del directorio.
+                            </p>
+                            {props.onExploreDirectory && (
+                              <button
+                                type="button"
+                                className="button small"
+                                onClick={() => props.onExploreDirectory?.({ category: c.category })}
+                              >
+                                Explorar e invitar abogados <ArrowRight size={14} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </section>
+                    )}
+                  </div>
+
+                  {/* Right Summary & Expectations Rail */}
+                  {owner && (
+                    <aside className="proposals-workspace-rail">
+                      <div className="trust-side-card">
+                        <h3>Resumen de postulaciones</h3>
+                        <div className="rail-kpi-grid">
+                          <div className="rail-kpi-cell">
+                            <span>Interesados</span>
+                            <b>{activeInterestedCount}</b>
+                          </div>
+                          <div className="rail-kpi-cell">
+                            <span>Con acceso</span>
+                            <b>{grantedCount}</b>
+                          </div>
+                          <div className="rail-kpi-cell" style={{ gridColumn: '1 / -1' }}>
+                            <span>Propuestas formales recibidas</span>
+                            <b>{data.proposals.length}</b>
+                          </div>
+                        </div>
+                        {data.proposals.length === 0 && (
+                          <p style={{ marginTop: '14px', marginBottom: 0, fontSize: '12.5px', lineHeight: 1.6, color: '#6d6160' }}>
+                            {grantedCount > 0
+                              ? 'Los abogados con acceso están evaluando tu caso. En cuanto envíen su propuesta con honorarios y alcance, podrás compararla aquí.'
+                              : 'Cuando autorices a uno o más profesionales, podrán revisar tus documentos y enviarte propuestas formales por escrito.'}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="trust-side-card warm">
+                        <h3>
+                          <ShieldCheck size={16} style={{ color: '#6b2d3e' }} /> ¿Quieres comparar más opciones?
+                        </h3>
+                        <p>
+                          Hablar con 2 o 3 especialistas te da claridad sobre la estrategia, los tiempos y los honorarios justos para tu caso.
+                        </p>
+                        {props.onExploreDirectory && (
                           <button
                             type="button"
                             className="button outline small"
-                            onClick={() => downloadAgreement(p)}
+                            style={{ width: '100%' }}
+                            onClick={() => props.onExploreDirectory?.({ category: c.category })}
                           >
-                            <Download size={15} /> Descargar Hoja de Acuerdo
+                            Invitar abogados del directorio <ArrowRight size={14} />
                           </button>
                         )}
                       </div>
-                    </article>
-                  ))}
+                    </aside>
+                  )}
                 </div>
-              ) : (
-                <Empty
-                  title={owner ? 'Demos lugar a una buena propuesta' : 'Explica cómo puedes ayudar'}
-                  text={
-                    owner
-                      ? 'Los profesionales autorizados podrán enviarte su alcance y honorarios después de revisar el expediente.'
-                      : 'Define entregables, límites, tiempos y honorarios. El cliente podrá comparar y decidir.'
-                  }
-                />
-              )}
-            </>
+              );
+            })()
           )}
 
           {/* 9. Messages Tab */}
