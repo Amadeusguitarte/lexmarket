@@ -1260,6 +1260,122 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
       ) : (
         /* PUBLISHED / ACTIVE INTERFACE: Full post-publication navigation tabs and case management */
         <>
+          {(() => {
+            const activeReqsCount = data.requests.filter((r: Row) => r.state !== 'revoked').length;
+            const pendingPropsCount = data.proposals.filter((p: Row) => p.status === 'pending').length;
+            const acceptedProp = data.proposals.find((p: Row) => p.status === 'accepted');
+            return (
+              <header className="case-exec-header">
+                <div className="case-exec-header-row">
+                  <div className="case-exec-title-group">
+                    <button className="back-button-quiet" onClick={props.onBack}>
+                      <ArrowLeft size={15} />
+                      <span>Volver a {owner ? 'mis casos' : 'casos'}</span>
+                    </button>
+                    <h1>{c.title || 'Tu expediente'}</h1>
+                    <div className="case-exec-submeta">
+                      <span className={`case-status-badge status-${c.status}`}>
+                        <span className="dot" />
+                        {statusLabels[c.status] || 'Publicado'}
+                      </span>
+                      <span>{catInfo.label}</span>
+                      <span>·</span>
+                      <span>{c.city || 'Colombia'}</span>
+                      <span>·</span>
+                      <span>{data.documents.length} {data.documents.length === 1 ? 'documento' : 'documentos'}</span>
+                    </div>
+                  </div>
+                  {owner && ['published', 'review'].includes(c.status) && (
+                    <button
+                      type="button"
+                      className="button outline small"
+                      onClick={() =>
+                        run(async () => {
+                          await action('pause');
+                          onNotice('Publicación pausada. Ahora puedes editar el borrador.');
+                        })
+                      }
+                      disabled={busy}
+                    >
+                      Pausar para editar
+                    </button>
+                  )}
+                </div>
+
+                {owner && c.status === 'published' && (
+                  <div className="case-next-action-banner">
+                    <div className="case-next-action-copy">
+                      <ShieldCheck size={18} />
+                      <div>
+                        <strong>
+                          {pendingPropsCount > 0
+                            ? `Tienes ${pendingPropsCount} ${pendingPropsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar`
+                            : activeReqsCount > 0
+                            ? `${activeReqsCount} ${activeReqsCount === 1 ? 'abogado solicitó' : 'abogados solicitaron'} revisar tu caso`
+                            : 'Tu caso ya es visible de forma anónima para abogados verificados'}
+                        </strong>
+                        <span>
+                          {pendingPropsCount > 0
+                            ? 'Compara alcance, tiempos y honorarios o agenda una videollamada antes de elegir.'
+                            : activeReqsCount > 0
+                            ? 'Puedes conversar primero por chat o videollamada antes de autorizar tus documentos.'
+                            : 'Mientras llegan solicitudes, puedes acelerar el proceso invitando directamente a especialistas del directorio.'}
+                        </span>
+                      </div>
+                    </div>
+                    {pendingPropsCount > 0 || activeReqsCount > 0 ? (
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => setTab('proposals')}
+                      >
+                        {pendingPropsCount > 0 ? 'Comparar propuestas' : 'Ver interesados'} <ArrowRight size={14} />
+                      </button>
+                    ) : props.onExploreDirectory ? (
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => props.onExploreDirectory?.({ category: c.category })}
+                      >
+                        Invitar abogados <ArrowRight size={14} />
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+
+                {owner && c.status === 'engaged' && acceptedProp && (
+                  <div className="case-next-action-banner">
+                    <div className="case-next-action-copy">
+                      <ShieldCheck size={18} style={{ color: '#1f6b47' }} />
+                      <div>
+                        <strong>Acompañamiento activo con {name(acceptedProp.lawyer_id)}</strong>
+                        <span>
+                          Acuerdo por {money(acceptedProp.amount)} COP · Puedes chatear, hacer videollamadas o descargar tu Hoja de Acuerdo.
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="button outline small"
+                        onClick={() => downloadAgreement(acceptedProp)}
+                      >
+                        <Download size={14} /> Hoja de Acuerdo
+                      </button>
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => props.onChat?.(id, acceptedProp.lawyer_id)}
+                      >
+                        Conversar <MessageCircle size={14} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </header>
+            );
+          })()}
+
           <div className="case-page-navigation-strip">
             <nav className="case-detail-tabs" aria-label="Secciones del caso">
               {[
@@ -1311,42 +1427,6 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
           {/* Overview Tab for Published Case */}
           {tab === 'overview' && (
             <div className="published-overview-card">
-              <div className="published-header-top">
-                <button className="back-button-quiet" onClick={props.onBack}>
-                  <ArrowLeft size={15} />
-                  <span>Volver a mi espacio</span>
-                </button>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span className={`case-pill status-pill status-${c.status}`}>
-                    <span className="pill-dot burgundy" />
-                    {statusLabels[c.status] || 'Publicado'}
-                  </span>
-                  {owner && ['published', 'review'].includes(c.status) && (
-                    <button
-                      type="button"
-                      className="button outline small"
-                      onClick={() =>
-                        run(async () => {
-                          await action('pause');
-                          onNotice('Publicación pausada. Ahora puedes editar el borrador.');
-                        })
-                      }
-                      disabled={busy}
-                    >
-                      Pausar para editar
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="step-header summary-step-header">
-                <h1 className="editorial-headline summary-compact-title">{c.title || 'Tu caso publicado'}</h1>
-                <p className="step-sub summary-compact-sub">
-                  {c.service || 'Expediente activo en MatchJurídico.'}
-                </p>
-              </div>
-
               <div className="extracted-overview-card">
                 <div className="summary-category-bar compact-view">
                   <div className="category-meta">
@@ -1468,7 +1548,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
               )}
 
               <p className="microcopy">
-                Los archivos son opcionales. Para adjuntar una conversación o análisis previo de IA, puedes guardarla en formato PDF/TXT o incluir los fragmentos relevantes al editar el caso.
+                Sube contratos, cartas, facturas, capturas o pruebas en PDF, Word o imagen. Tus archivos permanecen privados y solo podrá verlos el abogado que tú autorices.
               </p>
 
               {uploadProgress && <p role="status" className="upload-progress-text">{uploadProgress}</p>}

@@ -14,11 +14,11 @@ import {
   CheckCircle2,
   MoreVertical,
   ShieldCheck,
+  Sparkles,
   X,
   BookOpen,
 } from 'lucide-react';
 import type { Row } from './Forms';
-import MatchAssistantChat from './MatchAssistantChat';
 import Avatar from './Avatar';
 import { api, browserDB } from '@/lib/browser';
 
@@ -47,6 +47,7 @@ interface ClientAdaptiveDashboardProps {
   onNavigate: (view: NavTarget) => void;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
+  onOpenAssistant?: () => void;
 }
 
 interface RealLawyer {
@@ -236,6 +237,7 @@ let cachedClientNotifications: Row[] | null = null;
 
 export default function ClientAdaptiveDashboard({
   loading,
+  user,
   items,
   draftCase,
   onOpenCase,
@@ -244,6 +246,7 @@ export default function ClientAdaptiveDashboard({
   onNavigate,
   onOpenChat,
   onExploreDirectory,
+  onOpenAssistant,
 }: ClientAdaptiveDashboardProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [lawyers, setLawyers] = useState<RealLawyer[]>(() => cachedClientLawyers || []);
@@ -347,73 +350,103 @@ export default function ClientAdaptiveDashboard({
       : []),
   ].slice(0, 5);
 
+  const firstName = (user?.name || '').trim().split(/\s+/)[0] || '';
+  const activeSubtitle =
+    activeMode === 'in_progress'
+      ? 'Aquí tienes el avance de tu acompañamiento legal, tus documentos y el contacto directo con tu abogado.'
+      : activeMode === 'published'
+      ? 'Tu caso ya está activo de forma anónima. Revisa interesados, compara propuestas o invita especialistas.'
+      : 'Retoma tu borrador cuando quieras y publícalo en pocos minutos para recibir propuestas.';
+
   return (
     <div className={`client-landing-root mode-${activeMode}`}>
-      {/* 1. HERO BANNER */}
-      <section className="client-hero-banner" aria-label="Búsqueda y bienvenida">
-        <div className="hero-content-left">
-          <span className="hero-overline">TU PLATAFORMA LEGAL</span>
-          <h1 className="hero-headline">
-            ¿En qué podemos <br />
-            ayudarte hoy?
-          </h1>
-          <p className="hero-subtext">
-            Encuentra abogados verificados, resuelve tus dudas y avanza tu caso, todo en un mismo lugar.
-          </p>
+      {/* 1. HERO BANNER (New Users) OR ACTIVE-CASE-FIRST COMMAND HEADER (Returning Users) */}
+      {activeMode === 'empty' ? (
+        <section className="client-hero-banner" aria-label="Búsqueda y bienvenida">
+          <div className="hero-content-left">
+            <span className="hero-overline">TU PLATAFORMA LEGAL</span>
+            <h1 className="hero-headline">
+              ¿En qué podemos <br />
+              ayudarte hoy?
+            </h1>
+            <p className="hero-subtext">
+              Encuentra abogados verificados, resuelve tus dudas y avanza tu caso, todo en un mismo lugar.
+            </p>
 
-          <form className="hero-search-wrapper" onSubmit={handleSearch} role="search">
-            <Search size={18} className="hero-search-icon" />
+            <form className="hero-search-wrapper" onSubmit={handleSearch} role="search">
+              <Search size={18} className="hero-search-icon" />
+              <input
+                type="text"
+                className="hero-search-input"
+                placeholder="Busca abogados, especialidades o ciudades..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Buscar abogados, especialidades o temas legales"
+              />
+              <button type="submit" className="hero-search-submit" aria-label="Buscar">
+                <ArrowRight size={17} />
+              </button>
+            </form>
+
+            <div className="hero-category-chips">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className="hero-cat-chip"
+                  onClick={() => handleCategoryClick(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="hero-cat-chip view-all-chip"
+                onClick={() => handleCategoryClick()}
+              >
+                Ver todas →
+              </button>
+            </div>
+          </div>
+
+          <div className="hero-content-right">
+            <div className="hero-right-copy">
+              <h2 className="hero-right-title">
+                Personas reales.
+                <br />
+                Soluciones reales.
+              </h2>
+              <p className="hero-right-sub">
+                Conecta con abogados
+                <br />
+                especializados en todo
+                <br />
+                Colombia.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <header className="client-active-command-header">
+          <div className="client-active-greeting">
+            <h1>{firstName ? `Hola, ${firstName}` : 'Tu espacio legal'}</h1>
+            <p>{activeSubtitle}</p>
+          </div>
+          <form className="client-compact-search" onSubmit={handleSearch} role="search">
+            <Search size={16} />
             <input
               type="text"
-              className="hero-search-input"
-              placeholder="Busca abogados, especialidades o ciudades..."
+              placeholder="Buscar abogado o especialidad…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Buscar abogados, especialidades o temas legales"
+              aria-label="Buscar abogado o especialidad"
             />
-            <button type="submit" className="hero-search-submit" aria-label="Buscar">
-              <ArrowRight size={17} />
+            <button type="submit" aria-label="Buscar abogados">
+              <ArrowRight size={15} />
             </button>
           </form>
-
-          <div className="hero-category-chips">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className="hero-cat-chip"
-                onClick={() => handleCategoryClick(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-            <button
-              type="button"
-              className="hero-cat-chip view-all-chip"
-              onClick={() => handleCategoryClick()}
-            >
-              Ver todas →
-            </button>
-          </div>
-        </div>
-
-        <div className="hero-content-right">
-          <div className="hero-right-copy">
-            <h2 className="hero-right-title">
-              Personas reales.
-              <br />
-              Soluciones reales.
-            </h2>
-            <p className="hero-right-sub">
-              Conecta con abogados
-              <br />
-              especializados en todo
-              <br />
-              Colombia.
-            </p>
-          </div>
-        </div>
-      </section>
+        </header>
+      )}
 
       {/* 2. ADAPTIVE REAL CONTENT */}
       {activeMode === 'empty' && (
@@ -425,6 +458,7 @@ export default function ClientAdaptiveDashboard({
           onOpenCase={onOpenCase}
           onNavigate={onNavigate}
           onExploreDirectory={onExploreDirectory}
+          onOpenAssistant={onOpenAssistant}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -454,6 +488,7 @@ export default function ClientAdaptiveDashboard({
           onNavigate={onNavigate}
           onOpenChat={onOpenChat}
           onExploreDirectory={onExploreDirectory}
+          onOpenAssistant={onOpenAssistant}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -466,6 +501,7 @@ export default function ClientAdaptiveDashboard({
           onNavigate={onNavigate}
           onOpenChat={onOpenChat}
           onExploreDirectory={onExploreDirectory}
+          onOpenAssistant={onOpenAssistant}
           onSelectArticle={setSelectedArticle}
         />
       )}
@@ -495,6 +531,7 @@ function EmptyStateArea({
   onOpenCase,
   onNavigate,
   onExploreDirectory,
+  onOpenAssistant,
   onSelectArticle,
 }: {
   lawyers: RealLawyer[];
@@ -504,6 +541,7 @@ function EmptyStateArea({
   onOpenCase: (id: string) => void;
   onNavigate: (view: NavTarget) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
+  onOpenAssistant?: () => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   return (
@@ -566,16 +604,15 @@ function EmptyStateArea({
         </div>
 
         <div className="assistant-column-content">
-          <MatchAssistantChat
-            mode="card"
+          <AssistantQuickCard
             title="¿En qué necesitas ayuda?"
-            chips={[
-              '¿Cómo empiezo un caso?',
-              '¿Qué documentos necesito?',
-              '¿Cuánto puede costar?',
-              '¿Qué abogado es mejor para mi caso?',
+            subtitle="Oriéntate antes de dar el primer paso"
+            prompts={[
+              '¿Cómo empiezo un caso sin exponer mis datos?',
+              '¿Qué documentos conviene reunir primero?',
+              '¿Cómo funcionan las propuestas de abogados?',
             ]}
-            userRole="client"
+            onOpenAssistant={onOpenAssistant}
           />
         </div>
       </div>
@@ -740,6 +777,7 @@ function PublishedStateArea({
   onNavigate,
   onOpenChat,
   onExploreDirectory,
+  onOpenAssistant,
   onSelectArticle,
 }: {
   publishedCase: Row | null;
@@ -750,6 +788,7 @@ function PublishedStateArea({
   onNavigate: (view: NavTarget) => void;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
+  onOpenAssistant?: () => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const caseTitle = publishedCase?.title || 'Tu caso activo';
@@ -860,21 +899,15 @@ function PublishedStateArea({
         <div className="assistant-column-content">
           <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
 
-          <MatchAssistantChat
-            mode="card"
+          <AssistantQuickCard
             title="¿Dudas sobre tu caso?"
-            subtitle="Te oriento con base en tu caso activo."
-            caseContext={{
-              caseTitle: publishedCase?.title,
-              caseCategory: publishedCase?.category,
-              caseSummary: publishedCase?.summary || publishedCase?.public_summary,
-            }}
-            chips={[
-              '¿Qué preguntar antes de dar acceso?',
-              '¿Cómo comparar propuestas?',
+            subtitle="MatchAsistente te orienta con contexto de tu expediente"
+            prompts={[
+              '¿Qué preguntar antes de autorizar mi expediente?',
+              '¿Cómo comparar dos propuestas de abogados?',
               '¿Qué documentos debo tener listos?',
             ]}
-            userRole="client"
+            onOpenAssistant={onOpenAssistant}
           />
         </div>
       </div>
@@ -892,6 +925,7 @@ function InProgressStateArea({
   onNavigate,
   onOpenChat,
   onExploreDirectory,
+  onOpenAssistant,
   onSelectArticle,
 }: {
   inProgressCase: Row | null;
@@ -900,6 +934,7 @@ function InProgressStateArea({
   onNavigate: (view: NavTarget) => void;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
+  onOpenAssistant?: () => void;
   onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const caseTitle = inProgressCase?.title || 'Tu caso en acompañamiento';
@@ -1096,21 +1131,15 @@ function InProgressStateArea({
         <div className="details-col right-details-col">
           <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
 
-          <MatchAssistantChat
-            mode="card"
-            title="MatchAsistente"
-            subtitle="Orientación contextual sobre tu caso en curso."
-            caseContext={{
-              caseTitle: inProgressCase?.title,
-              caseCategory: inProgressCase?.category,
-              caseSummary: inProgressCase?.summary || inProgressCase?.public_summary,
-            }}
-            chips={[
+          <AssistantQuickCard
+            title="¿Dudas durante el proceso?"
+            subtitle="Orientación rápida sobre tu caso en acompañamiento"
+            prompts={[
               '¿Qué debe incluir un poder especial?',
               '¿Cómo seguir las etapas de mi proceso?',
               '¿Qué preguntar en nuestra próxima llamada?',
             ]}
-            userRole="client"
+            onOpenAssistant={onOpenAssistant}
           />
         </div>
       </div>
@@ -1121,6 +1150,55 @@ function InProgressStateArea({
 /* =========================================================================================
  * SUB-COMPONENTS (REAL DATA)
  * ========================================================================================= */
+function AssistantQuickCard({
+  title,
+  subtitle,
+  prompts,
+  onOpenAssistant,
+}: {
+  title: string;
+  subtitle: string;
+  prompts: string[];
+  onOpenAssistant?: () => void;
+}) {
+  return (
+    <div className="assistant-quick-trigger-card match-assistant-card" aria-label="Orientación rápida con MatchAsistente">
+      <div className="assistant-quick-trigger-head">
+        <div className="assistant-quick-trigger-icon">
+          <Sparkles size={18} />
+        </div>
+        <div>
+          <h4>{title}</h4>
+          <span>{subtitle}</span>
+        </div>
+      </div>
+
+      <div className="assistant-quick-prompts-list">
+        {prompts.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            className="assistant-quick-prompt-pill"
+            onClick={() => onOpenAssistant?.()}
+          >
+            <span>{prompt}</span>
+            <ArrowRight size={14} />
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        className="button outline small"
+        style={{ width: '100%' }}
+        onClick={() => onOpenAssistant?.()}
+      >
+        Abrir MatchAsistente IA →
+      </button>
+    </div>
+  );
+}
+
 function RealActivityBox({
   activity,
   onOpenCase,
@@ -1233,12 +1311,12 @@ function RealLawyersGrid({
           gap: '10px',
         }}
       >
-        <ShieldCheck size={28} style={{ color: '#722f37' }} />
+        <ShieldCheck size={28} style={{ color: '#6b2d3e' }} />
         <h4 style={{ margin: 0, fontSize: '16px', color: '#1e191a' }}>
-          Directorio verificado en crecimiento
+          Especialistas verificados ante el CSJ
         </h4>
-        <p style={{ margin: 0, fontSize: '13.5px', color: '#6a5e60', maxWidth: '460px', lineHeight: 1.5 }}>
-          Publica tu caso para que los abogados verificados ante el Consejo Superior de la Judicatura puedan revisarlo y enviarte propuestas.
+        <p style={{ margin: 0, fontSize: '13.5px', color: '#6a5e60', maxWidth: '480px', lineHeight: 1.55 }}>
+          Cuando publicas tu caso, queda visible de forma anónima para abogados con tarjeta profesional validada, quienes pueden solicitarte acceso y enviarte propuestas claras por escrito.
         </p>
         <div style={{ display: 'flex', gap: '10px', marginTop: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
           <button type="button" className="button button-burgundy small" onClick={onCreateCase}>

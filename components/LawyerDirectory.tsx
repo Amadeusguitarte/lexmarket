@@ -148,28 +148,67 @@ export default function LawyerDirectory({
 
   return (
     <div className={`directory-container ${embedded ? 'is-embedded' : ''}`}>
-      <header className="directory-header" style={embedded ? { padding: '24px 0 20px', background: 'transparent', borderBottom: 'none' } : undefined}>
-        <div className={embedded ? '' : 'wrap'}>
-          {!embedded && (
+      {embedded ? (
+        <header className="directory-embedded-header">
+          <div className="directory-embedded-title-row">
+            <div>
+              <span className="overline">DIRECTORIO VERIFICADO CSJ</span>
+              <h1>Abogados verificados</h1>
+              <p>Explora especialistas con tarjeta profesional validada e invítalos directamente a revisar tu caso.</p>
+            </div>
+            <div className="client-compact-search" style={{ width: 'min(380px, 100%)' }}>
+              <Search size={16} />
+              <input
+                type="text"
+                placeholder="Buscar por nombre, área o ciudad…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                aria-label="Busca por especialidad, nombre o ciudad"
+              />
+            </div>
+          </div>
+          <div className="directory-quick-chips" role="group" aria-label="Áreas frecuentes">
+            <button
+              type="button"
+              className={`directory-quick-chip ${!category ? 'active' : ''}`}
+              onClick={() => setCategory('')}
+            >
+              Todas las áreas
+            </button>
+            {lawyerCategories.slice(0, 6).map(c => (
+              <button
+                key={c}
+                type="button"
+                className={`directory-quick-chip ${category === c ? 'active' : ''}`}
+                onClick={() => setCategory(category === c ? '' : c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </header>
+      ) : (
+        <header className="directory-header">
+          <div className="wrap">
             <a href="/" className="back-link">
               <ArrowLeft size={16} /> Volver al inicio
             </a>
-          )}
-          <h1>Encuentra el abogado adecuado para tu caso</h1>
-          <p>Compara experiencia, especialidad, ubicación y opiniones verificadas de clientes.</p>
+            <h1>Encuentra el abogado adecuado para tu caso</h1>
+            <p>Compara experiencia, especialidad, ubicación y opiniones verificadas de clientes.</p>
 
-          <div className="directory-search-bar">
-            <Search size={20} className="search-icon" />
-            <input
-              type="text"
-              placeholder="Busca por especialidad, nombre o ciudad..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              aria-label="Busca por especialidad, nombre o ciudad"
-            />
+            <div className="directory-search-bar">
+              <Search size={20} className="search-icon" />
+              <input
+                type="text"
+                placeholder="Busca por especialidad, nombre o ciudad..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                aria-label="Busca por especialidad, nombre o ciudad"
+              />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className={embedded ? 'directory-main' : 'wrap directory-main'} style={embedded ? { paddingTop: 8 } : undefined}>
         <div className="directory-filters-bar">

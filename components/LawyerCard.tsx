@@ -34,10 +34,10 @@ export default function LawyerCard({
     ? formatCategory(lawyer.specialties[0])
     : 'Derecho General';
   
-  const rating = lawyer.rating ?? 4.9;
   const count = lawyer.review_count ?? 0;
-  const exp = lawyer.years_of_experience || 8;
-  const excerpt = lawyer.featured_review || lawyer.bio || 'Profesional verificado para asesoría y representación jurídica.';
+  const rating = typeof lawyer.rating === 'number' && count > 0 ? lawyer.rating : null;
+  const exp = typeof lawyer.years_of_experience === 'number' && lawyer.years_of_experience > 0 ? lawyer.years_of_experience : null;
+  const excerpt = lawyer.featured_review || lawyer.bio || 'Profesional verificado ante el Consejo Superior de la Judicatura para asesoría y representación jurídica.';
 
   return (
     <article className="lawyer-card" aria-label={`Perfil de ${lawyer.name}`}>
@@ -45,7 +45,7 @@ export default function LawyerCard({
         {lawyer.verification === 'verified' && (
           <span className="verified-tag">
             <ShieldCheck size={14} className="verified-icon" />
-            <span>Verificado</span>
+            <span>Verificado CSJ</span>
           </span>
         )}
       </div>
@@ -67,18 +67,18 @@ export default function LawyerCard({
       <div className="lawyer-info">
         <h3 className="lawyer-name">{lawyer.name}</h3>
         <p className="lawyer-specialty">{primarySpecialty}</p>
-        <p className="lawyer-city">{lawyer.city || 'Bogotá'}</p>
-        <p className="lawyer-exp">{exp} años de experiencia</p>
+        <p className="lawyer-city">{lawyer.city || 'Colombia'}</p>
+        {exp ? <p className="lawyer-exp">{exp} años de experiencia</p> : null}
 
         <div className="lawyer-rating">
-          {count > 0 ? (
+          {rating !== null ? (
             <>
               <Star size={14} className="star-icon" />
               <b className="rating-score">{rating.toFixed(1)}</b>
-              <span className="rating-count">· {count} reseñas</span>
+              <span className="rating-count">· {count} {count === 1 ? 'reseña' : 'reseñas'}</span>
             </>
           ) : (
-            <span className="new-tag">Nuevo en la plataforma</span>
+            <span className="new-tag">Tarjeta CSJ validada</span>
           )}
         </div>
 

@@ -207,22 +207,18 @@ export default function LawyerProfileView({
 
           <div className="profile-hero-actions">
             {!current.is_demo && (
-              <button
-                type="button"
-                className="button primary-cta"
-                onClick={() => onInvite(current)}
-              >
-                Invitar a mi caso <Send size={17} />
-              </button>
-            )}
-            {onMessage && !current.is_demo && (
-              <button
-                type="button"
-                className="button outline secondary-cta"
-                onClick={() => onInvite(current)}
-              >
-                Consultar sobre mi caso
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="button primary-cta"
+                  onClick={() => onInvite(current)}
+                >
+                  Invitar a revisar mi caso <Send size={17} />
+                </button>
+                <small style={{ fontSize: '11.5px', color: '#7a6e6d', textAlign: 'center', maxWidth: '240px', lineHeight: 1.45 }}>
+                  Tu expediente sigue privado hasta que tú autorices el acceso.
+                </small>
+              </>
             )}
           </div>
         </div>

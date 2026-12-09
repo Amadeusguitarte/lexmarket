@@ -5,13 +5,12 @@ import {
   ArrowLeft,
   ArrowRight,
   BriefcaseBusiness,
-  ChevronRight,
+  CheckCircle2,
   CircleHelp,
-  Compass,
-  Crown,
   FolderOpen,
-  LayoutDashboard,
+  Lock,
   LogOut,
+  MapPin,
   Plus,
   Search,
   Settings,
@@ -59,6 +58,7 @@ export type WorkProps = {
   onLogout: () => void;
   onChat?: (caseId: string, lawyerId: string) => void;
   onGoToProfile?: (step?: number) => void;
+  onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   initialCaseId?: string;
   initialView?: string;
 };
@@ -125,6 +125,7 @@ export default function Workspace(props: WorkProps) {
   const [selectedLawyerId, setSelectedLawyerId] = useState('');
   const [inviteLawyer, setInviteLawyer] = useState<LawyerData | null>(null);
   const [pipelineFilter, setPipelineFilter] = useState<'all' | 'engaged' | 'granted' | 'requested'>('all');
+  const [clientCaseFilter, setClientCaseFilter] = useState<'all' | 'draft' | 'published' | 'engaged'>('all');
   const [notifPrefs, setNotifPrefs] = useState<{ newCases: boolean; messagesAndProposals: boolean }>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -171,15 +172,19 @@ export default function Workspace(props: WorkProps) {
   };
 
   useEffect(() => {
-    if (isLawyer) {
-      api('chats')
-        .then((d) => {
-          if (d?.items && Array.isArray(d.items)) {
-            const unread = d.items.reduce((acc: number, item: any) => acc + (item.unread || 0), 0);
-            setUnreadMsgCount(unread);
-          }
-        })
-        .catch(() => {});
+    api('chats')
+      .then((d) => {
+        if (d?.items && Array.isArray(d.items)) {
+          const unread = d.items.reduce((acc: number, item: any) => acc + (item.unread || 0), 0);
+          setUnreadMsgCount(unread);
+        }
+      })
+      .catch(() => {});
+  }, [isLawyer, view, revision]);
+
+  useEffect(() => {
+    if (!isLawyer && view === 'pagos') {
+      setView('cases');
     }
   }, [isLawyer, view]);
 
@@ -360,6 +365,11 @@ export default function Workspace(props: WorkProps) {
       if (pipelineFilter === 'engaged' && c.status !== 'engaged') return false;
       if (pipelineFilter === 'granted' && !(c.access_state === 'granted' && c.status !== 'engaged')) return false;
       if (pipelineFilter === 'requested' && c.access_state !== 'requested') return false;
+    }
+    if (!isLawyer && view === 'cases' && clientCaseFilter !== 'all') {
+      if (clientCaseFilter === 'draft' && c.status !== 'draft') return false;
+      if (clientCaseFilter === 'published' && !['published', 'review'].includes(c.status)) return false;
+      if (clientCaseFilter === 'engaged' && c.status !== 'engaged') return false;
     }
     return (
       (!category || c.category === category) &&
@@ -566,13 +576,11 @@ export default function Workspace(props: WorkProps) {
           <div className="workspace-label">TU ESPACIO</div>
           <nav aria-label="Tu espacio">
             {[
-              { id: 'welcome', label: 'Inicio', icon: Home },
-              { id: 'cases', label: 'Mis casos', icon: FolderOpen },
-              { id: 'directory', label: 'Abogados', icon: Users },
-              { id: 'messages', label: 'Mensajes', icon: MessageCircle },
-              { id: 'pagos', label: 'Honorarios', icon: BriefcaseBusiness },
-              { id: 'profile', label: 'Mi perfil', icon: Settings },
-              ...(me.admin ? [{ id: 'admin', label: 'Administración', icon: ShieldCheck }] : []),
+              { id: 'welcome', label: 'Inicio', icon: Home, badge: 0, softBadge: false },
+              { id: 'cases', label: 'Mis casos', icon: FolderOpen, badge: userCasesCache.length, softBadge: true },
+              { id: 'directory', label: 'Abogados', icon: Users, badge: 0, softBadge: false },
+              { id: 'messages', label: 'Mensajes', icon: MessageCircle, badge: unreadMsgCount, softBadge: false },
+              ...(me.admin ? [{ id: 'admin', label: 'Administración', icon: ShieldCheck, badge: 0, softBadge: false }] : []),
             ].map((n) => (
               <button
                 key={n.id}
@@ -588,28 +596,31 @@ export default function Workspace(props: WorkProps) {
               >
                 <n.icon size={19} />
                 <span>{n.label}</span>
+                {n.badge > 0 && (
+                  <span className={`sidebar-nav-badge ${n.softBadge ? 'soft' : ''}`}>{n.badge}</span>
+                )}
               </button>
             ))}
           </nav>
           <div className="sidebar-bottom">
-            <button type="button" className="sidebar-premium-card" onClick={() => props.onInfo('premium')}>
-              <Crown size={18} className="premium-crown" />
-              <span className="premium-text-box">
-                <strong>Accede a beneficios Premium</strong>
-                <small>Prioriza tus casos, recibe recomendaciones y más.</small>
-              </span>
-              <ChevronRight size={15} className="premium-arrow" />
-            </button>
-            <button onClick={() => props.onInfo('help')}>
-              <CircleHelp size={18} />¿Te ayudamos?
+            <button type="button" onClick={() => props.onInfo('help')}>
+              <CircleHelp size={18} />
+              <span>Centro de ayuda</span>
             </button>
             <div className="account">
-              <Avatar name={p.name} url={avatar} />
-              <div>
-                <b>{p.name}</b>
-                <small>Cuenta personal</small>
-              </div>
-              <button aria-label="Cerrar sesión" onClick={props.onLogout}>
+              <button
+                type="button"
+                className="sidebar-account-btn"
+                onClick={() => navigate('profile')}
+                title="Abrir mi cuenta y perfil"
+              >
+                <Avatar name={p.name} url={avatar} />
+                <div>
+                  <b>{p.name}</b>
+                  <small>Mi cuenta · Perfil</small>
+                </div>
+              </button>
+              <button type="button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={props.onLogout}>
                 <LogOut size={17} />
               </button>
             </div>
@@ -619,13 +630,59 @@ export default function Workspace(props: WorkProps) {
 
       <div className={'workspace' + (!isLawyer && view === 'welcome' && !caseId ? ' is-landing' : '')}>
         <header className="workspace-top">
-          <span className="workspace-top-hint">
-            <span className="tiny-dot" /> {isLawyer ? 'Espacio profesional' : 'Un paso a la vez'}
-          </span>
+          <div className="workspace-breadcrumb" aria-label="Ubicación actual">
+            <span className="tiny-dot" />
+            <span>
+              {caseId
+                ? isLawyer
+                  ? 'Oportunidades'
+                  : 'Mis casos'
+                : view === 'welcome'
+                ? 'Inicio'
+                : view === 'cases'
+                ? isLawyer
+                  ? 'Mis casos'
+                  : 'Mis casos'
+                : view === 'marketplace'
+                ? 'Casos disponibles'
+                : view === 'propuestas'
+                ? 'Mis propuestas'
+                : view === 'directory'
+                ? 'Abogados verificados'
+                : view === 'messages'
+                ? 'Mensajes'
+                : view === 'pagos'
+                ? 'Honorarios y acuerdos'
+                : view === 'profile'
+                ? isLawyer
+                  ? 'Perfil profesional'
+                  : 'Mi cuenta'
+                : view === 'configuracion'
+                ? 'Configuración'
+                : view === 'admin'
+                ? 'Administración'
+                : 'Tu espacio'}
+            </span>
+            {caseId && (
+              <>
+                <span className="workspace-breadcrumb-sep">/</span>
+                <span className="workspace-breadcrumb-sub">
+                  {items.find((c) => (c.id || c.case_id) === caseId)?.title || 'Expediente'}
+                </span>
+              </>
+            )}
+            {view === 'directory' && selectedLawyerId && (
+              <>
+                <span className="workspace-breadcrumb-sep">/</span>
+                <span className="workspace-breadcrumb-sub">Perfil profesional</span>
+              </>
+            )}
+          </div>
           <div className="workspace-top-right">
             {!isLawyer && (
               <button type="button" className="lp-top-cta" onClick={() => setCreate(true)}>
-                <Plus size={15} />Empezar mi caso
+                <Plus size={15} />
+                {userCasesCache.length > 0 ? 'Nuevo caso' : 'Empezar mi caso'}
               </button>
             )}
             <Notifications
@@ -640,13 +697,10 @@ export default function Workspace(props: WorkProps) {
               className="header-user-avatar"
               onClick={() => navigate('profile')}
               style={{ cursor: 'pointer' }}
-              title={isLawyer ? 'Perfil profesional' : 'Mi perfil'}
+              title={isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}
             >
               <Avatar name={p.name} url={avatar} />
             </div>
-            <button className="icon-button" aria-label="Ayuda" onClick={() => props.onInfo('help')}>
-              <CircleHelp size={19} />
-            </button>
           </div>
         </header>
 
@@ -657,6 +711,12 @@ export default function Workspace(props: WorkProps) {
               onChat={openChat}
               id={caseId}
               onGoToProfile={handleGoToProfile}
+              onExploreDirectory={(opts) => {
+                setDirectorySearch(opts?.search || '');
+                setDirectoryCategory(opts?.category || '');
+                setSelectedLawyerId(opts?.lawyerId || '');
+                navigate('directory');
+              }}
               onBack={() => {
                 navigate(isLawyer ? 'marketplace' : 'cases', '');
                 setRevision((n) => n + 1);
@@ -780,24 +840,30 @@ export default function Workspace(props: WorkProps) {
                     setSelectedLawyerId(opts?.lawyerId || '');
                     navigate('directory');
                   }}
+                  onOpenAssistant={() => {
+                    setChatOpen(false);
+                    setChatTarget(null);
+                    setAssistantOpen(true);
+                  }}
                 />
               ) : view === 'profile' ? (
                 <>
                   <div className="page-heading">
                     <div>
                       <span className="overline">
-                        {isLawyer ? 'HABILITACIÓN Y TRAYECTORIA' : 'LAS PERSONAS DETRÁS DE CADA CASO'}
+                        {isLawyer ? 'HABILITACIÓN Y TRAYECTORIA' : 'MI CUENTA Y PRIVACIDAD'}
                       </span>
-                      <h1>{isLawyer ? 'Perfil profesional' : 'Tu perfil'}</h1>
+                      <h1>{isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}</h1>
                       <p>
                         {isLawyer
                           ? 'Una presentación completa y verificada genera más confianza ante tus clientes.'
-                          : 'Una buena presentación también abre puertas.'}
+                          : 'Administra tus datos básicos y decide cómo te identificas al conversar con abogados.'}
                       </p>
                     </div>
                     {isLawyer && <span className="tag">{statusLabels[p.verification]}</span>}
                   </div>
-                  <section className="panel narrow">
+                  <div className="profile-two-col-grid">
+                    <section className="panel" style={{ marginBottom: 0 }}>
                     <div className="profile-photo-manager">
                       <div className="profile-avatar-preview">
                         <Avatar name={p.name} url={avatar} large />
@@ -921,7 +987,59 @@ export default function Workspace(props: WorkProps) {
                     {p.verification_note && (
                       <p className="notice-panel">Nota de verificación: {p.verification_note}</p>
                     )}
-                  </section>
+                    </section>
+
+                    <aside className="profile-side-stack">
+                      <div className="trust-side-card warm">
+                        <h3>
+                          <Lock size={17} style={{ color: '#6b2d3e' }} /> Tu privacidad bajo control
+                        </h3>
+                        <p>
+                          En MatchJurídico proteges tu identidad mientras evalúas opciones legales.
+                        </p>
+                        <ul className="privacy-pillars-list">
+                          <li>
+                            <CheckCircle2 size={15} />
+                            <span>Tus casos publicados son anónimos: los abogados solo ven el resumen aprobado y la ciudad.</span>
+                          </li>
+                          <li>
+                            <CheckCircle2 size={15} />
+                            <span>Tus documentos y relato completo solo se comparten con quien tú autorices expresamente.</span>
+                          </li>
+                          <li>
+                            <CheckCircle2 size={15} />
+                            <span>Puedes retirar el acceso a un abogado en cualquier momento desde tu expediente.</span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="trust-side-card">
+                        <h3>Cuenta y sesión</h3>
+                        <div className="account-meta-list">
+                          <div className="account-meta-row">
+                            <span>Correo</span>
+                            <b>{props.session.user.email || 'Cuenta verificada'}</b>
+                          </div>
+                          <div className="account-meta-row">
+                            <span>Tipo de cuenta</span>
+                            <b>{isLawyer ? 'Abogado profesional' : 'Cliente personal'}</b>
+                          </div>
+                          <div className="account-meta-row">
+                            <span>Casos registrados</span>
+                            <b>{userCasesCache.length}</b>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="button outline small"
+                          style={{ width: '100%' }}
+                          onClick={props.onLogout}
+                        >
+                          <LogOut size={15} /> Cerrar sesión
+                        </button>
+                      </div>
+                    </aside>
+                  </div>
                 </>
               ) : view === 'configuracion' ? (
                 <>
@@ -1083,60 +1201,104 @@ export default function Workspace(props: WorkProps) {
                         </div>
                       </div>
 
-                      <section className="panel narrow" style={{ marginBottom: '20px' }}>
-                        <h2>Acuerdos registrados</h2>
-                        {loading ? (
-                          <p style={{ fontSize: '13.5px', color: '#6a5e60' }}>Cargando tus acuerdos…</p>
-                        ) : acceptedItems.length > 0 ? (
-                          <div className="proposals-list-table" style={{ marginTop: '12px' }}>
-                            {acceptedItems.map((it: any) => {
-                              const amount = isLawyer ? Number(it.amount || 0) : Number(it.accepted_proposal?.amount || 0);
-                              const terms = isLawyer ? it.payment_terms : it.accepted_proposal?.payment_terms;
-                              const title = isLawyer ? it.case?.title || 'Asunto legal' : it.title;
-                              const cid = isLawyer ? it.case_id : it.id;
-                              return (
-                                <div key={it.id} className="proposal-row-item">
-                                  <div className="proposal-info">
-                                    <h4 className="proposal-case-title">{title}</h4>
-                                    <span className="proposal-date">
-                                      Acordado: <strong>{fmtCop(amount)} COP</strong>
-                                      {terms ? ` · ${terms}` : ''}
-                                    </span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className="proposal-action-btn"
-                                    onClick={() => cid && navigate(isLawyer ? 'cases' : 'cases', cid)}
-                                  >
-                                    Ver caso →
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <p style={{ fontSize: '13.5px', color: '#6a5e60', lineHeight: 1.6 }}>
-                            Todavía no tienes propuestas aceptadas registradas. Cuando un acuerdo sea elegido en un caso, aparecerá aquí con su valor y condiciones.
-                          </p>
-                        )}
-                      </section>
+                      <div className="billing-two-col-grid">
+                        <div className="billing-side-stack">
+                          <section className="panel" style={{ marginBottom: 0 }}>
+                            <h2>Acuerdos activos</h2>
+                            {loading ? (
+                              <p style={{ fontSize: '13.5px', color: '#6a5e60' }}>Cargando tus acuerdos…</p>
+                            ) : acceptedItems.length > 0 ? (
+                              <div className="proposals-list-table" style={{ marginTop: '12px' }}>
+                                {acceptedItems.map((it: any) => {
+                                  const amount = Number(it.amount || 0);
+                                  const terms = it.payment_terms;
+                                  const title = it.case?.title || 'Asunto legal';
+                                  const cid = it.case_id;
+                                  return (
+                                    <div key={it.id} className="proposal-row-item">
+                                      <div className="proposal-info">
+                                        <h4 className="proposal-case-title">{title}</h4>
+                                        <span className="proposal-date">
+                                          Acordado: <strong>{fmtCop(amount)} COP</strong>
+                                          {terms ? ` · ${terms}` : ''}
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        className="proposal-action-btn"
+                                        onClick={() => cid && navigate('cases', cid)}
+                                      >
+                                        Ver caso →
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <p style={{ fontSize: '13.5px', color: '#6a5e60', lineHeight: 1.6, margin: 0 }}>
+                                Cuando un cliente acepte tu propuesta en un caso, el acuerdo aparecerá aquí con su monto, alcance y condiciones de pago.
+                              </p>
+                            )}
+                          </section>
 
-                      <section className="panel narrow">
-                        <h2>Cómo funcionan los pagos actualmente</h2>
-                        <p style={{ fontSize: '13.5px', lineHeight: '1.7', color: '#4a4344' }}>
-                          En MatchJurídico cada propuesta deja por escrito el alcance, lo que no incluye, el plazo estimado y la forma de pago antes de empezar.
-                          El pago de honorarios se realiza directamente entre cliente y profesional conforme a las condiciones acordadas en el expediente.
-                        </p>
-                        <div style={{ marginTop: '20px' }}>
-                          <button
-                            type="button"
-                            className="button"
-                            onClick={() => navigate(isLawyer ? 'marketplace' : 'cases')}
-                          >
-                            {isLawyer ? 'Explorar casos disponibles' : 'Ir a mis casos'} <ArrowRight size={17} />
-                          </button>
+                          {pendingItems.length > 0 && (
+                            <section className="panel" style={{ marginBottom: 0 }}>
+                              <h2>Propuestas en revisión por clientes ({pendingItems.length})</h2>
+                              <div className="proposals-list-table" style={{ marginTop: '12px' }}>
+                                {pendingItems.map((it: any) => (
+                                  <div key={it.id} className="proposal-row-item">
+                                    <div className="proposal-info">
+                                      <h4 className="proposal-case-title">{it.case?.title || 'Asunto legal'}</h4>
+                                      <span className="proposal-date">
+                                        Propuesta enviada: <strong>{fmtCop(Number(it.amount || 0))} COP</strong>
+                                        {it.days ? ` · ${it.days} días estimados` : ''}
+                                      </span>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className="proposal-action-btn"
+                                      onClick={() => it.case_id && navigate('cases', it.case_id)}
+                                    >
+                                      Abrir →
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
                         </div>
-                      </section>
+
+                        <aside className="billing-side-stack">
+                          <div className="trust-side-card warm">
+                            <h3>
+                              <ShieldCheck size={17} style={{ color: '#6b2d3e' }} /> Transparencia en tus acuerdos
+                            </h3>
+                            <p>
+                              Cada propuesta aceptada genera una Hoja de Acuerdo clara con el alcance, las exclusiones, el plazo estimado y la forma de pago pactada.
+                            </p>
+                            <ul className="privacy-pillars-list">
+                              <li>
+                                <CheckCircle2 size={15} />
+                                <span>Honorarios pactados directamente entre profesional y cliente sin comisiones ocultas.</span>
+                              </li>
+                              <li>
+                                <CheckCircle2 size={15} />
+                                <span>Respaldo documental descargable en PDF desde el expediente del caso.</span>
+                              </li>
+                            </ul>
+                            <div style={{ marginTop: '18px' }}>
+                              <button
+                                type="button"
+                                className="button small"
+                                style={{ width: '100%' }}
+                                onClick={() => navigate('marketplace')}
+                              >
+                                Explorar casos disponibles <ArrowRight size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        </aside>
+                      </div>
                     </>
                   );
                 })()
@@ -1155,24 +1317,24 @@ export default function Workspace(props: WorkProps) {
                     <div>
                       <span className="overline">
                         {view === 'marketplace'
-                          ? 'ENCUENTRA DÓNDE PUEDES APORTAR'
+                          ? 'OPORTUNIDADES EN COLOMBIA'
                           : isLawyer
-                          ? 'TUS CONVERSACIONES Y PROPUESTAS'
-                          : 'QUÉ BUENO VERTE POR AQUÍ'}
+                          ? 'GESTIÓN DE EXPEDIENTES'
+                          : 'TUS EXPEDIENTES Y ACUERDOS'}
                       </span>
                       <h1>
                         {view === 'marketplace'
-                          ? 'Explora casos'
+                          ? 'Casos disponibles'
                           : isLawyer
-                          ? 'Mis oportunidades'
-                          : `Hola, ${p.name.split(' ')[0]}.`}
+                          ? 'Mis casos y solicitudes'
+                          : 'Mis casos'}
                       </h1>
                       <p>
                         {view === 'marketplace'
-                          ? 'Una primera mirada para encontrar tu próximo encargo.'
+                          ? 'Explora casos publicados de forma anónima y solicita acceso a los que encajen con tu especialidad.'
                           : isLawyer
-                          ? 'Retoma los asuntos en los que has mostrado interés.'
-                          : 'Este es el lugar para lo que sigue.'}
+                          ? 'Haz seguimiento a los expedientes en curso, accesos autorizados y solicitudes pendientes.'
+                          : 'Consulta el avance de tus expedientes, documentos privados, solicitudes de abogados y acuerdos.'}
                       </p>
                     </div>
                   </div>
@@ -1191,45 +1353,58 @@ export default function Workspace(props: WorkProps) {
                     </div>
                   ) : (
                     <>
-                      {view === 'cases' && (
-                        <div className="stat-grid">
-                          <div>
-                            <span>En tu espacio</span>
-                            <b>{items.length}</b>
-                          </div>
-                          <div>
-                            <span>{isLawyer ? 'Con acceso' : 'Recibiendo propuestas'}</span>
-                            <b>
-                              {
-                                items.filter((c) =>
-                                  isLawyer ? c.access_state === 'granted' : c.status === 'published'
-                                ).length
-                              }
-                            </b>
-                          </div>
-                          <div>
-                            <span>En acompañamiento</span>
-                            <b>{items.filter((c) => c.status === 'engaged').length}</b>
-                          </div>
+                      {view === 'cases' && !isLawyer && (
+                        <div className="cases-filter-bar" role="tablist" aria-label="Filtrar mis casos por estado">
+                          {[
+                            { id: 'all', label: 'Todos', count: items.length },
+                            { id: 'draft', label: 'Borradores', count: items.filter((c) => c.status === 'draft').length },
+                            {
+                              id: 'published',
+                              label: 'Recibiendo propuestas',
+                              count: items.filter((c) => ['published', 'review'].includes(c.status)).length,
+                            },
+                            { id: 'engaged', label: 'En acompañamiento', count: items.filter((c) => c.status === 'engaged').length },
+                          ].map((tabItem) => (
+                            <button
+                              key={tabItem.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={clientCaseFilter === tabItem.id}
+                              className={`cases-filter-pill ${clientCaseFilter === tabItem.id ? 'active' : ''}`}
+                              onClick={() => setClientCaseFilter(tabItem.id as any)}
+                            >
+                              {tabItem.label}
+                              <span>{tabItem.count}</span>
+                            </button>
+                          ))}
                         </div>
                       )}
                       {view === 'cases' && isLawyer && (
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }} role="tablist" aria-label="Filtrar casos por etapa">
+                        <div className="cases-filter-bar" role="tablist" aria-label="Filtrar casos por etapa">
                           {[
-                            { id: 'all', label: `Todos (${items.length})` },
-                            { id: 'engaged', label: `En curso (${items.filter((c) => c.status === 'engaged').length})` },
-                            { id: 'granted', label: `Con acceso (${items.filter((c) => c.access_state === 'granted' && c.status !== 'engaged').length})` },
-                            { id: 'requested', label: `Solicitudes (${items.filter((c) => c.access_state === 'requested').length})` },
+                            { id: 'all', label: 'Todos', count: items.length },
+                            { id: 'engaged', label: 'En curso', count: items.filter((c) => c.status === 'engaged').length },
+                            {
+                              id: 'granted',
+                              label: 'Con acceso',
+                              count: items.filter((c) => c.access_state === 'granted' && c.status !== 'engaged').length,
+                            },
+                            {
+                              id: 'requested',
+                              label: 'Solicitudes',
+                              count: items.filter((c) => c.access_state === 'requested').length,
+                            },
                           ].map((tabItem) => (
                             <button
                               key={tabItem.id}
                               type="button"
                               role="tab"
                               aria-selected={pipelineFilter === tabItem.id}
-                              className={`button small ${pipelineFilter === tabItem.id ? 'button-burgundy' : 'outline'}`}
+                              className={`cases-filter-pill ${pipelineFilter === tabItem.id ? 'active' : ''}`}
                               onClick={() => setPipelineFilter(tabItem.id as any)}
                             >
                               {tabItem.label}
+                              <span>{tabItem.count}</span>
                             </button>
                           ))}
                         </div>
@@ -1269,29 +1444,89 @@ export default function Workspace(props: WorkProps) {
                         </div>
                       ) : filtered.length ? (
                         <div className="case-grid">
-                          {filtered.map((c) => (
-                            <button
-                              key={c.id || c.case_id}
-                              className="case-card"
-                              onClick={() => navigate(view === 'marketplace' ? 'marketplace' : 'cases', c.id || c.case_id)}
-                            >
-                              <div className="split">
-                                <span className="tag soft">{c.category}</span>
-                                {c.urgency === 'urgent' && <span className="urgency">Solicita atención pronta</span>}
-                              </div>
-                              <h3>{c.title}</h3>
-                              {c.summary && <p>{c.summary}</p>}
-                              <span className="case-location">{c.city} · Colombia</span>
-                              <div className="case-card-bottom">
-                                <span>
-                                  {view === 'marketplace'
-                                    ? `${c.service || 'Consulta'}${c.documents_count > 0 ? ` · ${c.documents_count} doc(s)` : ''}${typeof c.proposals_count === 'number' ? (c.proposals_count === 0 ? ' · Sé el primero' : ` · ${c.proposals_count} prop.`) : ''}`
-                                    : statusLabels[c.access_state || c.status]}
-                                </span>
-                                <ArrowRight size={18} />
-                              </div>
-                            </button>
-                          ))}
+                          {filtered.map((c) => {
+                            const statusKey = c.access_state || c.status || 'draft';
+                            const docsCount = Number(c.documents_count || 0);
+                            const reqsCount = Number(c.requests_count || 0);
+                            const propsCount = Number(c.proposals_count || 0);
+                            const dateStr = c.created_at
+                              ? new Date(c.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })
+                              : '';
+                            const ctaLabel =
+                              view === 'marketplace'
+                                ? 'Revisar caso'
+                                : c.status === 'draft'
+                                ? 'Completar borrador'
+                                : propsCount > 0 && c.status !== 'engaged'
+                                ? `Revisar ${propsCount === 1 ? 'propuesta' : `${propsCount} propuestas`}`
+                                : c.status === 'engaged'
+                                ? 'Ver acompañamiento'
+                                : 'Abrir expediente';
+
+                            return (
+                              <button
+                                key={c.id || c.case_id}
+                                className="case-card-exec"
+                                onClick={() => navigate(view === 'marketplace' ? 'marketplace' : 'cases', c.id || c.case_id)}
+                              >
+                                <div className="case-card-exec-top">
+                                  <div className="case-card-exec-badges">
+                                    <span className={`case-status-badge status-${statusKey}`}>
+                                      <span className="dot" />
+                                      {view === 'marketplace'
+                                        ? c.urgency === 'urgent'
+                                          ? 'Atención pronta'
+                                          : 'Abierto'
+                                        : statusLabels[statusKey] || 'Activo'}
+                                    </span>
+                                    <span className="case-area-chip">{c.category || 'General'}</span>
+                                  </div>
+                                  {dateStr && <span className="case-card-exec-date">{dateStr}</span>}
+                                </div>
+
+                                <h3>{c.title}</h3>
+                                {(c.summary || c.public_summary) && (
+                                  <p className="case-card-exec-summary">{c.summary || c.public_summary}</p>
+                                )}
+
+                                <div className="case-card-meta-strip">
+                                  <span className="case-card-meta-chip">
+                                    <FileText size={13} />
+                                    {docsCount} {docsCount === 1 ? 'documento' : 'documentos'}
+                                  </span>
+                                  {view === 'marketplace' ? (
+                                    <span className={`case-card-meta-chip ${propsCount === 0 ? 'highlight' : ''}`}>
+                                      <Users size={13} />
+                                      {propsCount === 0
+                                        ? 'Sé el primero en postularte'
+                                        : `${propsCount} ${propsCount === 1 ? 'propuesta' : 'propuestas'}`}
+                                    </span>
+                                  ) : !isLawyer ? (
+                                    <>
+                                      <span className={`case-card-meta-chip ${reqsCount > 0 ? 'highlight' : ''}`}>
+                                        <Users size={13} />
+                                        {reqsCount} {reqsCount === 1 ? 'interesado' : 'interesados'}
+                                      </span>
+                                      <span className={`case-card-meta-chip ${propsCount > 0 ? 'highlight' : ''}`}>
+                                        <BriefcaseBusiness size={13} />
+                                        {propsCount} {propsCount === 1 ? 'propuesta' : 'propuestas'}
+                                      </span>
+                                    </>
+                                  ) : null}
+                                </div>
+
+                                <div className="case-card-exec-footer">
+                                  <span className="case-card-exec-loc">
+                                    <MapPin size={13} />
+                                    {c.city || 'Colombia'}
+                                  </span>
+                                  <span className="case-card-cta-label">
+                                    {ctaLabel} <ArrowRight size={15} />
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       ) : (
                         <Empty

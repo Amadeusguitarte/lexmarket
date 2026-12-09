@@ -18557,3 +18557,831 @@ html {
 .spin-icon {
   animation: spin 0.85s linear infinite;
 }
+
+/* ==========================================================================
+   ENTERPRISE DESIGN UNIFICATION — SINGLE WARM EDITORIAL PALETTE & LAYOUTS
+   ========================================================================== */
+
+/* 1. Unify Avatars, Profile Photo Manager, Messenger & Floating Dock (Zero Legacy Purple) */
+.avatar {
+  background: #f1e6d8;
+  color: #6b2d3e;
+  font-weight: 600;
+}
+
+.profile-photo-manager {
+  background: #faf6ef;
+  border: 1px solid #e8dfd3;
+}
+
+.profile-avatar-actions .text-button {
+  color: #6b2d3e;
+}
+
+.profile-avatar-actions .text-button:hover {
+  color: #52222f;
+}
+
+.chat-launcher {
+  background: #261f20;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(38, 31, 32, 0.24);
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.chat-launcher:hover {
+  background: #352b2d;
+  box-shadow: 0 12px 34px rgba(38, 31, 32, 0.32);
+}
+
+.chat-launcher b,
+.unread-pill {
+  background: #f3e4d8;
+  color: #6b2d3e;
+  font-weight: 700;
+}
+
+.messenger,
+.dock-window {
+  border-color: #e6dcd0;
+  box-shadow: 0 18px 64px rgba(38, 31, 32, 0.16);
+}
+
+.messenger-heading {
+  background: #f8f3ec;
+  border-bottom-color: #e9dfd2;
+  color: #241e1f;
+}
+
+.inbox-row {
+  border-bottom-color: #f0e8dd;
+}
+
+.inbox-row:hover {
+  background: #faf6ef;
+}
+
+.inbox-row small,
+.inbox-row p,
+.conversation-peer small,
+.chat-intro p,
+.chat-privacy {
+  color: #766a69;
+}
+
+.chat-case-link {
+  background: #faf6ef;
+  border-block-color: #ece3d6;
+  color: #6b2d3e;
+  font-weight: 600;
+}
+
+.chat-bubble.incoming {
+  background: #f5efe7;
+  color: #241e1f;
+}
+
+.chat-bubble.outgoing {
+  background: #6b2d3e;
+  color: #ffffff;
+}
+
+.chat-bubble footer .read {
+  color: #f4dce2;
+}
+
+.chat-compose-area {
+  border-top-color: #ebe2d6;
+}
+
+.chat-composer {
+  background: #faf6ef;
+  border-color: #e5dacb;
+}
+
+.chat-send {
+  background: #6b2d3e;
+  color: #ffffff;
+}
+
+.chat-send:hover:not(:disabled) {
+  background: #52222f;
+}
+
+.chat-offer {
+  border-color: #e3d5c5;
+  background: #fcf9f5;
+}
+
+.chat-offer summary {
+  color: #6b2d3e;
+}
+
+.messenger button:focus-visible,
+.chat-launcher:focus-visible {
+  outline: 3px solid rgba(107, 45, 62, 0.45);
+  outline-offset: 2px;
+}
+
+.chat-file-preview-tray {
+  background: #faf6ef;
+  border-color: #e6dacb;
+}
+
+/* 2. Streamlined Sidebar & Topbar Breadcrumb */
+.sidebar nav button {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #5c5150;
+  padding: 11px 14px;
+  border-radius: 12px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.sidebar nav button:hover:not(.selected) {
+  background: #faf5ee;
+  color: #241e1f;
+}
+
+.sidebar nav button.selected {
+  background: #f3e9dc;
+  color: #52222f;
+  font-weight: 600;
+}
+
+.sidebar-nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #6b2d3e;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-nav-badge.soft {
+  background: #efe5d7;
+  color: #5c4f4d;
+}
+
+.sidebar-account-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  margin: -6px 0 -6px -8px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.sidebar-account-btn:hover {
+  background: #f8f2ea;
+}
+
+.sidebar-account-btn > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-account-btn b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #241e1f;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-account-btn small {
+  font-size: 11px;
+  color: #7c706f;
+  display: block;
+}
+
+.workspace-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a3132;
+}
+
+.workspace-breadcrumb-sep {
+  color: #b5a79a;
+  font-weight: 400;
+}
+
+.workspace-breadcrumb-sub {
+  color: #786c6b;
+  font-weight: 500;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 3. Active-Case-First Header on Client Inicio */
+.client-active-command-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.client-active-greeting h1 {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: #241e1f;
+  margin: 0 0 4px;
+}
+
+.client-active-greeting p {
+  font-size: 13.5px;
+  color: #726665;
+  margin: 0;
+}
+
+.client-compact-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #e4d9ca;
+  border-radius: 999px;
+  padding: 5px 6px 5px 15px;
+  width: min(360px, 100%);
+  box-shadow: 0 2px 10px rgba(38, 31, 32, 0.04);
+}
+
+.client-compact-search svg {
+  color: #8c7e7c;
+  flex-shrink: 0;
+}
+
+.client-compact-search input {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 6px 4px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.client-compact-search button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: #6b2d3e;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.client-compact-search button:hover {
+  background: #52222f;
+}
+
+/* Compact Assistant Launcher Card (replaces duplicate full chat on active dashboard) */
+.assistant-quick-trigger-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcf8f3 100%);
+  border: 1px solid #e6dacb;
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.assistant-quick-trigger-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.assistant-quick-trigger-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #f6ebe6;
+  color: #6b2d3e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.assistant-quick-trigger-head h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: #241e1f;
+}
+
+.assistant-quick-trigger-head span {
+  font-size: 12px;
+  color: #776b6a;
+}
+
+.assistant-quick-prompts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assistant-quick-prompt-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid #eadfd2;
+  background: #ffffff;
+  color: #362d2e;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.assistant-quick-prompt-pill:hover {
+  border-color: #c9a7b0;
+  background: #fdf9f5;
+  color: #6b2d3e;
+}
+
+/* 4. Executive Mis Casos Filter Bar & Rich Case Cards */
+.cases-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.cases-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid #e4d9ca;
+  background: #ffffff;
+  color: #5c5150;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.16s ease;
+}
+
+.cases-filter-pill:hover {
+  border-color: #c9b9a6;
+  color: #241e1f;
+}
+
+.cases-filter-pill.active {
+  background: #6b2d3e;
+  border-color: #6b2d3e;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cases-filter-pill span {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f3ebe0;
+  color: #5c4f4d;
+}
+
+.cases-filter-pill.active span {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.case-card-exec {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #e6dcd0;
+  border-radius: 20px;
+  padding: 24px;
+  min-width: 0;
+  box-shadow: 0 2px 10px rgba(38, 31, 32, 0.03);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.case-card-exec:hover {
+  border-color: #c9a7b0;
+  box-shadow: 0 12px 32px rgba(38, 31, 32, 0.08);
+  transform: translateY(-2px);
+}
+
+.case-card-exec-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.case-card-exec-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.case-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.case-status-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.case-status-badge.status-draft,
+.case-status-badge.status-review {
+  background: #fdf3e3;
+  color: #9a5b13;
+}
+
+.case-status-badge.status-published,
+.case-status-badge.status-requested {
+  background: #f8ebee;
+  color: #6b2d3e;
+}
+
+.case-status-badge.status-engaged,
+.case-status-badge.status-granted {
+  background: #e9f5ee;
+  color: #1f6b47;
+}
+
+.case-status-badge.status-closed {
+  background: #f1ede8;
+  color: #6b6160;
+}
+
+.case-area-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #5c5150;
+  background: #f6f0e7;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.case-card-exec-date {
+  font-size: 11.5px;
+  color: #8a7e7c;
+}
+
+.case-card-exec h3 {
+  font-size: 19px;
+  font-weight: 650;
+  color: #241e1f;
+  margin: 0 0 8px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.case-card-exec-summary {
+  font-size: 13px;
+  color: #6e6362;
+  line-height: 1.6;
+  margin: 0 0 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.case-card-meta-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 12px;
+  color: #6a5f5e;
+}
+
+.case-card-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.case-card-meta-chip.highlight {
+  color: #6b2d3e;
+  font-weight: 600;
+}
+
+.case-card-exec-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border-top: 1px solid #efe7dc;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+.case-card-exec-loc {
+  font-size: 12px;
+  color: #817573;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.case-card-cta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #6b2d3e;
+}
+
+/* 5. Balanced 2-Column Layouts for Mi Perfil & Honorarios (Zero Half-Empty Screens) */
+.profile-two-col-grid,
+.billing-two-col-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.profile-side-stack,
+.billing-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.trust-side-card {
+  background: #ffffff;
+  border: 1px solid #e6dcd0;
+  border-radius: 18px;
+  padding: 24px;
+}
+
+.trust-side-card.warm {
+  background: linear-gradient(180deg, #faf5ee 0%, #ffffff 100%);
+}
+
+.trust-side-card h3 {
+  font-size: 16px;
+  font-weight: 650;
+  color: #241e1f;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trust-side-card > p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #6e6362;
+  margin: 0 0 16px;
+}
+
+.privacy-pillars-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.privacy-pillars-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #4a4041;
+}
+
+.privacy-pillars-list svg {
+  color: #2d6a4f;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.account-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 18px;
+}
+
+.account-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f0e8dd;
+  font-size: 13px;
+}
+
+.account-meta-row:last-child {
+  border-bottom: 0;
+}
+
+.account-meta-row span {
+  color: #796d6c;
+}
+
+.account-meta-row b {
+  color: #241e1f;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 980px) {
+  .profile-two-col-grid,
+  .billing-two-col-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 6. Persistent Executive Header & Next-Action Banner on CaseView */
+.case-exec-header {
+  background: #ffffff;
+  border: 1px solid #e6dcd0;
+  border-radius: 20px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.case-exec-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.case-exec-title-group h1 {
+  font-size: 24px;
+  font-weight: 650;
+  color: #241e1f;
+  margin: 8px 0 4px;
+  line-height: 1.25;
+}
+
+.case-exec-submeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #746867;
+}
+
+.case-next-action-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #faf5ee;
+  border: 1px solid #ebe0d1;
+  border-radius: 14px;
+  padding: 13px 16px;
+}
+
+.case-next-action-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.case-next-action-copy svg {
+  color: #6b2d3e;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.case-next-action-copy strong {
+  display: block;
+  font-size: 13px;
+  color: #241e1f;
+  margin-bottom: 2px;
+}
+
+.case-next-action-copy span {
+  font-size: 12.5px;
+  color: #6c605f;
+  line-height: 1.45;
+}
+
+/* 7. Compact Editorial Embedded Directory Header & Quick Chips */
+.directory-embedded-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.directory-embedded-title-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.directory-embedded-title-row h1 {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: #241e1f;
+  margin: 4px 0 6px;
+}
+
+.directory-embedded-title-row p {
+  font-size: 13.5px;
+  color: #716564;
+  margin: 0;
+}
+
+.directory-quick-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.directory-quick-chip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid #e4d9ca;
+  background: #ffffff;
+  color: #5c5150;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: all 0.16s ease;
+}
+
+.directory-quick-chip:hover {
+  border-color: #c8b6a2;
+  color: #241e1f;
+}
+
+.directory-quick-chip.active {
+  background: #6b2d3e;
+  border-color: #6b2d3e;
+  color: #ffffff;
+  font-weight: 600;
+}
