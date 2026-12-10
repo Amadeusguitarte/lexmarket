@@ -11,20 +11,25 @@ import {
   Download,
   Edit2,
   FileText,
+  FolderOpen,
   Lock,
   LockKeyhole,
   MapPin,
   MessageCircle,
+  MoreHorizontal,
   Pencil,
   Plus,
+  Scale,
   Send,
   ShieldCheck,
   Sparkles,
   Star,
   Trash2,
+  TrendingUp,
   Users,
   Video,
-  X
+  X,
+  Zap
 } from 'lucide-react';
 import { api, browserDB } from '@/lib/browser';
 import { statusLabels } from '@/lib/shared';
@@ -194,6 +199,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
   const [editSummary, setEditSummary] = useState('');
   const [editGoal, setEditGoal] = useState('');
   const [selectedDateOption, setSelectedDateOption] = useState('La semana pasada');
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   async function refresh() {
     const next = await api('cases/' + id);
@@ -1261,243 +1267,437 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
           </div>
         </div>
       ) : (
-        /* PUBLISHED / ACTIVE INTERFACE: Full post-publication navigation tabs and case management */
+        /* PUBLISHED / ACTIVE INTERFACE: Architectural Legal Editorial Dossier */
         <>
           {(() => {
             const pendingReqs = data.requests.filter((r: Row) => r.state === 'requested');
             const grantedReqs = data.requests.filter((r: Row) => r.state === 'granted');
+            const activeReqs = data.requests.filter((r: Row) => r.state !== 'revoked');
             const pendingProps = data.proposals.filter((p: Row) => p.status === 'pending');
             const acceptedProp = data.proposals.find((p: Row) => p.status === 'accepted');
-            const firstGranted = grantedReqs[0];
+            const firstChatLawyerId =
+              acceptedProp?.lawyer_id ||
+              pendingProps[0]?.lawyer_id ||
+              grantedReqs[0]?.lawyer_id ||
+              pendingReqs[0]?.lawyer_id ||
+              '';
+            const createdLabel = c.created_at
+              ? new Date(c.created_at).toLocaleDateString('es-CO', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : '';
+
+            // 5-Step Lifecycle Calculation (0-indexed)
+            const currentStepIdx =
+              c.status === 'closed'
+                ? 5
+                : c.status === 'engaged'
+                ? 4
+                : c.status === 'published'
+                ? 2
+                : 1;
+
+            const lifecycleSteps = [
+              { title: 'Caso preparado', sub: 'Información y documentos' },
+              { title: 'Publicado', sub: 'Visible para abogados' },
+              { title: 'Recibiendo propuestas', sub: 'Abogados revisan tu caso' },
+              { title: 'Abogado elegido', sub: 'Confirmas la representación' },
+              { title: 'Caso en curso', sub: 'Gestión y seguimiento' },
+            ];
+
+            const statusPillClass =
+              c.status === 'engaged'
+                ? 'is-engaged'
+                : c.status === 'closed'
+                ? 'is-closed'
+                : c.status === 'review' || c.status === 'draft'
+                ? 'is-review'
+                : '';
+
+            const heroTitle =
+              c.status === 'engaged' && acceptedProp
+                ? `Caso en acompañamiento con ${name(acceptedProp.lawyer_id)}`
+                : c.status === 'closed'
+                ? 'Acompañamiento finalizado'
+                : c.status === 'review'
+                ? 'Tu caso está en revisión'
+                : pendingProps.length > 0
+                ? `Tienes ${pendingProps.length} ${pendingProps.length === 1 ? 'propuesta lista' : 'propuestas listas'} para revisar`
+                : 'Tu caso está recibiendo propuestas';
+
+            const heroSubtitle =
+              c.status === 'engaged' && acceptedProp
+                ? `Acuerdo documentado por ${money(acceptedProp.amount)} COP · Mantén el seguimiento, documentos y conversaciones aquí.`
+                : c.status === 'closed'
+                ? 'Puedes consultar tu historial, descargar documentos o dejar una valoración del servicio.'
+                : c.status === 'review'
+                ? 'Nuestro equipo está validando tu publicación anónima. Tus documentos siguen privados.'
+                : pendingProps.length > 0
+                ? 'Compara honorarios, alcance y tiempos estimados, o conversa por chat y videollamada antes de elegir.'
+                : grantedReqs.length > 0
+                ? `${grantedReqs.length} ${grantedReqs.length === 1 ? 'abogado está revisando' : 'abogados están revisando'} tu expediente y podría enviarte una propuesta próximamente.`
+                : pendingReqs.length > 0
+                ? `${pendingReqs.length} ${pendingReqs.length === 1 ? 'abogado verificado solicitó' : 'abogados verificados solicitaron'} revisar tu expediente. Revisa su perfil o conversa primero.`
+                : 'Tu caso ya es visible de forma anónima para especialistas verificados. También puedes invitar abogados directamente.';
+
+            const proposalsCountForTab = owner
+              ? data.proposals.length > 0
+                ? data.proposals.length
+                : activeReqs.length
+              : data.proposals.length;
+
             return (
-              <header className="case-exec-header">
-                <div className="case-exec-header-row">
-                  <div className="case-exec-title-group">
-                    <button className="back-button-quiet" onClick={props.onBack}>
-                      <ArrowLeft size={15} />
-                      <span>Volver a {owner ? 'mis casos' : 'casos'}</span>
-                    </button>
-                    <h1>{c.title || 'Tu expediente'}</h1>
-                    <div className="case-exec-submeta">
-                      <span className={`case-status-badge status-${c.status}`}>
-                        <span className="dot" />
-                        {statusLabels[c.status] || 'Publicado'}
-                      </span>
-                      {c.urgency === 'urgent' && (
-                        <span
-                          className="case-status-badge status-draft"
-                          title="Se indicó atención prioritaria. Los tiempos acordados en la plataforma no sustituyen los plazos de una autoridad."
+              <>
+                <header className="case-ed-header">
+                  <div className="case-ed-top-row">
+                    <div className="case-ed-title-col">
+                      <button type="button" className="case-ed-back" onClick={props.onBack}>
+                        <ArrowLeft size={14} />
+                        <span>Volver a {owner ? 'mis casos' : 'casos'}</span>
+                      </button>
+
+                      <div className="case-ed-title-line">
+                        <h1>{c.title || 'Tu expediente'}</h1>
+                        <span className={`case-ed-status-pill ${statusPillClass}`}>
+                          <span className="dot" />
+                          {statusLabels[c.status] || 'Recibiendo propuestas'}
+                        </span>
+                      </div>
+
+                      <div className="case-ed-meta-line">
+                        <Scale size={14} />
+                        <span>{catInfo.label}</span>
+                        <span className="case-ed-meta-sep">·</span>
+                        <span>{c.city || 'Colombia'}</span>
+                        {createdLabel && (
+                          <>
+                            <span className="case-ed-meta-sep">·</span>
+                            <span>Creado el {createdLabel}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="case-ed-header-actions">
+                      <div className="case-ed-more-wrap">
+                        <button
+                          type="button"
+                          className="case-ed-icon-btn"
+                          aria-label="Más opciones del caso"
+                          onClick={() => setMoreMenuOpen((v) => !v)}
                         >
-                          <Clock size={11} /> Atención prioritaria
-                        </span>
+                          <MoreHorizontal size={17} />
+                        </button>
+                        {moreMenuOpen && (
+                          <div className="case-ed-more-menu" role="menu">
+                            {owner && props.onExploreDirectory && c.status === 'published' && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setMoreMenuOpen(false);
+                                  props.onExploreDirectory?.({ category: c.category });
+                                }}
+                              >
+                                <Users size={14} /> Invitar abogados
+                              </button>
+                            )}
+                            {acceptedProp && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setMoreMenuOpen(false);
+                                  downloadAgreement(acceptedProp);
+                                }}
+                              >
+                                <Download size={14} /> Hoja de Acuerdo (PDF)
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setMoreMenuOpen(false);
+                                exportCase();
+                              }}
+                            >
+                              <Download size={14} /> Exportar expediente
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {owner && ['published', 'review'].includes(c.status) && (
+                        <button
+                          type="button"
+                          className="case-ed-outline-btn"
+                          onClick={() =>
+                            run(async () => {
+                              await action('pause');
+                              onNotice('Caso pausado. Ahora puedes editarlo en borrador.');
+                            })
+                          }
+                          disabled={busy}
+                        >
+                          Pausar caso
+                        </button>
                       )}
-                      <span>{catInfo.label}</span>
-                      <span>·</span>
-                      <span>{c.city || 'Colombia'}</span>
-                      <span>·</span>
-                      <span>{data.documents.length} {data.documents.length === 1 ? 'documento' : 'documentos'}</span>
                     </div>
                   </div>
-                  {owner && ['published', 'review'].includes(c.status) && (
-                    <button
-                      type="button"
-                      className="button outline small"
-                      onClick={() =>
-                        run(async () => {
-                          await action('pause');
-                          onNotice('Publicación pausada. Ahora puedes editar el borrador.');
-                        })
-                      }
-                      disabled={busy}
+
+                  {/* 5-Step Lifecycle Stepper */}
+                  <div className="case-ed-stepper" aria-label="Progreso del caso">
+                    {lifecycleSteps.map((st, idx) => {
+                      const isDone = idx < currentStepIdx;
+                      const isCurrent = idx === currentStepIdx;
+                      return (
+                        <div
+                          key={st.title}
+                          className={`case-ed-step ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''}`}
+                        >
+                          <span className="case-ed-step-circle">
+                            {isDone ? <Check size={14} strokeWidth={2.8} /> : idx + 1}
+                          </span>
+                          <strong>{st.title}</strong>
+                          <small>{st.sub}</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Editorial Status Hero Banner with Courthouse Architectural Watermark */}
+                  <section className="case-ed-hero-banner" aria-label="Estado actual del caso">
+                    <svg
+                      className="case-ed-hero-watermark"
+                      viewBox="0 0 220 120"
+                      fill="none"
+                      aria-hidden="true"
                     >
-                      Pausar para editar
+                      <path d="M110 10L110 24" stroke="currentColor" strokeWidth="2" />
+                      <path d="M88 44C88 31 98 22 110 22C122 22 132 31 132 44" stroke="currentColor" strokeWidth="2" />
+                      <path d="M76 48H144" stroke="currentColor" strokeWidth="2" />
+                      <path d="M40 62L110 46L180 62H40Z" stroke="currentColor" strokeWidth="2" />
+                      <path d="M48 62V110M66 62V110M84 62V110M102 62V110M118 62V110M136 62V110M154 62V110M172 62V110" stroke="currentColor" strokeWidth="3.5" />
+                      <path d="M24 110H196M18 116H202" stroke="currentColor" strokeWidth="2.5" />
+                    </svg>
+
+                    <div className="case-ed-hero-left">
+                      <div className={`case-ed-hero-emblem ${c.status === 'engaged' ? 'is-emerald' : ''}`}>
+                        <Scale size={22} />
+                      </div>
+                      <div className="case-ed-hero-copy">
+                        <h2>{heroTitle}</h2>
+                        <p>{heroSubtitle}</p>
+                      </div>
+                    </div>
+
+                    <div className="case-ed-hero-actions">
+                      {owner && c.status === 'published' && (
+                        <>
+                          {pendingProps.length > 0 || activeReqs.length > 0 ? (
+                            <button
+                              type="button"
+                              className="case-ed-primary-btn"
+                              onClick={() => setTab('proposals')}
+                            >
+                              <Users size={15} />
+                              {pendingProps.length > 0
+                                ? `Ver propuestas (${pendingProps.length})`
+                                : `Ver propuestas (${activeReqs.length})`}
+                            </button>
+                          ) : props.onExploreDirectory ? (
+                            <button
+                              type="button"
+                              className="case-ed-primary-btn"
+                              onClick={() => props.onExploreDirectory?.({ category: c.category })}
+                            >
+                              <Users size={15} /> Invitar abogados
+                            </button>
+                          ) : null}
+
+                          {firstChatLawyerId && (
+                            <button
+                              type="button"
+                              className="case-ed-secondary-btn"
+                              onClick={() => props.onChat?.(id, firstChatLawyerId)}
+                            >
+                              <MessageCircle size={15} /> Conversar
+                            </button>
+                          )}
+                        </>
+                      )}
+
+                      {owner && c.status === 'engaged' && acceptedProp && (
+                        <>
+                          <button
+                            type="button"
+                            className="case-ed-primary-btn"
+                            onClick={() => props.onChat?.(id, acceptedProp.lawyer_id)}
+                          >
+                            <MessageCircle size={15} /> Conversar
+                          </button>
+                          <button
+                            type="button"
+                            className="case-ed-secondary-btn"
+                            onClick={() => downloadAgreement(acceptedProp)}
+                          >
+                            <Download size={15} /> Hoja de Acuerdo
+                          </button>
+                        </>
+                      )}
+
+                      {!owner && c.status === 'published' && (
+                        <button
+                          type="button"
+                          className="case-ed-primary-btn"
+                          onClick={() => {
+                            if (props.me?.profile?.role === 'lawyer' && props.me?.profile?.verification !== 'verified') {
+                              setShowVerificationGuard(true);
+                            } else {
+                              setModal('proposal');
+                            }
+                          }}
+                        >
+                          <Plus size={15} /> Preparar propuesta
+                        </button>
+                      )}
+                    </div>
+                  </section>
+                </header>
+
+                {/* Crisp Icon-First Tab Bar */}
+                <nav className="case-ed-tabs" aria-label="Secciones del caso">
+                  {[
+                    { id: 'overview', label: 'Resumen', icon: FileText },
+                    { id: 'documents', label: `Documentos (${data.documents.length})`, icon: FolderOpen },
+                    {
+                      id: 'proposals',
+                      label: owner
+                        ? proposalsCountForTab > 0
+                          ? `Propuestas (${proposalsCountForTab})`
+                          : 'Propuestas'
+                        : 'Mi propuesta',
+                      icon: Users,
+                    },
+                    { id: 'messages', label: 'Conversaciones', icon: MessageCircle },
+                    { id: 'progress', label: 'Seguimiento', icon: TrendingUp },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      aria-current={tab === item.id ? 'page' : undefined}
+                      className={`case-ed-tab ${tab === item.id ? 'active' : ''}`}
+                    >
+                      <item.icon size={15} />
+                      <span>{item.label}</span>
                     </button>
-                  )}
-                </div>
+                  ))}
+                </nav>
 
-                {owner && c.status === 'published' && (
-                  <div className="case-next-action-banner">
-                    <div className="case-next-action-copy">
-                      <ShieldCheck size={18} />
-                      <div>
-                        <strong>
-                          {pendingProps.length > 0
-                            ? `Tienes ${pendingProps.length} ${pendingProps.length === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar`
-                            : pendingReqs.length > 0
-                            ? `${pendingReqs.length} ${pendingReqs.length === 1 ? 'abogado solicitó' : 'abogados solicitaron'} revisar tu expediente`
-                            : grantedReqs.length > 0
-                            ? `${grantedReqs.length} ${grantedReqs.length === 1 ? 'abogado está revisando' : 'abogados están revisando'} tu expediente`
-                            : 'Tu caso ya es visible de forma anónima para abogados verificados'}
-                        </strong>
-                        <span>
-                          {pendingProps.length > 0
-                            ? 'Compara alcance, tiempos y honorarios o agenda una videollamada antes de elegir.'
-                            : pendingReqs.length > 0
-                            ? 'Revisa su perfil o conversa primero por chat y videollamada antes de autorizar tus documentos.'
-                            : grantedReqs.length > 0
-                            ? 'Mientras prepara su propuesta formal por escrito, puedes chatear o hacer una videollamada directa.'
-                            : 'Mientras llegan solicitudes, puedes invitar directamente a especialistas del directorio.'}
-                        </span>
-                      </div>
-                    </div>
-                    {pendingProps.length > 0 ? (
-                      tab !== 'proposals' && (
-                        <button type="button" className="button small" onClick={() => setTab('proposals')}>
-                          Comparar propuestas <ArrowRight size={14} />
-                        </button>
-                      )
-                    ) : pendingReqs.length > 0 ? (
-                      tab !== 'proposals' && (
-                        <button type="button" className="button small" onClick={() => setTab('proposals')}>
-                          Revisar solicitudes <ArrowRight size={14} />
-                        </button>
-                      )
-                    ) : grantedReqs.length > 0 && firstGranted ? (
-                      <button
-                        type="button"
-                        className="button small"
-                        onClick={() => props.onChat?.(id, firstGranted.lawyer_id)}
-                      >
-                        <MessageCircle size={14} /> Conversar con {name(firstGranted.lawyer_id)}
-                      </button>
-                    ) : props.onExploreDirectory ? (
-                      <button
-                        type="button"
-                        className="button small"
-                        onClick={() => props.onExploreDirectory?.({ category: c.category })}
-                      >
-                        Invitar abogados <ArrowRight size={14} />
-                      </button>
-                    ) : null}
-                  </div>
+                {owner && c.status === 'review' && (
+                  <p className="notice-panel" role="status">
+                    Tu caso está en revisión. Puedes pausarlo para editarlo en cualquier momento. Los documentos siguen privados.
+                    {c.moderation_note ? ` Observación: ${c.moderation_note}` : ''}
+                  </p>
                 )}
-
-                {owner && c.status === 'engaged' && acceptedProp && (
-                  <div className="case-next-action-banner">
-                    <div className="case-next-action-copy">
-                      <ShieldCheck size={18} style={{ color: '#1f6b47' }} />
-                      <div>
-                        <strong>Acompañamiento activo con {name(acceptedProp.lawyer_id)}</strong>
-                        <span>
-                          Acuerdo por {money(acceptedProp.amount)} COP · Puedes chatear, hacer videollamadas o descargar tu Hoja de Acuerdo.
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="button outline small"
-                        onClick={() => downloadAgreement(acceptedProp)}
-                      >
-                        <Download size={14} /> Hoja de Acuerdo
-                      </button>
-                      <button
-                        type="button"
-                        className="button small"
-                        onClick={() => props.onChat?.(id, acceptedProp.lawyer_id)}
-                      >
-                        Conversar <MessageCircle size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </header>
+              </>
             );
           })()}
 
-          <div className="case-page-navigation-strip">
-            <nav className="case-detail-tabs" aria-label="Secciones del caso">
-              {[
-                ['overview', 'Mi caso'],
-                ['documents', 'Documentos'],
-                ['proposals', owner ? 'Abogados y propuestas' : 'Mi propuesta'],
-                ['messages', 'Conversaciones'],
-                ['progress', 'Seguimiento']
-              ].map(([k, v]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setTab(k)}
-                  aria-current={tab === k ? 'page' : undefined}
-                  className={`case-tab-btn ${tab === k ? 'active' : ''}`}
-                >
-                  <span>{v}</span>
-                  {k === 'documents' && (
-                    <span className="tab-count-pill">{data.documents.length}</span>
-                  )}
-                  {k === 'proposals' && (
-                    <span className="tab-count-pill">
-                      {owner
-                        ? `${data.requests.filter((r: Row) => r.state !== 'revoked').length} · ${data.proposals.filter((p: Row) => p.status === 'pending').length}`
-                        : data.proposals.filter((p: Row) => p.status === 'pending').length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </nav>
-          </div>
-
-          {owner && c.status === 'review' && (
-            <p className="notice-panel" role="status">
-              Tu caso está en revisión. Puedes retirar la solicitud para editarlo. Los documentos siguen privados.
-              {c.moderation_note ? ` Observación: ${c.moderation_note}` : ''}
-            </p>
-          )}
-
-          {/* Overview Tab for Published Case */}
+          {/* Overview Tab — Architectural 2-Column Layout matching Reference */}
           {tab === 'overview' && (
-            <div className="case-overview-two-col">
-              <div className="published-overview-card" style={{ margin: 0 }}>
-                <div className="extracted-overview-card">
-                  <div className="summary-category-bar compact-view">
-                    <div className="category-meta">
-                      <span className="provisional-tag">ÁREA LEGAL</span>
-                      <div className="category-current-badge-row">
-                        <span className="current-area-badge">
-                          <span className="area-indicator-dot" />
-                          {catInfo.label}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+            (() => {
+              const pendingReqs = data.requests.filter((r: Row) => r.state === 'requested');
+              const grantedReqs = data.requests.filter((r: Row) => r.state === 'granted');
+              const pendingProps = data.proposals.filter((p: Row) => p.status === 'pending');
+              const acceptedProp = data.proposals.find((p: Row) => p.status === 'accepted');
+              const recentEvents = [...(data.events || [])].reverse().slice(0, 4);
+              const primaryDoc = data.documents[0];
 
-                  <div className="summary-details-list">
-                    <article className="summary-field-row">
-                      <div className="field-meta">
-                        <span className="field-title">Resumen publicado</span>
-                        <p className="field-value">{c.public_summary || c.description}</p>
-                      </div>
-                    </article>
+              const nextActionTitle = 'Tu próxima acción';
+              const nextActionDesc =
+                c.status === 'engaged' && acceptedProp
+                  ? `Mantén comunicación directa con ${name(acceptedProp.lawyer_id)} y consulta los hitos del proceso.`
+                  : pendingProps.length > 0
+                  ? 'Revisa la propuesta del abogado que está interesado y decide si deseas conversar o elegirla.'
+                  : pendingReqs.length > 0
+                  ? `${pendingReqs.length} ${pendingReqs.length === 1 ? 'abogado solicitó' : 'abogados solicitaron'} acceso a tu expediente. Revisa su perfil o conversa primero.`
+                  : grantedReqs.length > 0
+                  ? 'El abogado autorizado está revisando tu caso. Puedes conversar mientras prepara su propuesta.'
+                  : 'Invita directamente a especialistas verificados para recibir propuestas más rápido.';
 
-                    <div className="summary-two-col">
-                      <article className="summary-field-box direct-selector-box">
-                        <div className="box-header">
-                          <span className="box-title"><Calendar size={14} /> Tiempos</span>
-                          <span className="direct-selected-badge"><Check size={11} strokeWidth={2.5} /> Definida</span>
-                        </div>
-                        <p className="field-value" style={{ margin: '8px 0 0', fontSize: '13px' }}>
-                          {c.urgency === 'urgent' ? 'Atención urgente' : 'Estándar'}
-                        </p>
-                      </article>
+              const nextActionBtn =
+                c.status === 'engaged' && acceptedProp
+                  ? { label: 'Conversar', onClick: () => props.onChat?.(id, acceptedProp.lawyer_id) }
+                  : pendingProps.length > 0
+                  ? { label: 'Ver propuesta', onClick: () => setTab('proposals') }
+                  : pendingReqs.length > 0
+                  ? { label: 'Revisar acceso', onClick: () => setTab('proposals') }
+                  : grantedReqs.length > 0
+                  ? { label: 'Conversar', onClick: () => props.onChat?.(id, grantedReqs[0].lawyer_id) }
+                  : props.onExploreDirectory
+                  ? { label: 'Invitar abogados', onClick: () => props.onExploreDirectory?.({ category: c.category }) }
+                  : { label: 'Ver propuestas', onClick: () => setTab('proposals') };
 
-                      <article className="summary-field-box direct-selector-box">
-                        <div className="box-header">
-                          <span className="box-title"><MapPin size={14} /> Ciudad / Ubicación</span>
-                          <span className="direct-selected-badge"><Check size={11} strokeWidth={2.5} /> Definida</span>
-                        </div>
-                        <p className="field-value" style={{ margin: '8px 0 0', fontSize: '13px' }}>
-                          {c.city || 'Colombia'}
-                        </p>
-                      </article>
+              return (
+                <div className="case-ed-overview-grid">
+                  {/* Left Main Card: Resumen del caso */}
+                  <section className="ed-card">
+                    <div className="ed-card-head">
+                      <h2 className="ed-card-title">
+                        <Zap size={17} /> Resumen del caso
+                      </h2>
                     </div>
 
+                    <p className="case-ed-summary-text">{c.public_summary || c.description}</p>
+
+                    {/* 3-Column Structured Metadata Tiles */}
+                    <div className="case-ed-meta-tiles">
+                      <div className="case-ed-meta-tile">
+                        <div className="case-ed-meta-tile-icon">
+                          <ShieldCheck size={16} />
+                        </div>
+                        <div>
+                          <small>Área legal</small>
+                          <strong title={catInfo.label}>{catInfo.label}</strong>
+                        </div>
+                      </div>
+
+                      <div className="case-ed-meta-tile">
+                        <div className="case-ed-meta-tile-icon">
+                          <MapPin size={16} />
+                        </div>
+                        <div>
+                          <small>Ubicación</small>
+                          <strong title={c.city || 'Colombia'}>{c.city || 'Colombia'}</strong>
+                        </div>
+                      </div>
+
+                      <div className="case-ed-meta-tile">
+                        <div className="case-ed-meta-tile-icon">
+                          <Zap size={16} />
+                        </div>
+                        <div>
+                          <small>Urgencia</small>
+                          <span className={`case-ed-urgency-chip ${c.urgency === 'urgent' ? '' : 'is-normal'}`}>
+                            {c.urgency === 'urgent' ? 'Atención prioritaria' : 'Estándar'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hechos principales */}
                     {factsList.length > 0 && (
-                      <div className="facts-section">
-                        <span className="facts-header">Hechos identificados:</span>
-                        <ul className="facts-list">
+                      <div className="case-ed-facts-block">
+                        <span className="case-ed-section-label">Hechos principales</span>
+                        <ul className="case-ed-facts-list">
                           {factsList.map((fact: string, i: number) => (
                             <li key={i}>
-                              <Check size={14} className="fact-check" />
+                              <Check size={14} />
                               <span>{fact}</span>
                             </li>
                           ))}
@@ -1505,90 +1705,158 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                       </div>
                     )}
 
-                    {data.documents.length > 0 && (
-                      <div className="summary-documents-row">
-                        <div className="summary-docs-header">
-                          <span className="facts-header">
-                            Documentos en el expediente ({data.documents.length}):
+                    {/* Documento principal */}
+                    <div className="case-ed-primary-doc">
+                      <span className="case-ed-section-label">
+                        {data.documents.length > 0
+                          ? `Documento principal (${data.documents.length})`
+                          : 'Documentos del expediente'}
+                      </span>
+
+                      {primaryDoc ? (
+                        <div className="case-ed-primary-doc-row">
+                          <div className="case-ed-doc-chip">
+                            <FileText size={16} />
+                            <button
+                              type="button"
+                              className="case-ed-doc-name"
+                              onClick={() => run(() => download(primaryDoc))}
+                              title={`Descargar ${primaryDoc.name}`}
+                            >
+                              {primaryDoc.name}
+                            </button>
+                            <button
+                              type="button"
+                              className="case-ed-doc-dl"
+                              onClick={() => run(() => download(primaryDoc))}
+                              aria-label={`Descargar ${primaryDoc.name}`}
+                            >
+                              <Download size={14} />
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="ed-card-link"
+                            onClick={() => setTab('documents')}
+                          >
+                            Ver todos los documentos →
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="case-ed-primary-doc-row">
+                          <span style={{ fontSize: '13px', color: '#7a6f6d' }}>
+                            Aún no has adjuntado documentos de soporte.
                           </span>
                           <button
                             type="button"
-                            className="text-button"
+                            className="ed-card-link"
                             onClick={() => setTab('documents')}
                           >
-                            Ver todos en Documentos <ArrowRight size={14} />
+                            Adjuntar documento →
                           </button>
                         </div>
-                        <div className="summary-docs-chips-wrap">
-                          {data.documents.map((d: Row) => (
-                            <div key={d.id} className="summary-doc-pill">
-                              <FileText size={14} className="doc-pill-icon" />
-                              <button
-                                type="button"
-                                className="doc-pill-name"
-                                onClick={() => run(() => download(d))}
-                                title={`Descargar ${d.name}`}
-                              >
-                                {d.name}
-                              </button>
-                              <button
-                                type="button"
-                                className="doc-pill-action"
-                                onClick={() => run(() => download(d))}
-                                aria-label={`Descargar ${d.name}`}
-                              >
-                                <Download size={13} />
-                              </button>
-                            </div>
-                          ))}
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Right Rail: 3 Signature Executive Cards */}
+                  <aside className="case-ed-rail">
+                    {/* 1. Rose-Blush Tu próxima acción */}
+                    <section className="ed-next-action-card" aria-label="Tu próxima acción">
+                      <div className="ed-next-action-left">
+                        <Zap size={18} className="ed-next-action-icon" />
+                        <div>
+                          <h3>{nextActionTitle}</h3>
+                          <p>{nextActionDesc}</p>
                         </div>
                       </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+                      <button
+                        type="button"
+                        className="ed-next-action-cta"
+                        onClick={nextActionBtn.onClick}
+                      >
+                        {nextActionBtn.label}
+                      </button>
+                    </section>
 
-              <aside className="case-overview-rail">
-                <div className="trust-side-card warm">
-                  <h3>
-                    <Lock size={16} style={{ color: '#6b2d3e' }} /> Privacidad del expediente
-                  </h3>
-                  <p>
-                    {activeRequests.length === 0
-                      ? 'Ningún abogado tiene acceso aún a tus documentos ni a tu relato privado.'
-                      : `${activeRequests.length} ${activeRequests.length === 1 ? 'abogado autorizado puede' : 'abogados autorizados pueden'} revisar tu expediente completo.`}
-                  </p>
-                  <ul className="privacy-pillars-list">
-                    <li>
-                      <Check size={15} />
-                      <span><strong>Visible de forma anónima:</strong> área, ciudad y resumen aprobado.</span>
-                    </li>
-                    <li>
-                      <Lock size={14} style={{ color: '#6b2d3e' }} />
-                      <span><strong>Bajo tu autorización:</strong> tu identidad, relato detallado y {data.documents.length} {data.documents.length === 1 ? 'documento' : 'documentos'}.</span>
-                    </li>
-                  </ul>
-                </div>
+                    {/* 2. Privacidad y acceso */}
+                    <section className="ed-card" style={{ padding: '20px 22px' }}>
+                      <div className="ed-card-head" style={{ marginBottom: '12px' }}>
+                        <h3 className="ed-card-title" style={{ fontSize: '15px' }}>
+                          <Lock size={15} /> Privacidad y acceso
+                        </h3>
+                        {owner && (
+                          <button
+                            type="button"
+                            className="ed-card-link"
+                            onClick={() => setTab('proposals')}
+                          >
+                            Administrar
+                          </button>
+                        )}
+                      </div>
 
-                <div className="trust-side-card">
-                  <h3>Accesos rápidos</h3>
-                  <div className="case-rail-links">
-                    <button type="button" className="case-rail-link-btn" onClick={() => setTab('documents')}>
-                      <span><FileText size={15} /> Documentos del expediente</span>
-                      <b>{data.documents.length}</b>
-                    </button>
-                    <button type="button" className="case-rail-link-btn" onClick={() => setTab('proposals')}>
-                      <span><ShieldCheck size={15} /> {owner ? 'Abogados y propuestas' : 'Mi propuesta'}</span>
-                      <b>{data.proposals.length}</b>
-                    </button>
-                    <button type="button" className="case-rail-link-btn" onClick={() => setTab('progress')}>
-                      <span><Calendar size={15} /> Historial y seguimiento</span>
-                      <b>{data.events.length}</b>
-                    </button>
-                  </div>
+                      <div className={`ed-privacy-strip ${activeRequests.length === 0 ? 'is-neutral' : ''}`}>
+                        {activeRequests.length > 0 ? <Check size={14} strokeWidth={2.6} /> : <Lock size={14} />}
+                        <span>
+                          {activeRequests.length > 0
+                            ? `${activeRequests.length} ${activeRequests.length === 1 ? 'abogado con acceso autorizado' : 'abogados con acceso autorizado'}`
+                            : 'Expediente protegido · Sin accesos activos'}
+                        </span>
+                      </div>
+
+                      <ul className="ed-check-list">
+                        <li>
+                          <Check size={13} />
+                          <span>
+                            <strong>Puede ver:</strong> área, ciudad y resumen del caso.
+                          </span>
+                        </li>
+                        <li>
+                          <Check size={13} />
+                          <span>
+                            <strong>Bajo autorización:</strong> tu identidad, relato detallado y documentos.
+                          </span>
+                        </li>
+                      </ul>
+                    </section>
+
+                    {/* 3. Actividad reciente (Vertical Dot Timeline) */}
+                    <section className="ed-card" style={{ padding: '20px 22px' }}>
+                      <div className="ed-card-head" style={{ marginBottom: '14px' }}>
+                        <h3 className="ed-card-title" style={{ fontSize: '15px' }}>
+                          <Clock size={15} /> Actividad reciente
+                        </h3>
+                        <button
+                          type="button"
+                          className="ed-card-link"
+                          onClick={() => setTab('progress')}
+                        >
+                          Ver historial
+                        </button>
+                      </div>
+
+                      {recentEvents.length > 0 ? (
+                        <ul className="ed-timeline-list">
+                          {recentEvents.map((ev: Row) => (
+                            <li key={ev.id} className="ed-timeline-item">
+                              <span className="ed-timeline-dot" />
+                              <strong>{ev.title}</strong>
+                              <small>{date(ev.created_at)}</small>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p style={{ margin: 0, fontSize: '12.5px', color: '#7a6f6d' }}>
+                          Las novedades de tu expediente aparecerán aquí en tiempo real.
+                        </p>
+                      )}
+                    </section>
+                  </aside>
                 </div>
-              </aside>
-            </div>
+              );
+            })()
           )}
 
           {/* 7. Documents Tab */}

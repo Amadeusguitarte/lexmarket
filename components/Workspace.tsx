@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   CheckCircle2,
+  ChevronRight,
   CircleHelp,
   FolderOpen,
   Lock,
@@ -20,6 +21,7 @@ import {
   MessageCircle,
   Home,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import { api } from '@/lib/browser';
 import { categories, statusLabels } from '@/lib/shared';
@@ -596,9 +598,11 @@ export default function Workspace(props: WorkProps) {
               >
                 <n.icon size={19} />
                 <span>{n.label}</span>
-                {n.badge > 0 && (
+                {n.id === 'messages' && n.badge > 0 ? (
+                  <span className="sidebar-unread-dot" aria-label={`${n.badge} mensajes sin leer`} />
+                ) : n.badge > 0 ? (
                   <span className={`sidebar-nav-badge ${n.softBadge ? 'soft' : ''}`}>{n.badge}</span>
-                )}
+                ) : null}
               </button>
             ))}
           </nav>
@@ -631,18 +635,15 @@ export default function Workspace(props: WorkProps) {
       <div className={'workspace' + (!isLawyer && view === 'welcome' && !caseId ? ' is-landing' : '')}>
         <header className="workspace-top">
           <div className="workspace-breadcrumb" aria-label="Ubicación actual">
-            <span className="tiny-dot" />
-            <span>
+            <span className="workspace-breadcrumb-root">
               {caseId
                 ? isLawyer
-                  ? 'Oportunidades'
+                  ? 'Casos'
                   : 'Mis casos'
                 : view === 'welcome'
                 ? 'Inicio'
                 : view === 'cases'
-                ? isLawyer
-                  ? 'Mis casos'
-                  : 'Mis casos'
+                ? 'Mis casos'
                 : view === 'marketplace'
                 ? 'Casos disponibles'
                 : view === 'propuestas'
@@ -665,16 +666,16 @@ export default function Workspace(props: WorkProps) {
             </span>
             {caseId && (
               <>
-                <span className="workspace-breadcrumb-sep">/</span>
-                <span className="workspace-breadcrumb-sub">
-                  {items.find((c) => (c.id || c.case_id) === caseId)?.title || 'Expediente'}
+                <ChevronRight size={14} className="workspace-breadcrumb-chev" />
+                <span className="workspace-breadcrumb-code">
+                  Caso #MJ-{caseId.replace(/-/g, '').slice(0, 4).toUpperCase()}
                 </span>
               </>
             )}
             {view === 'directory' && selectedLawyerId && (
               <>
-                <span className="workspace-breadcrumb-sep">/</span>
-                <span className="workspace-breadcrumb-sub">Perfil profesional</span>
+                <ChevronRight size={14} className="workspace-breadcrumb-chev" />
+                <span className="workspace-breadcrumb-code">Perfil profesional</span>
               </>
             )}
           </div>
@@ -1587,9 +1588,63 @@ export default function Workspace(props: WorkProps) {
                           </div>
 
                           <aside className="cases-workspace-rail">
-                            <div className="trust-side-card">
-                              <h3>Resumen de tu espacio</h3>
-                              <div className="rail-kpi-grid">
+                            {(() => {
+                              const caseWithProps = items.find((c) => Number(c.proposals_count || 0) > 0 && c.status !== 'engaged');
+                              const caseWithReqs = items.find((c) => Number(c.requests_count || 0) > 0 && c.status === 'published');
+                              const draftTarget = items.find((c) => c.status === 'draft');
+                              const nextDesc = isLawyer
+                                ? 'Revisa los casos publicados recientemente y solicita acceso a los que coincidan con tus áreas.'
+                                : caseWithProps
+                                ? `Tienes propuestas listas para revisar en "${caseWithProps.title}".`
+                                : caseWithReqs
+                                ? `Hay abogados interesados en "${caseWithReqs.title}". Revisa sus perfiles o conversa primero.`
+                                : draftTarget
+                                ? `Tu borrador "${draftTarget.title}" está listo para completar y publicar.`
+                                : items.length > 0
+                                ? 'Invita directamente a especialistas verificados del directorio para agilizar propuestas.'
+                                : 'Describe tu situación en privado y recibe propuestas claras por escrito.';
+                              const nextLabel = isLawyer
+                                ? 'Ver casos'
+                                : caseWithProps
+                                ? 'Ver propuesta'
+                                : caseWithReqs
+                                ? 'Ver caso'
+                                : draftTarget
+                                ? 'Continuar'
+                                : items.length > 0
+                                ? 'Abogados'
+                                : 'Empezar';
+                              const nextAction = () => {
+                                if (isLawyer) navigate('marketplace');
+                                else if (caseWithProps) navigate('cases', caseWithProps.id);
+                                else if (caseWithReqs) navigate('cases', caseWithReqs.id);
+                                else if (draftTarget) navigate('cases', draftTarget.id);
+                                else if (items.length > 0) navigate('directory');
+                                else setCreate(true);
+                              };
+                              return (
+                                <section className="ed-next-action-card" aria-label="Tu próxima acción">
+                                  <div className="ed-next-action-left">
+                                    <Zap size={18} className="ed-next-action-icon" />
+                                    <div>
+                                      <h3>Tu próxima acción</h3>
+                                      <p>{nextDesc}</p>
+                                    </div>
+                                  </div>
+                                  <button type="button" className="ed-next-action-cta" onClick={nextAction}>
+                                    {nextLabel}
+                                  </button>
+                                </section>
+                              );
+                            })()}
+
+                            <div className="ed-card" style={{ padding: '20px 22px' }}>
+                              <div className="ed-card-head" style={{ marginBottom: '12px' }}>
+                                <h3 className="ed-card-title" style={{ fontSize: '15px' }}>
+                                  Resumen de tu espacio
+                                </h3>
+                              </div>
+                              <div className="rail-kpi-grid" style={{ marginTop: 0 }}>
                                 <div className="rail-kpi-cell">
                                   <span>{view === 'marketplace' ? 'Disponibles' : 'Total casos'}</span>
                                   <b>{items.length}</b>
@@ -1617,49 +1672,48 @@ export default function Workspace(props: WorkProps) {
                               </div>
                             </div>
 
-                            <div className="trust-side-card warm">
-                              <h3>
-                                <ShieldCheck size={17} style={{ color: '#6b2d3e' }} />
-                                {isLawyer ? 'Buenas prácticas al postularte' : 'Cómo avanza tu caso'}
-                              </h3>
-                              <ul className="privacy-pillars-list">
+                            <div className="ed-card" style={{ padding: '20px 22px' }}>
+                              <div className="ed-card-head" style={{ marginBottom: '12px' }}>
+                                <h3 className="ed-card-title" style={{ fontSize: '15px' }}>
+                                  <Lock size={15} /> {isLawyer ? 'Buenas prácticas' : 'Privacidad y control'}
+                                </h3>
+                              </div>
+                              <div className="ed-privacy-strip">
+                                <CheckCircle2 size={14} />
+                                <span>
+                                  {isLawyer ? 'Profesional verificado ante el CSJ' : 'Expedientes anónimos bajo tu control'}
+                                </span>
+                              </div>
+                              <ul className="ed-check-list">
                                 {isLawyer ? (
                                   <>
                                     <li>
-                                      <CheckCircle2 size={15} />
+                                      <CheckCircle2 size={13} />
                                       <span>Envía una nota concreta explicando tu experiencia en casos similares.</span>
                                     </li>
                                     <li>
-                                      <CheckCircle2 size={15} />
-                                      <span>Al recibir acceso, revisa los documentos antes de cotizar honorarios.</span>
-                                    </li>
-                                    <li>
-                                      <CheckCircle2 size={15} />
+                                      <CheckCircle2 size={13} />
                                       <span>Detalla alcance, exclusiones y tiempos claros en tu propuesta.</span>
                                     </li>
                                   </>
                                 ) : (
                                   <>
                                     <li>
-                                      <CheckCircle2 size={15} />
-                                      <span>Tu caso se publica de forma anónima: nadie ve tu nombre ni tus archivos.</span>
+                                      <CheckCircle2 size={13} />
+                                      <span><strong>Visible de forma anónima:</strong> área, ciudad y resumen aprobado.</span>
                                     </li>
                                     <li>
-                                      <CheckCircle2 size={15} />
-                                      <span>Puedes chatear o hacer videollamada antes de autorizar tu expediente.</span>
-                                    </li>
-                                    <li>
-                                      <CheckCircle2 size={15} />
-                                      <span>Compara propuestas con honorarios y alcance por escrito sin compromiso.</span>
+                                      <CheckCircle2 size={13} />
+                                      <span><strong>Bajo autorización:</strong> tu identidad, relato detallado y documentos.</span>
                                     </li>
                                   </>
                                 )}
                               </ul>
-                              <div style={{ marginTop: '16px' }}>
+                              <div style={{ marginTop: '14px' }}>
                                 <button
                                   type="button"
-                                  className="button outline small"
-                                  style={{ width: '100%' }}
+                                  className="case-ed-secondary-btn"
+                                  style={{ width: '100%', justifyContent: 'center' }}
                                   onClick={() => navigate(isLawyer ? 'marketplace' : 'directory')}
                                 >
                                   {isLawyer ? 'Explorar casos disponibles' : 'Explorar abogados verificados'}{' '}

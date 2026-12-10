@@ -17,6 +17,7 @@ import {
   Sparkles,
   X,
   BookOpen,
+  Zap,
 } from 'lucide-react';
 import type { Row } from './Forms';
 import Avatar from './Avatar';
@@ -897,6 +898,38 @@ function PublishedStateArea({
         </div>
 
         <div className="assistant-column-content">
+          <section className="ed-next-action-card" aria-label="Tu próxima acción">
+            <div className="ed-next-action-left">
+              <Zap size={18} className="ed-next-action-icon" />
+              <div>
+                <h3>Tu próxima acción</h3>
+                <p>
+                  {proposalsCount > 0
+                    ? `Tienes ${proposalsCount} ${proposalsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar.`
+                    : requestsCount > 0
+                    ? `${requestsCount} ${requestsCount === 1 ? 'abogado mostró' : 'abogados mostraron'} interés. Revisa su perfil o conversa primero.`
+                    : 'Invita especialistas verificados del directorio para acelerar propuestas.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="ed-next-action-cta"
+              onClick={() => {
+                if (proposalsCount > 0 || requestsCount > 0) {
+                  if (caseId) onOpenCase(caseId);
+                  else onNavigate('cases');
+                } else if (onExploreDirectory) {
+                  onExploreDirectory({ category: publishedCase?.category || '' });
+                } else if (caseId) {
+                  onOpenCase(caseId);
+                }
+              }}
+            >
+              {proposalsCount > 0 ? 'Ver propuesta' : requestsCount > 0 ? 'Ver caso' : 'Invitar'}
+            </button>
+          </section>
+
           <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
 
           <AssistantQuickCard
@@ -1228,40 +1261,34 @@ function RealActivityBox({
   }
 
   return (
-    <div className="landing-activity-box">
-      <div className="activity-box-header">
-        <h3>Actividad reciente</h3>
-        <button type="button" className="section-link-button mini" onClick={() => onNavigate('cases')}>
-          Ver casos →
+    <div className="ed-card landing-activity-box" style={{ padding: '20px 22px' }}>
+      <div className="ed-card-head" style={{ marginBottom: '14px' }}>
+        <h3 className="ed-card-title" style={{ fontSize: '15px' }}>
+          <Clock size={15} /> Actividad reciente
+        </h3>
+        <button type="button" className="ed-card-link" onClick={() => onNavigate('cases')}>
+          Ver casos
         </button>
       </div>
-      <div className="activity-list-stack">
+      <ul className="ed-timeline-list">
         {activity.map((ev) => (
-          <div
+          <li
             key={ev.id}
-            className="activity-row-item"
+            className="ed-timeline-item"
             style={{ cursor: ev.caseId ? 'pointer' : 'default' }}
             onClick={() => {
               if (ev.caseId) onOpenCase(ev.caseId);
             }}
           >
-            <div className={`activity-row-icon-sq ${ev.kind === 'message' ? 'red-tint' : ev.kind === 'proposal' ? 'green-tint' : ''}`}>
-              {ev.kind === 'message' ? (
-                <MessageCircle size={16} />
-              ) : ev.kind === 'proposal' ? (
-                <Users size={16} />
-              ) : (
-                <CheckCircle2 size={16} />
-              )}
-            </div>
-            <div className="activity-row-text">
-              <strong>{ev.title}</strong>
-              {ev.detail && <p>{ev.detail}</p>}
-            </div>
-            <span className="activity-row-time">{ev.time}</span>
-          </div>
+            <span className="ed-timeline-dot" />
+            <strong>{ev.title}</strong>
+            <small>
+              {ev.detail ? `${ev.detail} · ` : ''}
+              {ev.time}
+            </small>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
