@@ -1364,20 +1364,102 @@ function RealLawyersGrid({
     );
   }
 
+  const visible = lawyers.slice(0, limit);
+
+  // Adaptive horizontal featured layout when only 1 verified lawyer exists (eliminates 66% empty void)
+  if (visible.length === 1 && !compact) {
+    const l = visible[0];
+    const goProfile = () => {
+      if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+      else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+    };
+    const specs = Array.isArray(l.specialties) && l.specialties.length > 0 ? l.specialties.slice(0, 4) : ['Derecho General'];
+    const hasRating = typeof l.rating === 'number' && (l.review_count || 0) > 0;
+    const secondaryMeta = hasRating
+      ? `${l.rating!.toFixed(1)} (${l.review_count} ${l.review_count === 1 ? 'reseña' : 'reseñas'})`
+      : l.years_of_experience
+      ? `${l.years_of_experience} años de experiencia`
+      : 'Atención virtual y presencial';
+
+    return (
+      <article className="lawyer-featured-row-card" onClick={!withActions ? goProfile : undefined} style={!withActions ? { cursor: 'pointer' } : undefined}>
+        <div className="lawyer-featured-row-main">
+          <div className="lawyer-card-top">
+            <Avatar name={l.name} url={l.avatar_url} large />
+            <div className="lawyer-title-info">
+              <div className="lawyer-name-verified">
+                <h4>{l.name}</h4>
+                <span className="candidate-verified-pill">
+                  <ShieldCheck size={12} /> Verificado CSJ
+                </span>
+              </div>
+              <div className="rating-row" style={{ marginTop: '3px' }}>
+                {hasRating && <Star size={13} className="star-gold" />}
+                <span>{secondaryMeta} · {l.city || 'Colombia'}</span>
+              </div>
+            </div>
+          </div>
+
+          <p className="lawyer-featured-bio">
+            {l.bio?.trim() || 'Profesional del derecho con tarjeta profesional validada ante el Consejo Superior de la Judicatura, disponible para asesoría y representación jurídica.'}
+          </p>
+
+          <div className="lawyer-tags-row" style={{ marginTop: 0 }}>
+            {specs.map((t) => (
+              <span key={t} className="lawyer-spec-tag">
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="lawyer-featured-row-actions">
+          <button
+            type="button"
+            className="button button-burgundy small"
+            style={{ width: '100%' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              goProfile();
+            }}
+          >
+            Ver perfil completo
+          </button>
+          {withActions && (
+            <button
+              type="button"
+              className="button outline small"
+              style={{ width: '100%' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+                else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+                else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
+                else onNavigate?.('messages');
+              }}
+            >
+              Invitar al caso
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  }
+
   return (
-    <div className={`lawyer-cards-grid ${compact ? 'four-columns' : ''}`}>
-      {lawyers.slice(0, limit).map((l) => {
+    <div className={`lawyer-cards-grid ${compact ? 'four-columns' : ''} ${visible.length === 2 ? 'count-2' : visible.length === 1 ? 'count-1' : ''}`}>
+      {visible.map((l) => {
         const goProfile = () => {
           if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
           else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
         };
         const specs = Array.isArray(l.specialties) && l.specialties.length > 0 ? l.specialties.slice(0, 3) : ['Derecho General'];
-        const ratingText =
-          typeof l.rating === 'number' && l.review_count
-            ? `${l.rating.toFixed(1)} (${l.review_count} ${l.review_count === 1 ? 'reseña' : 'reseñas'})`
-            : l.years_of_experience
-            ? `${l.years_of_experience} años de experiencia`
-            : 'Verificado CSJ';
+        const hasRating = typeof l.rating === 'number' && (l.review_count || 0) > 0;
+        const ratingText = hasRating
+          ? `${l.rating!.toFixed(1)} (${l.review_count} ${l.review_count === 1 ? 'reseña' : 'reseñas'})`
+          : l.years_of_experience
+          ? `${l.years_of_experience} años de experiencia`
+          : 'Disponible para consultas';
 
         if (compact) {
           return (
@@ -1387,7 +1469,7 @@ function RealLawyersGrid({
                 <div className="lawyer-title-info">
                   <h4>{l.name}</h4>
                   <div className="rating-row">
-                    <Star size={12} className="star-gold" />
+                    {hasRating && <Star size={12} className="star-gold" />}
                     <span>{ratingText}</span>
                   </div>
                   <p className="compact-tags">{specs.slice(0, 2).join(' · ')}</p>
@@ -1409,10 +1491,12 @@ function RealLawyersGrid({
               <div className="lawyer-title-info">
                 <div className="lawyer-name-verified">
                   <h4>{l.name}</h4>
-                  <span className="verified-pill">✓ Verificado</span>
+                  <span className="candidate-verified-pill">
+                    <ShieldCheck size={11} /> Verificado CSJ
+                  </span>
                 </div>
                 <div className="rating-row">
-                  <Star size={13} className="star-gold" />
+                  {hasRating && <Star size={13} className="star-gold" />}
                   <span>{ratingText}</span>
                 </div>
               </div>
@@ -1427,8 +1511,8 @@ function RealLawyersGrid({
             </div>
 
             <div className="lawyer-footer-row">
-              <span className="lawyer-city">📍 {l.city || 'Colombia'}</span>
-              <span className="lawyer-price">Tarjeta CSJ validada</span>
+              <span className="lawyer-city">{l.city || 'Colombia'}</span>
+              <span className="lawyer-price">Virtual / Presencial</span>
             </div>
 
             {withActions && (

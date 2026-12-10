@@ -309,7 +309,7 @@ export default function LawyerDirectory({
             <div className="skeleton-card" />
           </div>
         ) : filtered.length > 0 ? (
-          <div className="lawyer-grid">
+          <div className={`lawyer-grid ${filtered.length === 1 ? 'count-1' : filtered.length === 2 ? 'count-2' : ''}`}>
             {filtered.map(lawyer => (
               <LawyerCard
                 key={lawyer.id}
