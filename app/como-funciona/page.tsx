@@ -163,7 +163,7 @@ export default function ComoFuncionaPage() {
                 </div>
                 <h3>Conversa y autoriza acceso</h3>
                 <p>
-                  Abogados con tarjeta profesional CSJ verificada te escriben cómo pueden ayudarte. Puedes chatear o hacer una videollamada corta antes de abrir tu expediente.
+                  Abogados con tarjeta profesional verificada te escriben cómo pueden ayudarte. Puedes chatear o hacer una videollamada corta antes de abrir tu expediente.
                 </p>
                 <div className="diagram-tag">Control total</div>
               </div>
@@ -221,7 +221,7 @@ export default function ComoFuncionaPage() {
                 <div className="map-node platform-node">
                   <ShieldCheck size={32} />
                   <strong>MatchJurídico</strong>
-                  <small>Verifica CSJ & documenta acuerdos</small>
+                  <small>Valida tarjeta profesional y acuerdos</small>
                 </div>
 
                 <div className="map-arrow">➔</div>
@@ -272,7 +272,7 @@ export default function ComoFuncionaPage() {
                   <td><strong>Verificación profesional</strong></td>
                   <td className="bad-column">Sin certeza de habilitación vigente</td>
                   <td className="good-column">
-                    <CheckCircle2 size={16} /> Revisión de tarjeta profesional CSJ / SIRNA
+                    <CheckCircle2 size={16} /> Validación de tarjeta profesional vigente
                   </td>
                 </tr>
                 <tr>
@@ -343,7 +343,7 @@ export default function ComoFuncionaPage() {
               </div>
               <div className="benefit-card">
                 <h4>Reputación verificada</h4>
-                <p>Construye un perfil profesional compartible con tarjeta CSJ validada y reseñas reales de clientes.</p>
+                <p>Construye un perfil profesional compartible con tarjeta profesional validada y reseñas reales de clientes.</p>
               </div>
             </div>
           )}

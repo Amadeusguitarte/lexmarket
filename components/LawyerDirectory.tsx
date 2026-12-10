@@ -152,7 +152,7 @@ export default function LawyerDirectory({
         <header className="directory-embedded-header">
           <div className="directory-embedded-title-row">
             <div>
-              <span className="overline">DIRECTORIO VERIFICADO CSJ</span>
+              <span className="overline">DIRECTORIO DE ABOGADOS VERIFICADOS</span>
               <h1>Abogados verificados</h1>
               <p>Explora especialistas con tarjeta profesional validada e invítalos directamente a revisar tu caso.</p>
             </div>
@@ -333,7 +333,7 @@ export default function LawyerDirectory({
               <p style={{ margin: 0, fontSize: '13.5px', color: '#6e6362', lineHeight: 1.65 }}>
                 {search || category || city || experience || ratingFilter || virtualOnly || inPersonOnly
                   ? 'Prueba limpiar alguno de los filtros o buscar por otra especialidad o ciudad para ver los profesionales habilitados.'
-                  : 'Cada abogado en MatchJurídico pasa por validación de tarjeta profesional (CSJ / SIRNA). Publica tu caso de forma anónima y los especialistas habilitados en tu área podrán revisarlo y enviarte propuestas por escrito.'}
+                  : 'Cada abogado en MatchJurídico pasa por validación de tarjeta profesional ante el Consejo Superior de la Judicatura. Publica tu caso de forma anónima y los especialistas habilitados en tu área podrán revisarlo y enviarte propuestas por escrito.'}
               </p>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
                 {(search || category || city || experience || ratingFilter || virtualOnly || inPersonOnly) && (

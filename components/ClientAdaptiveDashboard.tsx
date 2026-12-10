@@ -556,7 +556,7 @@ function EmptyStateArea({
             <div className="status-box-copy">
               <h2 className="status-box-headline">Todavía no has publicado tu caso</h2>
               <p className="status-box-desc">
-                Cuéntanos tu situación en tus palabras y conéctate con abogados verificados ante el CSJ.
+                Cuéntanos tu situación en tus palabras y conéctate con abogados con tarjeta profesional verificada.
               </p>
               <button type="button" className="button button-burgundy" onClick={onCreateCase}>
                 Empezar mi caso →
@@ -1058,7 +1058,7 @@ function InProgressStateArea({
                 </div>
                 {lawyerProf?.city && (
                   <div className="lawyer-rating-row">
-                    <span>{lawyerProf.city} · Verificado CSJ</span>
+                    <span>{lawyerProf.city} · Abogado verificado</span>
                   </div>
                 )}
                 <p className="lawyer-specialties-txt">{lawyerSpecialties}</p>
@@ -1340,7 +1340,7 @@ function RealLawyersGrid({
       >
         <ShieldCheck size={28} style={{ color: '#6b2d3e' }} />
         <h4 style={{ margin: 0, fontSize: '16px', color: '#1e191a' }}>
-          Especialistas verificados ante el CSJ
+          Abogados con tarjeta profesional verificada
         </h4>
         <p style={{ margin: 0, fontSize: '13.5px', color: '#6a5e60', maxWidth: '480px', lineHeight: 1.55 }}>
           Cuando publicas tu caso, queda visible de forma anónima para abogados con tarjeta profesional validada, quienes pueden solicitarte acceso y enviarte propuestas claras por escrito.
@@ -1389,8 +1389,11 @@ function RealLawyersGrid({
             <div className="lawyer-title-info">
               <div className="lawyer-name-verified">
                 <h4>{l.name}</h4>
-                <span className="candidate-verified-pill">
-                  <ShieldCheck size={12} /> Verificado CSJ
+                <span
+                  className="candidate-verified-pill"
+                  title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                >
+                  <ShieldCheck size={12} /> Abogado verificado
                 </span>
               </div>
               <div className="rating-row" style={{ marginTop: '3px' }}>
@@ -1491,8 +1494,11 @@ function RealLawyersGrid({
               <div className="lawyer-title-info">
                 <div className="lawyer-name-verified">
                   <h4>{l.name}</h4>
-                  <span className="candidate-verified-pill">
-                    <ShieldCheck size={11} /> Verificado CSJ
+                  <span
+                    className="candidate-verified-pill"
+                    title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                  >
+                    <ShieldCheck size={11} /> Abogado verificado
                   </span>
                 </div>
                 <div className="rating-row">

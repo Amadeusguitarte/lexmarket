@@ -162,8 +162,11 @@ export default function LawyerProfileView({
 
             <div className="profile-hero-meta">
               {current.verification === 'verified' && (
-                <span className="verified-badge">
-                  <ShieldCheck size={15} /> {current.is_demo ? 'Perfil ilustrativo' : 'Abogado Verificado CSJ'}
+                <span
+                  className="verified-badge"
+                  title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                >
+                  <ShieldCheck size={15} /> {current.is_demo ? 'Perfil ilustrativo' : 'Abogado verificado'}
                 </span>
               )}
               <h1>{current.name}</h1>

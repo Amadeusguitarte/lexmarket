@@ -2017,8 +2017,11 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                                             {name(p.lawyer_id)}
                                           </button>
                                           {prof.verification === 'verified' && (
-                                            <span className="candidate-verified-pill">
-                                              <ShieldCheck size={12} /> Verificado CSJ
+                                            <span
+                                              className="candidate-verified-pill"
+                                              title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                                            >
+                                              <ShieldCheck size={12} /> Abogado verificado
                                             </span>
                                           )}
                                         </div>
@@ -2145,8 +2148,11 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                                               {name(r.lawyer_id)}
                                             </button>
                                             {prof.verification === 'verified' && (
-                                              <span className="candidate-verified-pill">
-                                                <ShieldCheck size={12} /> Verificado CSJ
+                                              <span
+                                                className="candidate-verified-pill"
+                                                title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                                              >
+                                                <ShieldCheck size={12} /> Abogado verificado
                                               </span>
                                             )}
                                           </div>

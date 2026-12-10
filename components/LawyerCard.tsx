@@ -43,9 +43,12 @@ export default function LawyerCard({
     <article className="lawyer-card" aria-label={`Perfil de ${lawyer.name}`}>
       <div className="lawyer-card-badge">
         {lawyer.verification === 'verified' && (
-          <span className="verified-tag">
+          <span
+            className="verified-tag"
+            title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+          >
             <ShieldCheck size={14} className="verified-icon" />
-            <span>Verificado CSJ</span>
+            <span>Abogado verificado</span>
           </span>
         )}
       </div>
@@ -78,7 +81,7 @@ export default function LawyerCard({
               <span className="rating-count">· {count} {count === 1 ? 'reseña' : 'reseñas'}</span>
             </>
           ) : (
-            <span className="new-tag">Tarjeta CSJ validada</span>
+            <span className="new-tag">Tarjeta profesional validada</span>
           )}
         </div>
 
