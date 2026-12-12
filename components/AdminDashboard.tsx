@@ -159,7 +159,7 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
     try {
       const res = await api('admin/cases/' + id);
       setInspectCaseData(res);
-      if (res.case?.moderation_note) {
+      if (res.case?.status === 'review' && res.case?.moderation_note) {
         setModNote(res.case.moderation_note);
       }
     } catch (err: any) {
@@ -191,7 +191,7 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
 
   const handleDownloadDoc = async (docId: string, filename: string) => {
     try {
-      notify('Iniciando descarga segura de Supabase…');
+      notify('Descargando archivo…');
       const { data } = await browserDB()!.auth.getSession();
       const res = await fetch('/api/admin/documents/' + docId, {
         headers: { Authorization: 'Bearer ' + data.session?.access_token }
@@ -462,116 +462,74 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
               </p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gap: 14 }}>
+            <div className="admin-sheet-list">
               {filteredCases.map(c => (
-                <article 
-                  key={c.id} 
-                  className="panel" 
-                  style={{ 
-                    padding: 22, 
-                    borderLeft: c.status === 'review' ? '4px solid #d49826' : c.status === 'published' ? '4px solid #287743' : '1px solid var(--line)',
-                    background: 'white'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-                    <div style={{ flex: 1, minWidth: 260 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-                        <span className="tag" style={{ background: '#f5effa', color: 'var(--purple-dark)', fontWeight: 600 }}>
-                          {c.category}
-                        </span>
-                        <span style={{ fontSize: 11, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <MapPin size={12} /> {c.city || 'Colombia'}
-                        </span>
-                        {c.urgency === 'urgent' && (
-                          <span style={{ background: '#fcebe8', color: '#a62e1b', fontSize: 10, padding: '2px 7px', borderRadius: 10, fontWeight: 600 }}>
-                            Urgente
-                          </span>
-                        )}
-                        <span style={{
-                          fontSize: 11,
-                          padding: '2px 8px',
-                          borderRadius: 12,
-                          fontWeight: 600,
-                          background: c.status === 'review' ? '#fff3d6' : c.status === 'published' ? '#eaf5ed' : '#f0edf4',
-                          color: c.status === 'review' ? '#996000' : c.status === 'published' ? '#226938' : 'var(--muted)'
-                        }}>
-                          {statusLabels[c.status] || c.status}
-                        </span>
-                      </div>
-
-                      <h3 style={{ fontSize: 18, margin: '4px 0 8px', fontWeight: 600 }}>{c.title}</h3>
-                      
-                      {c.public_summary && (
-                        <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 10px', lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                          {c.public_summary}
-                        </p>
-                      )}
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 11, color: 'var(--muted)', flexWrap: 'wrap' }}>
-                        <span>Cliente: <b>{c.owner?.name || 'Usuario ' + c.owner_id.slice(0, 8)}</b></span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <FileText size={13} color="var(--purple)" />
-                          <b>{c.document_count || 0}</b> archivos en Supabase
-                        </span>
-                        <span>Actualizado: {new Date(c.updated_at).toLocaleDateString('es-CO')}</span>
-                      </div>
-
-                      {c.moderation_note && (
-                        <div style={{ marginTop: 10, padding: '8px 12px', background: '#fcf6ec', borderRadius: 8, fontSize: 11, color: '#805915' }}>
-                          <b>Última nota de moderación:</b> {c.moderation_note}
-                        </div>
+                <div key={c.id} className="admin-sheet-row">
+                  <div className="admin-sheet-row-main">
+                    <div className="admin-sheet-row-title">
+                      <span>{c.title}</span>
+                      {c.urgency === 'urgent' && (
+                        <span className="case-ed-urgency-chip">Prioritario</span>
                       )}
                     </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
-                      <button 
-                        className="button small" 
-                        onClick={() => openInspectCase(c.id)}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                      >
-                        <Eye size={14} />
-                        Revisar expediente
-                      </button>
-
-                      {c.status === 'review' && (
-                        <button
-                          className="button small outline"
-                          onClick={() => {
-                            openInspectCase(c.id);
-                          }}
-                          style={{ borderColor: '#2b7a48', color: '#2b7a48', fontSize: 11, padding: '6px 12px', minHeight: 32 }}
-                        >
-                          <Check size={13} /> Decidir publicación
-                        </button>
-                      )}
+                    {c.public_summary && (
+                      <p className="admin-sheet-row-excerpt">{c.public_summary}</p>
+                    )}
+                    <div className="admin-sheet-row-meta">
+                      <span>Cliente: <b>{c.owner?.name || 'Usuario ' + c.owner_id.slice(0, 8)}</b></span>
+                      <span>·</span>
+                      <span>{c.document_count || 0} {(c.document_count || 0) === 1 ? 'documento' : 'documentos'}</span>
+                      <span>·</span>
+                      <span>Actualizado {new Date(c.updated_at).toLocaleDateString('es-CO')}</span>
                     </div>
                   </div>
-                </article>
+
+                  <div style={{ fontSize: 12.5, color: 'var(--mj-ink-soft)' }}>
+                    <strong style={{ display: 'block', fontWeight: 600 }}>{c.category}</strong>
+                    <span style={{ fontSize: 11.5, color: 'var(--mj-muted)' }}>{c.city || 'Colombia'}</span>
+                  </div>
+
+                  <div>
+                    <span className={`case-ed-status-pill ${c.status === 'engaged' ? 'is-engaged' : c.status === 'closed' ? 'is-closed' : c.status === 'review' || c.status === 'draft' ? 'is-review' : ''}`}>
+                      <span className="dot" />
+                      {statusLabels[c.status] || c.status}
+                    </span>
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      className="case-ed-outline-btn"
+                      onClick={() => openInspectCase(c.id)}
+                    >
+                      <Eye size={14} />
+                      {c.status === 'review' ? 'Revisar y decidir' : 'Ver expediente'}
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
           )}
         </section>
       )}
 
-      {/* TAB 2: DOCUMENTS IN SUPABASE STORAGE */}
+      {/* TAB 2: DOCUMENTS */}
       {activeTab === 'documents' && (
         <section>
-          <div className="panel" style={{ marginBottom: 20, background: '#f9f6fc', borderColor: '#e3d7ed' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-              <div>
-                <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>Repositorio de Archivos en Supabase Storage</h3>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
-                  Bucket privado: <code>case-files</code>. Todos los documentos subidos por usuarios y clientes se procesan y resguardan aquí.
-                </p>
-              </div>
-              <button 
-                className="button small outline" 
-                onClick={loadData}
-                disabled={loading}
-              >
-                <RefreshCw size={14} /> Actualizar lista
-              </button>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+            <div>
+              <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Documentos de expedientes</h2>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+                Inventario privado de archivos cargados por clientes y abogados.
+              </p>
             </div>
+            <button
+              className="case-ed-outline-btn"
+              onClick={loadData}
+              disabled={loading}
+            >
+              <RefreshCw size={14} /> Actualizar lista
+            </button>
           </div>
 
           {loading ? (
@@ -579,63 +537,56 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
           ) : documents.length === 0 ? (
             <p className="notice-panel">No hay documentos registrados todavía.</p>
           ) : (
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="admin-sheet-list">
               {documents.map(d => (
-                <article 
-                  key={d.id} 
-                  className="panel" 
-                  style={{ padding: '16px 20px', margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}
+                <div
+                  key={d.id}
+                  className="admin-sheet-row"
+                  style={{ gridTemplateColumns: 'minmax(0, 1.8fr) auto auto' }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 260, flex: 1 }}>
-                    <div style={{ 
-                      width: 38, 
-                      height: 38, 
-                      borderRadius: 10, 
-                      background: '#f2e9dc', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      color: 'var(--purple-dark)',
-                      flexShrink: 0 
-                    }}>
-                      <FileText size={20} />
-                    </div>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <b style={{ fontSize: 13, display: 'block', overflowWrap: 'anywhere' }}>{d.name}</b>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                    <FileText size={18} style={{ color: '#6b2535', flexShrink: 0 }} />
+                    <div style={{ minWidth: 0 }}>
+                      <b style={{ fontSize: 13.5, display: 'block', overflowWrap: 'anywhere', color: '#1e1819' }}>{d.name}</b>
+                      <div className="admin-sheet-row-meta" style={{ marginTop: 2 }}>
                         <span>{(d.size / 1024).toFixed(1)} KB</span>
-                        <span>{d.mime}</span>
                         {d.case && (
-                          <span style={{ color: 'var(--purple)' }}>
-                            Caso: <b>{d.case.title}</b>
-                          </span>
+                          <>
+                            <span>·</span>
+                            <span>Caso: <b>{d.case.title}</b></span>
+                          </>
                         )}
+                        <span>·</span>
                         <span>{new Date(d.created_at).toLocaleDateString('es-CO')}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{
-                      fontSize: 10,
-                      fontWeight: 600,
-                      padding: '3px 8px',
-                      borderRadius: 10,
-                      background: d.state === 'clean' ? '#eaf5ed' : d.state === 'failed' ? '#fdeced' : '#fff4db',
-                      color: d.state === 'clean' ? '#226938' : d.state === 'failed' ? '#a32938' : '#8a5c00'
-                    }}>
-                      {d.state === 'clean' ? 'Disponible / Limpio' : d.state === 'quarantine' ? 'En proceso' : 'Error'}
-                    </span>
+                  <span className={`case-ed-status-pill ${d.state === 'clean' ? 'is-engaged' : d.state === 'failed' ? 'is-closed' : 'is-review'}`}>
+                    <span className="dot" />
+                    {d.state === 'clean' ? 'Disponible' : d.state === 'quarantine' ? 'Pendiente de validación' : 'Error'}
+                  </span>
 
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {d.state !== 'clean' && (
+                      <button
+                        type="button"
+                        className="case-ed-outline-btn"
+                        onClick={() => handleDocumentStateChange(d.id, 'clean')}
+                        disabled={actionBusy}
+                      >
+                        Aprobar archivo
+                      </button>
+                    )}
                     <button
-                      className="button small outline"
+                      type="button"
+                      className="case-ed-outline-btn"
                       onClick={() => handleDownloadDoc(d.id, d.name)}
-                      style={{ fontSize: 12, padding: '6px 12px', minHeight: 32 }}
                     >
                       <Download size={13} /> Descargar
                     </button>
                   </div>
-                </article>
+                </div>
               ))}
             </div>
           )}
@@ -687,44 +638,86 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
                   </p>
                 )}
 
-                {/* Moderation Form */}
-                <form 
-                  style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }}
-                  onSubmit={e => {
-                    e.preventDefault();
-                    const form = new FormData(e.currentTarget);
-                    const dec = form.get('decision') as 'verified' | 'rejected';
-                    const note = form.get('note') as string;
-                    if (dec && note) {
-                      handleModerateLawyer(p.id, dec, note);
-                    }
-                  }}
-                >
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: 10, alignItems: 'flex-end' }}>
-                    <div>
-                      <label style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Decisión:</label>
-                      <select name="decision" required defaultValue={p.verification === 'verified' ? 'verified' : ''} style={{ fontSize: 12 }}>
-                        <option value="" disabled>Seleccionar…</option>
-                        <option value="verified">Aprobar habilitación</option>
-                        <option value="rejected">Pedir ajustes / rechazar</option>
-                      </select>
+                {/* Moderation Form — Only open by default when lawyer is pending review */}
+                {p.verification === 'verified' ? (
+                  <details style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0e8df' }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#7a6f6d' }}>
+                      Modificar estado de verificación
+                    </summary>
+                    <form
+                      style={{ marginTop: 12 }}
+                      onSubmit={e => {
+                        e.preventDefault();
+                        const form = new FormData(e.currentTarget);
+                        const dec = form.get('decision') as 'verified' | 'rejected';
+                        const note = form.get('note') as string;
+                        if (dec && note) handleModerateLawyer(p.id, dec, note);
+                      }}
+                    >
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: 10, alignItems: 'flex-end' }}>
+                        <div>
+                          <label style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Nueva decisión:</label>
+                          <select name="decision" required defaultValue="rejected" style={{ fontSize: 12 }}>
+                            <option value="rejected">Solicitar ajustes / suspender</option>
+                            <option value="verified">Mantener habilitado</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Motivo (mín. 20 caracteres):</label>
+                          <input
+                            name="note"
+                            required
+                            minLength={20}
+                            maxLength={2000}
+                            placeholder="Motivo de la revisión administrativa…"
+                            style={{ fontSize: 12 }}
+                          />
+                        </div>
+                        <button className="button small" disabled={actionBusy} style={{ minHeight: 40 }}>
+                          Guardar
+                        </button>
+                      </div>
+                    </form>
+                  </details>
+                ) : (
+                  <form
+                    style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0e8df' }}
+                    onSubmit={e => {
+                      e.preventDefault();
+                      const form = new FormData(e.currentTarget);
+                      const dec = form.get('decision') as 'verified' | 'rejected';
+                      const note = form.get('note') as string;
+                      if (dec && note) {
+                        handleModerateLawyer(p.id, dec, note);
+                      }
+                    }}
+                  >
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: 10, alignItems: 'flex-end' }}>
+                      <div>
+                        <label style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Decisión:</label>
+                        <select name="decision" required defaultValue="" style={{ fontSize: 12 }}>
+                          <option value="" disabled>Seleccionar…</option>
+                          <option value="verified">Aprobar habilitación</option>
+                          <option value="rejected">Pedir ajustes / rechazar</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Comprobación / Motivo (mín. 20 caracteres):</label>
+                        <input
+                          name="note"
+                          required
+                          minLength={20}
+                          maxLength={2000}
+                          placeholder="Fuente oficial consultada (SIRNA), fecha o ajustes requeridos…"
+                          style={{ fontSize: 12 }}
+                        />
+                      </div>
+                      <button className="button small" disabled={actionBusy} style={{ minHeight: 40 }}>
+                        Guardar
+                      </button>
                     </div>
-                    <div>
-                      <label style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>Motivo / Comprobación:</label>
-                      <input 
-                        name="note" 
-                        required 
-                        minLength={10} 
-                        maxLength={2000} 
-                        placeholder="Fuente oficial consultada, fecha o ajustes requeridos…" 
-                        style={{ fontSize: 12 }}
-                      />
-                    </div>
-                    <button className="button small" disabled={actionBusy} style={{ minHeight: 40 }}>
-                      Guardar
-                    </button>
-                  </div>
-                </form>
+                  </form>
+                )}
               </article>
             ))}
           </div>
@@ -816,212 +809,274 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
         </section>
       )}
 
-      {/* CASE INSPECTION MODAL */}
+      {/* CASE INSPECTION MODAL — Clean Editorial Sheet with State-Aware Actions */}
       {inspectCaseId && (
-        <div 
-          style={{ 
-            position: 'fixed', 
-            inset: 0, 
-            background: 'rgba(30, 20, 35, 0.65)', 
-            backdropFilter: 'blur(5px)', 
-            zIndex: 9000, 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center', 
-            padding: 16 
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(30, 24, 25, 0.55)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16
           }}
           onClick={() => setInspectCaseId(null)}
         >
-          <div 
-            style={{ 
-              background: 'white', 
-              borderRadius: 22, 
-              width: '100%', 
-              maxWidth: 880, 
-              maxHeight: '90vh', 
-              overflowY: 'auto', 
-              padding: 30, 
-              boxShadow: '0 20px 60px rgba(0,0,0,0.25)', 
-              position: 'relative' 
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <button 
-              onClick={() => setInspectCaseId(null)}
-              style={{ position: 'absolute', right: 20, top: 20, border: 0, background: 'none', cursor: 'pointer', padding: 4 }}
-              aria-label="Cerrar modal"
-            >
-              <X size={20} />
-            </button>
-
+          <div className="admin-modal-sheet" onClick={e => e.stopPropagation()}>
             {inspectLoading || !inspectCaseData ? (
-              <p className="notice-panel">Cargando expediente completo…</p>
-            ) : (
-              <div>
-                {/* Header */}
-                <div style={{ marginBottom: 20 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <span className="tag" style={{ background: '#f5effa', color: 'var(--purple-dark)' }}>
-                      {inspectCaseData.case.category}
-                    </span>
-                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                      {inspectCaseData.case.city}
-                    </span>
-                    <span style={{
-                      fontSize: 11,
-                      padding: '2px 8px',
-                      borderRadius: 12,
-                      fontWeight: 600,
-                      background: inspectCaseData.case.status === 'review' ? '#fff3d6' : inspectCaseData.case.status === 'published' ? '#eaf5ed' : '#f0edf4',
-                      color: inspectCaseData.case.status === 'review' ? '#996000' : inspectCaseData.case.status === 'published' ? '#226938' : 'var(--muted)'
-                    }}>
-                      {statusLabels[inspectCaseData.case.status] || inspectCaseData.case.status}
-                    </span>
+              <div style={{ padding: 32 }}>
+                <p className="notice-panel" style={{ margin: 0 }}>Cargando expediente completo…</p>
+              </div>
+            ) : (() => {
+              const st = inspectCaseData.case.status;
+              const isPublished = st === 'published';
+              const isReview = st === 'review';
+              const isDraft = st === 'draft';
+              const isEngaged = st === 'engaged';
+              const isClosed = st === 'closed';
+              return (
+                <>
+                  {/* Clean Editorial Header */}
+                  <div className="admin-modal-head">
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                        <span className={`case-ed-status-pill ${isEngaged ? 'is-engaged' : isClosed ? 'is-closed' : isReview || isDraft ? 'is-review' : ''}`}>
+                          <span className="dot" />
+                          {statusLabels[st] || st}
+                        </span>
+                        <span className="case-area-chip">{inspectCaseData.case.category}</span>
+                        <span style={{ fontSize: 12, color: '#7a6f6d' }}>
+                          {inspectCaseData.case.city || 'Colombia'} · Caso #MJ-{inspectCaseData.case.id.replace(/-/g, '').slice(0, 4).toUpperCase()}
+                        </span>
+                      </div>
+                      <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 4px', color: '#1e1819' }}>
+                        {inspectCaseData.case.title}
+                      </h2>
+                      <p style={{ fontSize: 12.5, color: '#7a6f6d', margin: 0 }}>
+                        Cliente: <strong style={{ color: '#3a3132' }}>{inspectCaseData.owner?.name || inspectCaseData.case.owner_id}</strong> · Creado el {new Date(inspectCaseData.case.created_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setInspectCaseId(null)}
+                      className="case-ed-icon-btn"
+                      aria-label="Cerrar ventana"
+                    >
+                      <X size={18} />
+                    </button>
                   </div>
-                  <h2 style={{ fontSize: 24, margin: '4px 0 6px' }}>{inspectCaseData.case.title}</h2>
-                  <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
-                    Cliente: <b>{inspectCaseData.owner?.name || inspectCaseData.case.owner_id}</b> · Creado: {new Date(inspectCaseData.case.created_at).toLocaleDateString('es-CO')}
-                  </p>
-                </div>
 
-                {/* Private Narrative (Facts) */}
-                <div style={{ background: '#fbf8f3', padding: 18, borderRadius: 14, marginBottom: 18, border: '1px solid var(--line)' }}>
-                  <h4 style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--purple)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Lock size={13} /> Relato Completo del Cliente (Información Privada)
-                  </h4>
-                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    {inspectCaseData.case.description || 'Sin relato detallado.'}
-                  </p>
-                </div>
+                  {/* Editorial Reading Body (Typographic Sections separated by Hairlines — Zero Card Soup) */}
+                  <div className="admin-modal-body">
+                    <section className="admin-doc-section">
+                      <div className="admin-doc-section-head">
+                        <h4>Resumen visible para abogados</h4>
+                        <span className="admin-visibility-tag">Público anónimo</span>
+                      </div>
+                      <p className="admin-editorial-prose">
+                        {inspectCaseData.case.public_summary || 'No se ha definido resumen público.'}
+                      </p>
+                    </section>
 
-                {/* Public Marketplace Summary */}
-                <div style={{ background: '#f9f6fc', padding: 18, borderRadius: 14, marginBottom: 20, border: '1px solid #e7ddf0' }}>
-                  <h4 style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--purple-dark)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Eye size={13} /> Resumen para Abogados (Marketplace Público)
-                  </h4>
-                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                    {inspectCaseData.case.public_summary || 'No se ha definido resumen público.'}
-                  </p>
-                </div>
+                    <section className="admin-doc-section">
+                      <div className="admin-doc-section-head">
+                        <h4>Relato completo del cliente</h4>
+                        <span className="admin-visibility-tag is-private">Privado · Solo bajo autorización</span>
+                      </div>
+                      <p className="admin-editorial-prose is-private">
+                        {inspectCaseData.case.description || 'Sin relato detallado.'}
+                      </p>
+                    </section>
 
-                {/* Attached Documents in Supabase */}
-                <div style={{ marginBottom: 24 }}>
-                  <h3 style={{ fontSize: 16, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <FileText size={17} color="var(--purple)" />
-                    Documentos Alojados en Supabase Storage ({inspectCaseData.documents.length})
-                  </h3>
-
-                  {inspectCaseData.documents.length === 0 ? (
-                    <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>Este caso no tiene archivos adjuntos.</p>
-                  ) : (
-                    <div style={{ display: 'grid', gap: 8 }}>
-                      {inspectCaseData.documents.map(doc => (
-                        <div 
-                          key={doc.id} 
-                          style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            justifyContent: 'space-between', 
-                            padding: '12px 16px', 
-                            background: '#faf6f0', 
-                            borderRadius: 12,
-                            gap: 12,
-                            flexWrap: 'wrap'
-                          }}
-                        >
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <b style={{ fontSize: 13, display: 'block', overflowWrap: 'anywhere' }}>{doc.name}</b>
-                            <div style={{ display: 'flex', gap: 10, fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
-                              <span>{(doc.size / 1024).toFixed(1)} KB</span>
-                              <span>{doc.mime}</span>
-                              <span style={{ 
-                                color: doc.state === 'clean' ? '#226938' : '#996000',
-                                fontWeight: 600
-                              }}>
-                                {doc.state === 'clean' ? 'Disponible' : 'En cuarentena / procesando'}
-                              </span>
+                    <section className="admin-doc-section">
+                      <div className="admin-doc-section-head">
+                        <h4>Documentos adjuntos ({inspectCaseData.documents.length})</h4>
+                      </div>
+                      {inspectCaseData.documents.length === 0 ? (
+                        <p style={{ fontSize: 13, color: '#7a6f6d', margin: 0 }}>Este expediente no tiene archivos adjuntos.</p>
+                      ) : (
+                        <div className="admin-file-rows">
+                          {inspectCaseData.documents.map(doc => (
+                            <div key={doc.id} className="admin-file-row">
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                                <FileText size={16} style={{ color: '#6b2535', flexShrink: 0 }} />
+                                <div style={{ minWidth: 0 }}>
+                                  <strong style={{ fontSize: 13, display: 'block', color: '#1e1819', overflowWrap: 'anywhere' }}>{doc.name}</strong>
+                                  <small style={{ fontSize: 11.5, color: '#7a6f6d' }}>
+                                    {(doc.size / 1024).toFixed(1)} KB ·{' '}
+                                    <span style={{ color: doc.state === 'clean' ? '#1f6b45' : '#9c6112', fontWeight: 600 }}>
+                                      {doc.state === 'clean' ? 'Disponible' : 'Pendiente de validación'}
+                                    </span>
+                                  </small>
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', gap: 8 }}>
+                                <button
+                                  type="button"
+                                  className="case-ed-outline-btn"
+                                  style={{ height: 32, padding: '0 12px', fontSize: 12 }}
+                                  onClick={() => handleDownloadDoc(doc.id, doc.name)}
+                                >
+                                  <Download size={13} /> Descargar
+                                </button>
+                                {doc.state !== 'clean' && (
+                                  <button
+                                    type="button"
+                                    className="case-ed-primary-btn"
+                                    style={{ height: 32, padding: '0 12px', fontSize: 12 }}
+                                    disabled={actionBusy}
+                                    onClick={() => handleDocumentStateChange(doc.id, 'clean')}
+                                  >
+                                    Aprobar archivo
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                          </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
 
-                          <div style={{ display: 'flex', gap: 8 }}>
-                            <button
-                              className="button small"
-                              onClick={() => handleDownloadDoc(doc.id, doc.name)}
-                              style={{ fontSize: 11, padding: '6px 12px', minHeight: 32 }}
-                            >
-                              <Download size={13} /> Descargar de Supabase
-                            </button>
-                            {doc.state !== 'clean' && (
+                    {/* State-Aware Administrative Actions */}
+                    <section className="admin-doc-section">
+                      <div className="admin-doc-section-head">
+                        <h4>Estado y acciones administrativas</h4>
+                      </div>
+
+                      {isPublished && (
+                        <div className="ed-privacy-strip" style={{ marginBottom: 8 }}>
+                          <CheckCircle2 size={15} />
+                          <span>Este caso ya está publicado y visible de forma anónima para abogados verificados.</span>
+                        </div>
+                      )}
+                      {isEngaged && (
+                        <div className="ed-privacy-strip" style={{ marginBottom: 8 }}>
+                          <CheckCircle2 size={15} />
+                          <span>Este caso ya se encuentra en acompañamiento activo con un abogado elegido.</span>
+                        </div>
+                      )}
+                      {isDraft && (
+                        <div className="ed-privacy-strip is-neutral" style={{ marginBottom: 8 }}>
+                          <Clock size={14} />
+                          <span>Borrador privado del cliente (aún no publicado en el marketplace).</span>
+                        </div>
+                      )}
+                      {isClosed && (
+                        <div className="ed-privacy-strip is-neutral" style={{ marginBottom: 0 }}>
+                          <span>Este caso se encuentra cerrado (solo consulta).</span>
+                        </div>
+                      )}
+
+                      {!isClosed && (
+                        <>
+                          {(isReview || isPublished) && (
+                            <div style={{ marginTop: 4 }}>
+                              <label style={{ fontSize: 12, display: 'block', marginBottom: 6, fontWeight: 600, color: '#4e4443' }}>
+                                {isReview
+                                  ? 'Observación para el cliente (opcional al aprobar, recomendada si pides ajustes):'
+                                  : 'Motivo en caso de pausar o cerrar el caso:'}
+                              </label>
+                              <textarea
+                                value={modNote}
+                                onChange={e => setModNote(e.target.value)}
+                                placeholder={
+                                  isReview
+                                    ? 'Ej. Resumen claro y sin datos personales expuestos.'
+                                    : 'Escribe el motivo solo si necesitas pausar o retirar esta publicación…'
+                                }
+                                rows={2}
+                                style={{ fontSize: 13 }}
+                              />
+                            </div>
+                          )}
+
+                          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                            {isReview && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="case-ed-primary-btn"
+                                  disabled={actionBusy}
+                                  onClick={() => executeCaseAction('approve')}
+                                  style={{ background: '#1f6b45' }}
+                                >
+                                  <CheckCircle2 size={15} /> Aprobar y publicar
+                                </button>
+                                <button
+                                  type="button"
+                                  className="case-ed-outline-btn"
+                                  disabled={actionBusy}
+                                  onClick={() => executeCaseAction('request_changes')}
+                                >
+                                  <AlertTriangle size={14} /> Solicitar ajustes
+                                </button>
+                                <button
+                                  type="button"
+                                  className="case-ed-outline-btn"
+                                  disabled={actionBusy}
+                                  onClick={() => executeCaseAction('reject')}
+                                  style={{ borderColor: '#e5b8c0', color: '#9d2d3d' }}
+                                >
+                                  <XCircle size={14} /> Rechazar
+                                </button>
+                              </>
+                            )}
+
+                            {isPublished && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="case-ed-outline-btn"
+                                  disabled={actionBusy}
+                                  onClick={() => executeCaseAction('pause')}
+                                >
+                                  Pausar publicación
+                                </button>
+                                <button
+                                  type="button"
+                                  className="case-ed-outline-btn"
+                                  disabled={actionBusy}
+                                  onClick={() => executeCaseAction('close')}
+                                  style={{ borderColor: '#e5b8c0', color: '#9d2d3d' }}
+                                >
+                                  Cerrar caso
+                                </button>
+                              </>
+                            )}
+
+                            {isDraft && (
                               <button
-                                className="button small outline"
-                                onClick={() => handleDocumentStateChange(doc.id, 'clean')}
-                                style={{ fontSize: 11, padding: '6px 10px', minHeight: 32 }}
+                                type="button"
+                                className="case-ed-outline-btn"
+                                disabled={actionBusy}
+                                onClick={() => executeCaseAction('approve')}
                               >
-                                Marcar disponible
+                                <CheckCircle2 size={14} /> Publicar manualmente
+                              </button>
+                            )}
+
+                            {isEngaged && (
+                              <button
+                                type="button"
+                                className="case-ed-outline-btn"
+                                disabled={actionBusy}
+                                onClick={() => executeCaseAction('close')}
+                                style={{ borderColor: '#e5b8c0', color: '#9d2d3d' }}
+                              >
+                                Cerrar acompañamiento
                               </button>
                             )}
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Moderation Actions Box */}
-                <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-                  <h3 style={{ fontSize: 16, marginBottom: 10 }}>Decisión de Moderación</h3>
-                  
-                  <div style={{ marginBottom: 14 }}>
-                    <label style={{ fontSize: 12, display: 'block', marginBottom: 6, fontWeight: 600 }}>
-                      Observaciones / Motivo (visible para el cliente):
-                    </label>
-                    <textarea
-                      value={modNote}
-                      onChange={e => setModNote(e.target.value)}
-                      placeholder="Explica qué verificaste o qué correcciones debe realizar el usuario…"
-                      rows={3}
-                      style={{ fontSize: 13 }}
-                    />
+                        </>
+                      )}
+                    </section>
                   </div>
-
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <button
-                      className="button"
-                      disabled={actionBusy}
-                      onClick={() => executeCaseAction('approve')}
-                      style={{ background: '#226938', color: 'white' }}
-                    >
-                      <CheckCircle2 size={16} /> Aprobar y Publicar en Marketplace
-                    </button>
-
-                    <button
-                      className="button outline"
-                      disabled={actionBusy}
-                      onClick={() => executeCaseAction('request_changes')}
-                    >
-                      <AlertTriangle size={15} /> Solicitar Ajustes
-                    </button>
-
-                    <button
-                      className="button outline"
-                      disabled={actionBusy}
-                      onClick={() => executeCaseAction('pause')}
-                    >
-                      Pausar / Regresar a Borrador
-                    </button>
-
-                    <button
-                      className="button outline"
-                      disabled={actionBusy}
-                      onClick={() => executeCaseAction('reject')}
-                      style={{ borderColor: '#d3455b', color: '#a32938' }}
-                    >
-                      <XCircle size={15} /> Rechazar Publicación
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}
