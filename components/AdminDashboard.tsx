@@ -82,30 +82,45 @@ export interface AdminStats {
   storageBucket: string;
 }
 
+let adminDashboardCache: {
+  cases: AdminCase[];
+  documents: AdminDocument[];
+  profiles: any[];
+  auditLog: any[];
+  stats: AdminStats;
+  storageInfo: { exists?: boolean; totalFiles?: number; ready?: boolean } | null;
+} | null = null;
+
 export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) => void }) {
   const [activeTab, setActiveTab] = useState<'cases' | 'documents' | 'lawyers' | 'storage' | 'audit'>('cases');
   const [caseFilter, setCaseFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !adminDashboardCache);
+  const [refreshing, setRefreshing] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
-  // Data states
-  const [cases, setCases] = useState<AdminCase[]>([]);
-  const [documents, setDocuments] = useState<AdminDocument[]>([]);
-  const [profiles, setProfiles] = useState<any[]>([]);
-  const [auditLog, setAuditLog] = useState<any[]>([]);
-  const [stats, setStats] = useState<AdminStats>({
-    totalCases: 0,
-    pendingReview: 0,
-    published: 0,
-    draft: 0,
-    totalDocuments: 0,
-    pendingLawyers: 0,
-    storageBucket: 'case-files'
-  });
-  const [storageInfo, setStorageInfo] = useState<{ exists?: boolean; totalFiles?: number; ready?: boolean } | null>(null);
+  // Data states (initialized from stale-while-revalidate cache so revisiting never flashes 0s)
+  const [cases, setCases] = useState<AdminCase[]>(() => adminDashboardCache?.cases || []);
+  const [documents, setDocuments] = useState<AdminDocument[]>(() => adminDashboardCache?.documents || []);
+  const [profiles, setProfiles] = useState<any[]>(() => adminDashboardCache?.profiles || []);
+  const [auditLog, setAuditLog] = useState<any[]>(() => adminDashboardCache?.auditLog || []);
+  const [stats, setStats] = useState<AdminStats>(
+    () =>
+      adminDashboardCache?.stats || {
+        totalCases: 0,
+        pendingReview: 0,
+        published: 0,
+        draft: 0,
+        totalDocuments: 0,
+        pendingLawyers: 0,
+        storageBucket: 'case-files'
+      }
+  );
+  const [storageInfo, setStorageInfo] = useState<{ exists?: boolean; totalFiles?: number; ready?: boolean } | null>(
+    () => adminDashboardCache?.storageInfo || null
+  );
 
   // Selected Case Modal
   const [inspectCaseId, setInspectCaseId] = useState<string | null>(null);
@@ -125,26 +140,42 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
   };
 
   const loadData = async () => {
-    setLoading(true);
+    if (adminDashboardCache) setRefreshing(true);
+    else setLoading(true);
     setError('');
     try {
       const data = await api('admin');
+      const nextCases = data?.cases || [];
+      const nextDocs = data?.documents || [];
+      const nextProfiles = data?.profiles || [];
+      const nextAudit = data?.audit || [];
+      const nextStats = data?.stats || stats;
       if (data) {
-        setCases(data.cases || []);
-        setDocuments(data.documents || []);
-        setProfiles(data.profiles || []);
-        setAuditLog(data.audit || []);
-        if (data.stats) setStats(data.stats);
+        setCases(nextCases);
+        setDocuments(nextDocs);
+        setProfiles(nextProfiles);
+        setAuditLog(nextAudit);
+        if (data.stats) setStats(nextStats);
       }
-      // Check storage status
+      let nextStorage = storageInfo;
       try {
         const s = await api('admin/storage');
+        nextStorage = s;
         setStorageInfo(s);
       } catch {}
+      adminDashboardCache = {
+        cases: nextCases,
+        documents: nextDocs,
+        profiles: nextProfiles,
+        auditLog: nextAudit,
+        stats: nextStats,
+        storageInfo: nextStorage
+      };
     } catch (err: any) {
       setError(err.message || 'Error cargando datos administrativos');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -314,23 +345,23 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
               fontWeight: 600 
             }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#27683b' }} />
-              Supabase Storage Activo
+              Almacenamiento activo
             </span>
           </div>
           <h1 style={{ fontSize: 32, marginBottom: 6 }}>Supervisión y Aprobación</h1>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-            Revisa expedientes, aprueba publicaciones en el marketplace y audita archivos alojados en Supabase Storage.
+            Revisa expedientes, gestiona publicaciones, valida tarjetas profesionales y audita documentos.
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button 
             className="button outline small" 
             onClick={loadData} 
-            disabled={loading || actionBusy}
+            disabled={loading || refreshing || actionBusy}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
-            <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            Actualizar
+            <RefreshCw size={14} className={loading || refreshing ? 'spin-icon' : ''} />
+            {refreshing ? 'Actualizando…' : 'Actualizar'}
           </button>
         </div>
       </div>
@@ -342,23 +373,25 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
             En revisión (Pendientes)
             {stats.pendingReview > 0 && <AlertCircle size={15} color="#b87b00" />}
           </span>
-          <b style={{ color: stats.pendingReview > 0 ? '#996300' : 'var(--ink)' }}>{stats.pendingReview}</b>
+          <b style={{ color: stats.pendingReview > 0 ? '#996300' : 'var(--ink)' }}>{loading ? '—' : stats.pendingReview}</b>
           <small style={{ fontSize: 10, color: 'var(--muted)' }}>Requieren decisión del administrador</small>
         </div>
 
         <div>
           <span>Total Expedientes</span>
-          <b>{stats.totalCases}</b>
-          <small style={{ fontSize: 10, color: 'var(--muted)' }}>{stats.published} publicados · {stats.draft} borradores</small>
+          <b>{loading ? '—' : stats.totalCases}</b>
+          <small style={{ fontSize: 10, color: 'var(--muted)' }}>
+            {loading ? 'Sincronizando…' : `${stats.published} publicados · ${stats.draft} borradores`}
+          </small>
         </div>
 
         <div>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            Archivos en Supabase
+            Documentos adjuntos
             <Database size={15} color="var(--purple)" />
           </span>
-          <b>{stats.totalDocuments}</b>
-          <small style={{ fontSize: 10, color: 'var(--muted)' }}>Bucket: {stats.storageBucket || 'case-files'}</small>
+          <b>{loading ? '—' : stats.totalDocuments}</b>
+          <small style={{ fontSize: 10, color: 'var(--muted)' }}>Repositorio privado de expedientes</small>
         </div>
 
         <div>
@@ -366,7 +399,7 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
             Abogados por Habilitar
             <UserCheck size={15} color="var(--purple)" />
           </span>
-          <b>{stats.pendingLawyers}</b>
+          <b>{loading ? '—' : stats.pendingLawyers}</b>
           <small style={{ fontSize: 10, color: 'var(--muted)' }}>Pendientes de verificación de T.P.</small>
         </div>
       </div>
@@ -378,28 +411,28 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
           onClick={() => setActiveTab('cases')}
         >
           <FolderOpen size={16} />
-          Expedientes y Casos <span>{cases.length}</span>
+          Expedientes y Casos <span>{loading ? '—' : cases.length}</span>
         </button>
         <button 
           className={activeTab === 'documents' ? 'active' : ''} 
           onClick={() => setActiveTab('documents')}
         >
           <FileText size={16} />
-          Archivos en Supabase <span>{documents.length}</span>
+          Documentos <span>{loading ? '—' : documents.length}</span>
         </button>
         <button 
           className={activeTab === 'lawyers' ? 'active' : ''} 
           onClick={() => setActiveTab('lawyers')}
         >
           <UserCheck size={16} />
-          Abogados y Habilitación <span>{profiles.filter(p => p.verification === 'pending').length}</span>
+          Abogados y Habilitación <span>{loading ? '—' : profiles.filter(p => p.verification === 'pending').length}</span>
         </button>
         <button 
           className={activeTab === 'storage' ? 'active' : ''} 
           onClick={() => setActiveTab('storage')}
         >
           <Server size={16} />
-          Infraestructura Storage
+          Almacenamiento
         </button>
         <button 
           className={activeTab === 'audit' ? 'active' : ''} 
@@ -423,12 +456,12 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[
-                { id: 'all', label: `Todos (${cases.length})` },
-                { id: 'review', label: `En revisión · Pendientes (${cases.filter(c => c.status === 'review').length})` },
-                { id: 'draft', label: `Borradores (${cases.filter(c => c.status === 'draft').length})` },
-                { id: 'published', label: `Publicados (${cases.filter(c => c.status === 'published').length})` },
-                { id: 'engaged', label: `En acompañamiento (${cases.filter(c => c.status === 'engaged').length})` },
-                { id: 'closed', label: `Cerrados (${cases.filter(c => c.status === 'closed').length})` }
+                { id: 'all', label: loading ? 'Todos' : `Todos (${cases.length})` },
+                { id: 'review', label: loading ? 'En revisión · Pendientes' : `En revisión · Pendientes (${cases.filter(c => c.status === 'review').length})` },
+                { id: 'draft', label: loading ? 'Borradores' : `Borradores (${cases.filter(c => c.status === 'draft').length})` },
+                { id: 'published', label: loading ? 'Publicados' : `Publicados (${cases.filter(c => c.status === 'published').length})` },
+                { id: 'engaged', label: loading ? 'En acompañamiento' : `En acompañamiento (${cases.filter(c => c.status === 'engaged').length})` },
+                { id: 'closed', label: loading ? 'Cerrados' : `Cerrados (${cases.filter(c => c.status === 'closed').length})` }
               ].map(f => (
                 <button
                   key={f.id}
@@ -452,7 +485,19 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
           </div>
 
           {loading ? (
-            <p className="notice-panel">Cargando expedientes…</p>
+            <div className="admin-sheet-list" aria-label="Cargando expedientes">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="admin-sheet-skeleton-row">
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="admin-skel-bar" style={{ width: '36%', height: 15 }} />
+                    <div className="admin-skel-bar" style={{ width: '62%' }} />
+                    <div className="admin-skel-bar" style={{ width: '28%', height: 10 }} />
+                  </div>
+                  <div className="admin-skel-bar" style={{ width: 110, height: 26, borderRadius: 999 }} />
+                  <div className="admin-skel-bar" style={{ width: 120, height: 34, borderRadius: 10 }} />
+                </div>
+              ))}
+            </div>
           ) : filteredCases.length === 0 ? (
             <div className="panel" style={{ textAlign: 'center', padding: '40px 20px' }}>
               <FolderOpen size={36} color="var(--muted)" style={{ margin: '0 auto 12px' }} />
@@ -526,14 +571,26 @@ export default function AdminDashboard({ onNotice }: { onNotice?: (s: string) =>
             <button
               className="case-ed-outline-btn"
               onClick={loadData}
-              disabled={loading}
+              disabled={loading || refreshing || actionBusy}
             >
-              <RefreshCw size={14} /> Actualizar lista
+              <RefreshCw size={14} className={loading || refreshing ? 'spin-icon' : ''} />
+              {refreshing ? 'Actualizando…' : 'Actualizar lista'}
             </button>
           </div>
 
           {loading ? (
-            <p className="notice-panel">Cargando inventario de archivos…</p>
+            <div className="admin-sheet-list" aria-label="Cargando documentos">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="admin-sheet-skeleton-row">
+                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div className="admin-skel-bar" style={{ width: '42%', height: 14 }} />
+                    <div className="admin-skel-bar" style={{ width: '30%', height: 10 }} />
+                  </div>
+                  <div className="admin-skel-bar" style={{ width: 100, height: 24, borderRadius: 999 }} />
+                  <div className="admin-skel-bar" style={{ width: 110, height: 34, borderRadius: 10 }} />
+                </div>
+              ))}
+            </div>
           ) : documents.length === 0 ? (
             <p className="notice-panel">No hay documentos registrados todavía.</p>
           ) : (
