@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Check,
@@ -7,6 +8,7 @@ import {
   Download,
   Eye,
   FileText,
+  Loader2,
   Maximize2,
   MessageCircle,
   Minimize2,
@@ -36,6 +38,32 @@ type StagedFile = {
   isPdf: boolean;
   previewUrl: string | null;
 };
+
+type PdfPreviewState = {
+  fileId?: string;
+  name: string;
+  url: string | null;
+  loading: boolean;
+  error?: string;
+  fromStaged?: boolean;
+};
+
+const pdfBlobUrlCache = new Map<string, string>();
+function cachePdfBlobUrl(fileId: string, url: string) {
+  if (pdfBlobUrlCache.size >= 20 && !pdfBlobUrlCache.has(fileId)) {
+    const oldestKey = pdfBlobUrlCache.keys().next().value;
+    if (oldestKey) {
+      const oldUrl = pdfBlobUrlCache.get(oldestKey);
+      pdfBlobUrlCache.delete(oldestKey);
+      if (oldUrl) {
+        try {
+          URL.revokeObjectURL(oldUrl);
+        } catch {}
+      }
+    }
+  }
+  pdfBlobUrlCache.set(fileId, url);
+}
 
 type PeerDetail = {
   name: string;
@@ -747,12 +775,7 @@ function Conversation({
   const [older, setOlder] = useState(false);
   const [tick, setTick] = useState(0);
   const [stagedFile, setStagedFile] = useState<StagedFile | null>(null);
-  const [pdfPreview, setPdfPreview] = useState<{
-    name: string;
-    url: string;
-    revokeOnClose: boolean;
-    fromStaged?: boolean;
-  } | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
 
   const scroll = useRef<HTMLDivElement>(null);
   const bottom = useRef(true);
@@ -764,7 +787,7 @@ function Conversation({
   const refreshFlight = useRef<Promise<void> | null>(null);
   const peerCallbackRef = useRef(onPeerInfo);
   const stagedUrlRef = useRef<string | null>(null);
-  const previewUrlRef = useRef<{ url: string; revoke: boolean } | null>(null);
+  const pdfFetchAbortRef = useRef<AbortController | null>(null);
   peerCallbackRef.current = onPeerInfo;
 
   useEffect(() => {
@@ -775,14 +798,27 @@ function Conversation({
         } catch {}
         stagedUrlRef.current = null;
       }
-      if (previewUrlRef.current?.revoke) {
-        try {
-          URL.revokeObjectURL(previewUrlRef.current.url);
-        } catch {}
-        previewUrlRef.current = null;
+      if (pdfFetchAbortRef.current) {
+        pdfFetchAbortRef.current.abort();
+        pdfFetchAbortRef.current = null;
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!pdfPreview) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (pdfFetchAbortRef.current) {
+          pdfFetchAbortRef.current.abort();
+          pdfFetchAbortRef.current = null;
+        }
+        setPdfPreview(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pdfPreview]);
 
   useEffect(() => {
     try {
@@ -1080,45 +1116,80 @@ function Conversation({
   }
 
   function closePdfPreview() {
-    if (pdfPreview?.revokeOnClose) {
-      try {
-        URL.revokeObjectURL(pdfPreview.url);
-      } catch {}
-      previewUrlRef.current = null;
+    if (pdfFetchAbortRef.current) {
+      pdfFetchAbortRef.current.abort();
+      pdfFetchAbortRef.current = null;
     }
     setPdfPreview(null);
   }
 
   async function openRemotePdf(f: Row) {
+    const fileId = String(f.id || '');
+    const fileName = f.name || 'Documento.pdf';
+    if (pdfFetchAbortRef.current) {
+      pdfFetchAbortRef.current.abort();
+      pdfFetchAbortRef.current = null;
+    }
+    const cachedUrl = fileId ? pdfBlobUrlCache.get(fileId) : undefined;
+    if (cachedUrl) {
+      setPdfPreview({ fileId, name: fileName, url: cachedUrl, loading: false });
+      return;
+    }
+    // Open modal immediately with loading animation so user gets instant visual feedback
+    setPdfPreview({ fileId, name: fileName, url: null, loading: true });
+    const controller = new AbortController();
+    pdfFetchAbortRef.current = controller;
     try {
       const db = browserDB();
       if (!db) throw new Error('Servicio no disponible.');
       const { data: s } = await db.auth.getSession();
-      const r = await fetch('/api/chat-files/' + f.id, {
+      if (controller.signal.aborted) return;
+      const r = await fetch('/api/chat-files/' + fileId, {
         headers: { Authorization: 'Bearer ' + s.session?.access_token },
+        signal: controller.signal,
       });
-      if (!r.ok) throw new Error((await r.json()).error);
+      if (!r.ok) {
+        const errBody = await r.json().catch(() => ({}));
+        throw new Error(errBody.error || 'No pudimos cargar el documento.');
+      }
       const rawBlob = await r.blob();
+      if (controller.signal.aborted) return;
       const pdfBlob = new Blob([rawBlob], { type: 'application/pdf' });
       const u = URL.createObjectURL(pdfBlob);
-      if (previewUrlRef.current?.revoke) {
-        try {
-          URL.revokeObjectURL(previewUrlRef.current.url);
-        } catch {}
-      }
-      previewUrlRef.current = { url: u, revoke: true };
-      setPdfPreview({ name: f.name || 'Documento.pdf', url: u, revokeOnClose: true });
+      if (fileId) cachePdfBlobUrl(fileId, u);
+      setPdfPreview((prev) =>
+        prev && prev.fileId === fileId
+          ? { ...prev, url: u, loading: false, error: undefined }
+          : prev
+      );
     } catch (e) {
-      setError((e as Error).message);
+      if ((e as Error).name === 'AbortError' || controller.signal.aborted) return;
+      const message = (e as Error).message || 'No pudimos cargar el documento.';
+      setPdfPreview((prev) =>
+        prev && prev.fileId === fileId ? { ...prev, loading: false, error: message } : prev
+      );
+    } finally {
+      if (pdfFetchAbortRef.current === controller) {
+        pdfFetchAbortRef.current = null;
+      }
     }
   }
 
   async function download(f: Row) {
     try {
+      const fileId = String(f.id || '');
+      const cachedUrl = fileId ? pdfBlobUrlCache.get(fileId) : undefined;
+      if (cachedUrl) {
+        const a = document.createElement('a');
+        a.href = cachedUrl;
+        a.download = f.name;
+        a.click();
+        return;
+      }
       const db = browserDB();
       if (!db) throw new Error('Servicio no disponible.');
       const { data: s } = await db.auth.getSession();
-      const r = await fetch('/api/chat-files/' + f.id, {
+      const r = await fetch('/api/chat-files/' + fileId, {
         headers: { Authorization: 'Bearer ' + s.session?.access_token },
       });
       if (!r.ok) throw new Error((await r.json()).error);
@@ -1461,7 +1532,7 @@ function Conversation({
                         setPdfPreview({
                           name: stagedFile.name,
                           url: stagedFile.previewUrl!,
-                          revokeOnClose: false,
+                          loading: false,
                           fromStaged: true,
                         })
                       }
@@ -1564,50 +1635,91 @@ function Conversation({
           </small>
         </div>
       )}
-      {pdfPreview && (
-        <div
-          className="pdf-preview-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={'Vista previa de ' + pdfPreview.name}
-          onClick={closePdfPreview}
-        >
-          <div className="pdf-preview-modal" onClick={(e) => e.stopPropagation()}>
-            <header className="pdf-preview-header">
-              <div className="pdf-preview-title">
-                <FileText size={18} />
-                <strong>{pdfPreview.name}</strong>
-              </div>
-              <div className="pdf-preview-actions">
-                {pdfPreview.fromStaged && stagedFile && (
+      {pdfPreview &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="pdf-preview-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={'Vista previa de ' + pdfPreview.name}
+            onClick={closePdfPreview}
+          >
+            <div className="pdf-preview-modal" onClick={(e) => e.stopPropagation()}>
+              <header className="pdf-preview-header">
+                <div className="pdf-preview-title">
+                  <FileText size={18} />
+                  <strong>{pdfPreview.name}</strong>
+                </div>
+                <div className="pdf-preview-actions">
+                  {pdfPreview.url && !pdfPreview.fromStaged && (
+                    <a
+                      href={pdfPreview.url}
+                      download={pdfPreview.name}
+                      className="button outline small"
+                      style={{ minHeight: 34, padding: '6px 12px', fontSize: 12 }}
+                    >
+                      <Download size={14} />
+                      <span>Descargar</span>
+                    </a>
+                  )}
+                  {pdfPreview.fromStaged && stagedFile && (
+                    <button
+                      type="button"
+                      className="button small"
+                      disabled={sending}
+                      onClick={() => void send()}
+                    >
+                      <Send size={14} />
+                      <span>{sending ? 'Enviando…' : 'Enviar PDF'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="button small"
-                    disabled={sending}
-                    onClick={() => void send()}
+                    className="icon-button"
+                    onClick={closePdfPreview}
+                    aria-label="Cerrar vista previa"
                   >
-                    <Send size={14} />
-                    <span>{sending ? 'Enviando…' : 'Enviar PDF'}</span>
+                    <X size={20} />
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="icon-button"
-                  onClick={closePdfPreview}
-                  aria-label="Cerrar vista previa"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-            </header>
-            <iframe
-              src={pdfPreview.url}
-              className="pdf-preview-full-frame"
-              title={'Documento ' + pdfPreview.name}
-            />
-          </div>
-        </div>
-      )}
+                </div>
+              </header>
+              {pdfPreview.loading ? (
+                <div className="pdf-preview-state" role="status" aria-live="polite">
+                  <div className="pdf-preview-loader-ring">
+                    <Loader2 size={28} className="spin-icon" />
+                  </div>
+                  <strong>Cargando documento…</strong>
+                  <span>Descargando el PDF de forma segura para mostrarlo aquí.</span>
+                </div>
+              ) : pdfPreview.error ? (
+                <div className="pdf-preview-state is-error" role="alert">
+                  <FileText size={32} />
+                  <strong>No pudimos abrir el documento</strong>
+                  <span>{pdfPreview.error}</span>
+                  {pdfPreview.fileId && (
+                    <button
+                      type="button"
+                      className="button small"
+                      onClick={() =>
+                        void openRemotePdf({ id: pdfPreview.fileId, name: pdfPreview.name })
+                      }
+                    >
+                      Reintentar
+                    </button>
+                  )}
+                </div>
+              ) : pdfPreview.url ? (
+                <iframe
+                  src={pdfPreview.url}
+                  className="pdf-preview-full-frame"
+                  title={'Documento ' + pdfPreview.name}
+                />
+              ) : null}
+            </div>
+          </div>,
+          document.body
+        )}
       {accessConfirm && (
         <Modal
           title="¿Compartir el expediente con este profesional?"
