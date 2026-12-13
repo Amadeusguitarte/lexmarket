@@ -19769,8 +19769,7 @@ html {
   display: block;
   font-size: 10.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-transform: none;
   color: #8b7d79;
   margin-bottom: 4px;
 }

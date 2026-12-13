@@ -2189,7 +2189,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
 
                                     {r.note && (
                                       <div className="candidate-note-quote">
-                                        <small>Mensaje de presentación</small>
+                                        <small>Mensaje inicial del abogado</small>
                                         <p>{r.note}</p>
                                       </div>
                                     )}
