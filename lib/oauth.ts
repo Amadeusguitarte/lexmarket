@@ -116,9 +116,6 @@ export function openGoogleOAuthPopup(options?: OAuthPopupOptions): Promise<boole
     if (options?.intendedRole) {
       try { localStorage.setItem('lexmarket.intendedRole', options.intendedRole); } catch {}
     }
-    if (options?.pendingCase) {
-      try { localStorage.setItem('lexmarket.pendingCase', JSON.stringify(options.pendingCase)); } catch {}
-    }
 
     const redirectOrigin = window.location.hostname !== 'localhost'
       ? 'https://matchjuridico.com'

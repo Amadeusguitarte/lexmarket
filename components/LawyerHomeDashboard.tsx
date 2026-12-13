@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Bell,
   Bookmark,
-  Briefcase,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -13,7 +12,6 @@ import {
   Filter,
   Flame,
   HelpCircle,
-  Inbox,
   Lock,
   MapPin,
   MessageSquare,
@@ -530,7 +528,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
             <Search size={18} className="lawyer-search-icon" />
             <input
               type="text"
-              placeholder="Buscar casos, áreas de práctica, ciudades o palabras clave..."
+              aria-label="Buscar casos por área o ciudad" placeholder="Buscar casos…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="lawyer-search-input"
@@ -588,46 +586,34 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
         {/* Content Body */}
         <main className="lawyer-dash-content">
           {/* Adaptive Hero Greeting */}
-          <section className="lawyer-welcome-hero">
+          <section className="lawyer-welcome-hero mj-portada">
+            <span className="mj-rubro">Despacho profesional</span>
             <h1 className="lawyer-welcome-title dashboard-greeting-title">
-              Hola, {firstName}.
+              Hola, <em>{firstName}.</em>
             </h1>
             <p className="lawyer-welcome-desc">
               {profileState === 'PROFILE_VERIFIED' || profileState === 'verified'
-                ? 'Esto está pasando hoy en tu práctica. Explora las oportunidades disponibles y gestiona tus clientes.'
-                : 'Hay oportunidades esperando por profesionales como tú. Completa tu perfil profesional para enviar propuestas y conectar con clientes.'}
+                ? 'Revisa los casos disponibles y da seguimiento a tus propuestas.'
+                : 'Consulta las oportunidades de tu especialidad y el estado de tu perfil.'}
             </p>
-          </section>
-
-          {/* Compact Profile Status Module (~20-25% of height) */}
-          {profileState === 'PROFILE_VERIFIED' || profileState === 'verified' ? (
-            <div className="lawyer-profile-compact-banner verified-state">
-              <div className="banner-left">
-                <div className="verified-badge-icon">
-                  <CheckCircle2 size={22} style={{ color: '#047857' }} />
-                </div>
-                <div>
-                  <h3 className="banner-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    ✓ Perfil verificado
-                    <span className="verified-tag">✓ Habilitado</span>
-                  </h3>
-                  <p className="banner-subtitle">
-                    Disponible para recibir nuevos casos. Tu tarjeta profesional CSJ está validada y estás habilitado para enviar propuestas ilimitadas.
-                  </p>
-                </div>
+            {isVerified && (
+              <div className="practice-status">
+                <span><CheckCircle2 size={16} /> Perfil verificado</span>
+                <span>Disponible para recibir nuevos casos</span>
+                <button
+                  type="button"
+                  className="banner-cta-btn secondary"
+                  onClick={() => {
+                    if (onGoToProfile) onGoToProfile(1);
+                    else onNavigate?.('perfil');
+                  }}
+                >
+                  Ver mi perfil →
+                </button>
               </div>
-              <button
-                type="button"
-                className="banner-cta-btn secondary"
-                onClick={() => {
-                  if (onGoToProfile) onGoToProfile(1);
-                  else onNavigate?.('perfil');
-                }}
-              >
-                Ver mi perfil →
-              </button>
-            </div>
-          ) : profileState === 'PROFILE_SUBMITTED' || profileState === 'submitted' ? (
+            )}
+          </section>
+          {isVerified ? null : profileState === 'PROFILE_SUBMITTED' || profileState === 'submitted' ? (
             <div className="lawyer-profile-compact-banner submitted-state">
               <div className="banner-left">
                 <div className="submitted-badge-icon">
@@ -822,9 +808,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                     </div>
                   ) : sortedCases.length === 0 ? (
                     <div className="editorial-empty-state">
-                      <div className="empty-state-icon">
-                        <Briefcase size={28} strokeWidth={1.5} />
-                      </div>
+                      <img className="mj-papel" src="/despacho/carpeta.svg" alt="" />
                       <h4 className="empty-state-title">
                         {searchQuery.trim()
                           ? 'No encontramos casos con esa búsqueda'
@@ -833,7 +817,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                       <p className="empty-state-desc">
                         {searchQuery.trim()
                           ? 'Prueba con otra ciudad, especialidad o borra el filtro.'
-                          : 'En cuanto los clientes publiquen nuevos asuntos legales, aparecerán aquí automáticamente.'}
+                          : 'Los nuevos asuntos aparecerán aquí cuando se publiquen.'}
                       </p>
                       <button
                         type="button"
@@ -860,10 +844,10 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                             {c.subcategory && (
                               <span className="case-subcategory-badge">· {c.subcategory}</span>
                             )}
-                            <span className="case-time-ago" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            {c.published_at && <span className="case-time-ago" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                               <Clock size={13} />
                               {c.published_at}
-                            </span>
+                            </span>}
                             {c.urgency === 'alta' && (
                               <span className="case-urgency-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                 <Flame size={12} /> Urgente
@@ -932,19 +916,17 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                   <div>
                     <h2 className="editorial-section-title">Tus propuestas</h2>
                     <p className="editorial-section-subtitle">
-                      Seguimiento en tiempo real a las propuestas enviadas a clientes.
+                      Consulta las respuestas de tus clientes.
                     </p>
                   </div>
                 </div>
 
                 {proposals.length === 0 ? (
                   <div className="editorial-empty-state">
-                    <div className="empty-state-icon">
-                      <Inbox size={32} strokeWidth={1.5} />
-                    </div>
+                    <img className="mj-papel" src="/despacho/carta.svg" alt="" />
                     <h4 className="empty-state-title">Aún no has enviado propuestas</h4>
                     <p className="empty-state-desc">
-                      Explora casos activos y encuentra oportunidades que encajen con tu experiencia para iniciar contacto con clientes.
+                      Cuando envíes una propuesta, podrás consultar aquí su estado y los honorarios ofrecidos.
                     </p>
                     <button
                       type="button"

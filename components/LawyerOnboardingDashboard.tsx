@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import {
-  Bell,
   Bookmark,
   Briefcase,
   Check,
@@ -14,7 +13,6 @@ import {
   Home,
   Lock,
   MessageSquare,
-  Search,
   Settings,
   Sparkles,
   User,
@@ -149,7 +147,6 @@ export default function LawyerOnboardingDashboard({
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [isLinkedInModalOpen, setIsLinkedInModalOpen] = useState(false);
   const [modalLinkedInUrl, setModalLinkedInUrl] = useState('');
   const [isEditingInlineLinkedIn, setIsEditingInlineLinkedIn] = useState(false);
@@ -201,7 +198,7 @@ export default function LawyerOnboardingDashboard({
     const sf = saved?.profileForm || {};
     return {
       name: sf.name || (initialLawyerName && initialLawyerName !== 'Juan Pérez' ? initialLawyerName : (initialProfile?.name || 'Abogado')),
-      city: sf.city || initialProfile?.city || 'Bogotá, D.C.',
+      city: sf.city || initialProfile?.city || '',
       license: sf.license || initialProfile?.license || '',
       specialties: Array.isArray(sf.specialties) ? sf.specialties : (Array.isArray(initialProfile?.specialties) ? initialProfile.specialties : []),
       years_of_experience: typeof sf.years_of_experience === 'number' ? sf.years_of_experience : (typeof initialProfile?.years_of_experience === 'number' ? initialProfile.years_of_experience : 0),
@@ -379,7 +376,7 @@ export default function LawyerOnboardingDashboard({
 
     const resetForm = {
       name: '',
-      city: 'Bogotá, D.C.',
+      city: '',
       license: '',
       specialties: [],
       years_of_experience: 0,
@@ -718,27 +715,10 @@ export default function LawyerOnboardingDashboard({
       <div className="lawyer-dash-main-area">
         {/* Top Header */}
         <header className="lawyer-dash-topbar">
-          <div className="lawyer-search-box">
-            <Search size={18} className="lawyer-search-icon" />
-            <input
-              type="text"
-              placeholder="Buscar casos, áreas de práctica, palabras clave..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="lawyer-search-input"
-            />
-          </div>
-
+          <button type="button" className="mj-back" onClick={() => onNavigate?.('inicio')}>
+            <Home size={16} /> Volver al inicio
+          </button>
           <div className="lawyer-topbar-right">
-            <button
-              type="button"
-              className="lawyer-bell-btn"
-              aria-label="Ir al inicio"
-              onClick={() => onNavigate?.('inicio')}
-              title="Volver al panel principal"
-            >
-              <Bell size={20} strokeWidth={1.9} />
-            </button>
 
             <div
               className="lawyer-user-profile-menu"
@@ -797,13 +777,10 @@ export default function LawyerOnboardingDashboard({
             </div>
           )}
           {/* Greeting Hero */}
-          <section className="lawyer-welcome-hero">
-            <h1 className="lawyer-welcome-title">
-              Tu perfil profesional {lawyerName && lawyerName !== 'Abogado' ? `· ${lawyerName}` : ''}
-            </h1>
-            <p className="lawyer-welcome-desc">
-              Completa y verifica tu trayectoria, áreas de práctica y tarjeta profesional para enviar propuestas a clientes en MatchJurídico.
-            </p>
+          <section className="lawyer-welcome-hero mj-perfil">
+            <span className="mj-rubro">Mi despacho</span>
+            <h1 className="lawyer-welcome-title">{lawyerName && lawyerName !== 'Abogado' ? <>Perfil de <em>{lawyerName.split(' ')[0]}</em></> : <>Tu perfil <em>profesional</em></>}</h1>
+            <p className="lawyer-welcome-desc">Presenta tu experiencia y acredita tu tarjeta profesional para enviar propuestas.</p>
           </section>
 
           {/* Middle 2-Column Grid */}
@@ -811,7 +788,7 @@ export default function LawyerOnboardingDashboard({
             {/* Left Card: Tu perfil profesional */}
             <div id="lawyer-wizard-card" className="lawyer-profile-wizard-card">
               <div className="wizard-card-header">
-                <h2 className="wizard-card-title">Tu perfil profesional</h2>
+                <h2 className="wizard-card-title">Configuración del perfil</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {currentStep === 1 && (
                     <button
@@ -857,6 +834,7 @@ export default function LawyerOnboardingDashboard({
                       <button
                         type="button"
                         className={`stepper-node ${isCurrent ? 'current' : ''} ${isCompleted ? 'completed' : ''}`}
+                        aria-current={isCurrent ? "step" : undefined}
                         onClick={() => setCurrentStep(step.num)}
                       >
                         <div className="stepper-circle">
@@ -1075,10 +1053,10 @@ export default function LawyerOnboardingDashboard({
                         <LinkedInOfficialIcon size={26} />
                       </div>
                       <div className="linkedin-banner-text">
-                        <span className="linkedin-eyebrow">VERIFICACIÓN RÁPIDA</span>
+                        <span className="linkedin-eyebrow">IMPORTACIÓN OPCIONAL</span>
                         <h3 className="linkedin-banner-heading">Conecta tu cuenta de LinkedIn</h3>
                         <p className="linkedin-banner-sub">
-                          Importa tu fotografía oficial en alta resolución y verifica tu identidad en 1 clic. Tu tarjeta profesional y especialidades se configuran en los siguientes pasos.
+                          Usa tu foto y los datos disponibles en LinkedIn o completa el perfil a mano. La tarjeta profesional se verifica por separado.
                         </p>
                       </div>
                     </div>

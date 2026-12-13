@@ -155,7 +155,7 @@ export default function LawyerSidebar({
       <div className="lawyer-sidebar-bottom">
         <button
           type="button"
-          className="lawyer-nav-item help-link"
+          className="lawyer-nav-item help-link" aria-label="Centro de ayuda"
           onClick={() => {
             if (onHelp) onHelp();
             else onNavigate('help');

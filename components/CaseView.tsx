@@ -211,7 +211,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
     if (data?.case) {
       setEditDescription(data.case.description || data.case.public_summary || '');
       setEditCounterparty(data.case.counterparty || '');
-      setEditSummary(data.case.description || data.case.public_summary || '');
+      setEditSummary(data.case.public_summary || '');
       setEditGoal(data.case.service || '');
     }
   }, [data?.case]);
@@ -963,12 +963,12 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                       {/* Situation Summary */}
                       <article className="summary-field-row">
                         <div className="field-meta">
-                          <span className="field-title">Resumen de tu situación</span>
+                          <span className="field-title">Resumen público para abogados</span>
                           {editingField === 'summary' ? (
                             <div className="inline-edit-box">
                               <textarea
                                 rows={3}
-                                value={editSummary}
+                                aria-label="Resumen público para abogados" maxLength={2000} value={editSummary}
                                 onChange={(e) => setEditSummary(e.target.value)}
                               />
                               <div className="inline-edit-actions">
@@ -978,7 +978,6 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                                   onClick={async () => {
                                     await run(async () => {
                                       await api('cases/' + id, 'PATCH', {
-                                        description: editSummary,
                                         public_summary: editSummary
                                       });
                                       await refresh();
@@ -999,7 +998,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                               </div>
                             </div>
                           ) : (
-                            <p className="field-value">{c.description || c.public_summary}</p>
+                            <p className="field-value">{c.public_summary || 'Escribe un resumen sin datos personales.'}</p>
                           )}
                         </div>
                         {editingField !== 'summary' && owner && (
@@ -1007,7 +1006,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                             type="button"
                             className="text-button small-edit"
                             onClick={() => {
-                              setEditSummary(c.description || c.public_summary);
+                              setEditSummary(c.public_summary || '');
                               setEditingField('summary');
                             }}
                           >
@@ -2631,7 +2630,7 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                 e.preventDefault();
                 const summary = String(new FormData(e.currentTarget).get('public_summary') || '');
                 void run(async () => {
-                  await api('cases/' + id, 'PATCH', { ...c, public_summary: summary });
+                  await api('cases/' + id, 'PATCH', { public_summary: summary });
                   await action('publish', { reviewed: true });
                   onNotice('Recibimos tu caso. Aparecerá para los abogados cuando aprobemos su publicación.');
                 });

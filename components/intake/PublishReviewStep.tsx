@@ -18,6 +18,8 @@ import { INTAKE_CATEGORIES } from '@/lib/intake-engine';
 interface PublishReviewStepProps {
   state: CaseIntakeState;
   onPublish: () => void;
+  onSummaryChange?: (value: string) => void;
+  onTitleChange?: (value: string) => void;
   onBackToEdit: () => void;
   onSaveAndExit: () => void;
   onUpdatePrivacy: (updates: Partial<CaseIntakeState['privacy']>) => void;
@@ -26,7 +28,7 @@ interface PublishReviewStepProps {
 
 export default function PublishReviewStep({
   state,
-  onPublish,
+  onPublish, onSummaryChange, onTitleChange,
   onBackToEdit,
   onSaveAndExit,
   onUpdatePrivacy,
@@ -43,6 +45,7 @@ export default function PublishReviewStep({
     city
   } = state;
 
+  const [confirmed, setConfirmed] = useState(false);
   const activeCategory = userOverriddenCategory || extractedFacts.suggestedCategory;
   const categoryMeta = INTAKE_CATEGORIES[activeCategory] || INTAKE_CATEGORIES.otro;
   const effectiveCity = answers['city'] || city || extractedFacts.detectedCity || 'Colombia';
@@ -53,7 +56,7 @@ export default function PublishReviewStep({
         <span className="eyebrow">
           <span className="tiny-dot" /> PASO 5 · REVISIÓN FINAL Y PRIVACIDAD
         </span>
-        <h1 className="editorial-headline">Todo listo para publicar.</h1>
+        <h1 className="editorial-headline">Revisa lo que vas a compartir.</h1>
         <p className="step-sub">
           Revisa exactamente qué podrán ver los abogados y qué seguirá siendo estrictamente privado en tu expediente.
         </p>
@@ -68,7 +71,7 @@ export default function PublishReviewStep({
               <Eye size={14} /> LO QUE VERÁN LOS ABOGADOS
             </span>
             <span className="anonymous-status">
-              {privacy.publishAnonymously ? 'Caso anónimo' : 'Con nombre'}
+              Vista previa
             </span>
           </div>
 
@@ -80,27 +83,12 @@ export default function PublishReviewStep({
               </span>
             </div>
 
-            <h3 className="preview-case-title">
-              {title || `Consulta sobre ${categoryMeta.shortLabel.toLowerCase()}`}
-            </h3>
-
-            <div className="preview-narrative-box">
-              <span className="preview-box-label">Resumen objetivo:</span>
-              <p className="preview-summary-text">{extractedFacts.summary}</p>
-            </div>
-
-            {/* Non-identifying facts */}
-            {extractedFacts.extractedFacts?.length > 0 && (
-              <div className="preview-facts-box">
-                <span className="preview-box-label">Puntos clave:</span>
-                <ul className="preview-facts-list">
-                  {extractedFacts.extractedFacts.slice(0, 3).map((f, i) => (
-                    <li key={i}>{f}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
+            <label className="public-field">Título público · de 8 a 110 caracteres
+              <input value={title} disabled={busy} maxLength={110} onChange={e=>{setConfirmed(false); onTitleChange?.(e.target.value);}} />
+            </label>
+            <label className="public-field">Resumen público · mínimo 30 caracteres
+              <textarea disabled={busy} rows={5} maxLength={1900} value={extractedFacts.summary} onChange={e=>{setConfirmed(false); onSummaryChange?.(e.target.value);}} />
+            </label>
             {/* Files representation */}
             <div className="preview-docs-row">
               <FileText size={16} />
@@ -116,13 +104,13 @@ export default function PublishReviewStep({
           </div>
         </section>
 
-        {/* ZONE 2: SOLO TÚ PUEDES VER */}
+        {/* ZONE 2: DATOS FUERA DEL ANUNCIO */}
         <section className="zone-card private-zone">
           <div className="zone-badge-header">
             <span className="zone-indicator-badge private-badge">
-              <Lock size={14} /> SOLO TÚ PUEDES VER
+              <Lock size={14} /> DATOS FUERA DEL ANUNCIO
             </span>
-            <span className="confidential-text">100% Protegido</span>
+            <span className="confidential-text">Fuera del anuncio</span>
           </div>
 
           <div className="private-items-list">
@@ -180,53 +168,13 @@ export default function PublishReviewStep({
         </section>
       </div>
 
-      {/* Privacy Controls & Toggles */}
       <div className="privacy-controls-card">
-        <h3 className="controls-headline">Controles de privacidad y publicación</h3>
-
-        <div className="controls-list">
-          {/* Toggle: Publicar de forma anónima */}
-          <label className="privacy-toggle-item">
-            <div className="toggle-info">
-              <strong>Publicar de forma anónima</strong>
-              <p>Tu identidad y datos de contacto no se mostrarán a los abogados en el catálogo público.</p>
-            </div>
-            <input
-              type="checkbox"
-              className="intake-toggle-switch"
-              checked={privacy.publishAnonymously}
-              onChange={(e) => onUpdatePrivacy({ publishAnonymously: e.target.checked })}
-            />
-          </label>
-
-          {/* Checkbox: Permitir propuestas */}
-          <label className="checkbox-setting-item">
-            <input
-              type="checkbox"
-              checked={privacy.allowProposals}
-              onChange={(e) => onUpdatePrivacy({ allowProposals: e.target.checked })}
-            />
-            <div>
-              <strong>Permitir que abogados verificados me envíen propuestas</strong>
-              <p>Podrán proponerte alcance y honorarios basados en tu resumen público.</p>
-            </div>
-          </label>
-
-          {/* Checkbox: Permitir solicitudes de acceso */}
-          <label className="checkbox-setting-item">
-            <input
-              type="checkbox"
-              checked={privacy.allowDocumentAccessRequests}
-              onChange={(e) => onUpdatePrivacy({ allowDocumentAccessRequests: e.target.checked })}
-            />
-            <div>
-              <strong>Permitir que un abogado solicite acceso a documentos específicos</strong>
-              <p>
-                Una solicitud <strong>NUNCA otorga acceso automático</strong>. Tú decidirás expresamente si apruebas o rechazas cada archivo solicitado.
-              </p>
-            </div>
-          </label>
-        </div>
+        <h3 className="controls-headline">Antes de enviar a revisión</h3>
+        <p>Cuando se apruebe el caso, los abogados verificados podrán solicitar acceso al expediente. Tú decides a quién autorizar. Dar acceso no implica aceptar una propuesta.</p>
+        <label className="checkbox-setting-item">
+          <input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} />
+          Revisé el título y el resumen. Quité nombres, datos de contacto y otros detalles que puedan identificar a las partes.
+        </label>
       </div>
 
       {/* Actions */}
@@ -248,9 +196,9 @@ export default function PublishReviewStep({
           type="button"
           className="button large-cta"
           onClick={onPublish}
-          disabled={busy}
+          disabled={busy || !confirmed || title.trim().length < 8 || title.length > 110 || extractedFacts.summary.trim().length < 30 || extractedFacts.summary.length > 1900}
         >
-          {busy ? 'Publicando caso…' : 'Publicar caso'} <ArrowRight size={18} />
+          {busy ? 'Enviando…' : 'Enviar a revisión'} <ArrowRight size={18} />
         </button>
       </div>
     </div>

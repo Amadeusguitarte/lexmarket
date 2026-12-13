@@ -613,7 +613,7 @@ Principios clave:
       case_id: p.case_id,
       lawyer_id: lawyerId,
       kind: 'invite',
-      title: `${profile.name} te invitó a revisar su caso: ${userCase.title}`
+      title: `Te invitaron a revisar un caso: ${userCase.title}`
     }));
 
     return json({ok:true});

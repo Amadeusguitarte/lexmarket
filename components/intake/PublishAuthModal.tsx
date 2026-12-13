@@ -104,9 +104,7 @@ export default function PublishAuthModal({
 
       try {
         localStorage.setItem('lexmarket.intendedRole', 'client');
-        if (publicationData) {
-          localStorage.setItem('lexmarket.pendingCase', JSON.stringify(publicationData));
-        }
+
       } catch {}
 
       if (mode === 'signup') {
@@ -180,20 +178,20 @@ export default function PublishAuthModal({
               {mode === 'signup' ? (
                 <>
                   Crea tu cuenta <br />
-                  para publicar <br />
+                  para revisar <br />
                   <em className="publish-auth-italic">tu caso.</em>
                 </>
               ) : (
                 <>
                   Inicia sesión <br />
-                  para publicar <br />
+                  para revisar <br />
                   <em className="publish-auth-italic">tu caso.</em>
                 </>
               )}
             </h2>
 
             <p className="publish-auth-subtitle">
-              Tu información ya está guardada. Crea una cuenta para publicar el resumen,
+              Guardamos tu borrador en este dispositivo. Crea una cuenta para confirmar el envío,
               recibir interés de abogados y volver a tu caso cuando quieras.
             </p>
 
@@ -205,7 +203,7 @@ export default function PublishAuthModal({
                 </div>
                 <div className="publish-auth-trust-body">
                   <strong>No perderás lo que ya completaste</strong>
-                  <p>Tu caso está guardado de forma segura.</p>
+                  <p>El borrador está en este dispositivo.</p>
                 </div>
               </div>
 
@@ -225,7 +223,7 @@ export default function PublishAuthModal({
                 </div>
                 <div className="publish-auth-trust-body">
                   <strong>Podrás editarlo después</strong>
-                  <p>Podrás hacer cambios en cualquier momento.</p>
+                  <p>Puedes editar el anuncio mientras sea un borrador.</p>
                 </div>
               </div>
             </div>
@@ -244,7 +242,7 @@ export default function PublishAuthModal({
                 Hemos enviado un enlace de confirmación a <strong>{email}</strong>.
               </p>
               <p className="publish-auth-muted-desc">
-                Tu borrador está resguardado. Una vez confirmado el correo, tu caso quedará publicado y podrás ingresar directamente a tu expediente.
+                Confirma tu correo y vuelve a este navegador. Abre el borrador en Mis casos y confirma el envío a revisión.
               </p>
               <button
                 type="button"
@@ -338,8 +336,8 @@ export default function PublishAuthModal({
                     {busy
                       ? 'Procesando…'
                       : mode === 'signup'
-                      ? 'Crear cuenta y publicar'
-                      : 'Iniciar sesión y publicar'}
+                      ? 'Crear cuenta y continuar'
+                      : 'Iniciar sesión y continuar'}
                   </span>
                   <ArrowRight size={17} />
                 </button>

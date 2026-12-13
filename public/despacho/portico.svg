@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 124" stroke="#795038" stroke-width=".85" fill="none" stroke-linejoin="round">
+ <defs>
+  <g id="column">
+   <path d="M-6 47H6V49H-6ZM-5 49Q-5 53 -3 54H3Q5 53 5 49M-4 54H4L5 99H-5ZM-6 100H6V103H-6Z"/>
+   <path stroke-width=".5" d="M-2 55 -3 99M0 55V99M2 55 3 99M-6 51H6"/>
+  </g>
+  <g id="wing">
+   <path d="M0 103H53V52H0M0 59H53M0 62H53M0 96H53M0 100H53"/>
+   <path d="M5 95V69H16V95M23 95V69H34V95M41 95V69H52V95M5 74H16M23 74H34M41 74H52"/>
+  </g>
+ </defs>
+ <g opacity=".36">
+  <use href="#wing"/><use href="#wing" transform="translate(240 0) scale(-1 1)"/>
+  <path d="M44 39 120 10 196 39ZM54 36 120 13 186 36ZM47 40H193V43H47ZM51 43H189V47H51Z"/>
+  <circle cx="120" cy="27" r="6"/><circle cx="120" cy="27" r="4.4"/>
+  <path d="M113 27H84M127 27H156M107 30H77M133 30H163M101 99V63H139V99M106 99V67H134V99M120 67V99"/>
+  <use href="#column" x="60"/><use href="#column" x="84"/><use href="#column" x="108"/>
+  <use href="#column" x="132"/><use href="#column" x="156"/><use href="#column" x="180"/>
+  <path d="M50 103H190V107H50ZM45 107H195V111H45ZM40 111H200V115H40ZM0 116H240M8 119H232"/>
+ </g>
+</svg>

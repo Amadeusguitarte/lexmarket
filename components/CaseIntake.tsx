@@ -30,6 +30,7 @@ interface CaseIntakeProps {
   onReady: (data: Record<string, string>) => void | Promise<any>;
   onGoToDashboard?: (caseId?: string) => void;
   signedIn?: boolean;
+  ownerId?: string;
 }
 
 // Editorial sidebar contents per intake stage
@@ -68,26 +69,26 @@ const STAGE_ASIDE_CONTENT: Record<
     image: '/intake-expediente.png'
   },
   parties: {
-    eyebrow: 'CONFIDENCIALIDAD TOTAL',
+    eyebrow: 'DATOS DEL EXPEDIENTE',
     title: 'Información\nprivada.',
-    subtitle: 'Tus datos de contacto y la contraparte se mantienen bajo reserva absoluta.',
+    subtitle: 'Estos datos no forman parte del anuncio. Revisa qué compartes antes de conceder acceso.',
     image: '/intake-expediente.png'
   },
   review: {
-    eyebrow: 'CONTROL ABSOLUTO',
+    eyebrow: 'VISTA PREVIA',
     title: 'Revisa y decide\nqué compartir.',
-    subtitle: 'Verifica la separación exacta entre lo que verán los abogados y tu esfera privada.',
+    subtitle: 'Revisa el título y el resumen antes de enviar tu caso.',
     image: '/intake-expediente.png'
   },
   success: {
-    eyebrow: 'CASO PUBLICADO',
+    eyebrow: 'CASO ENVIADO',
     title: 'El siguiente paso,\nen buenas manos.',
-    subtitle: 'Tu expediente anónimo ya está activo. Te notificaremos ante cualquier interés.',
+    subtitle: 'Consulta el estado de la revisión en Mis casos.',
     image: '/intake-expediente.png'
   }
 };
 
-export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn = false }: CaseIntakeProps) {
+export default function CaseIntake({ ownerId, onClose, onReady, onGoToDashboard, signedIn = false }: CaseIntakeProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // Core intake state
@@ -157,7 +158,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
     setMounted(true);
     void draftStore('read')
       .then((savedDraft) => {
-        if (savedDraft && (savedDraft.data?.description || savedDraft.files?.length)) {
+        if (savedDraft && (!savedDraft.ownerId || savedDraft.ownerId === ownerId) && (savedDraft.data?.description || savedDraft.files?.length)) {
           setHasExistingDraft(true);
           const wasActive = typeof window !== 'undefined' && localStorage.getItem('lexmarket.intakeActive') === 'true';
           if (wasActive || (signedIn && savedDraft.data?.stage && savedDraft.data.stage !== 'welcome')) {
@@ -166,7 +167,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
         }
       })
       .catch(() => {});
-  }, [signedIn]);
+  }, [signedIn, ownerId]);
 
   useEffect(() => {
     if (mounted && dialogRef.current) {
@@ -203,6 +204,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
 
       const dataToStore: Record<string, string> = {
         title: finalTitle,
+        intake_category: activeCat,
         category: mapToSystemCategory(activeCat),
         city: effectiveCity,
         service: services[0],
@@ -219,24 +221,31 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
       };
 
       const previous = await draftStore('read');
+      if (previous?.ownerId && previous.ownerId !== ownerId) throw new Error('Ya hay un borrador de otra cuenta en este dispositivo.');
       const draftPayload: IntakeDraft = {
         ...(previous || {}),
+        ownerId,
         data: dataToStore,
         files,
-        caseId,
+        caseId: caseId ?? previous?.caseId,
         updated: Date.now()
       };
       await draftStore('write', draftPayload);
-    } catch {}
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se guardó el borrador.');
+      return false;
+    }
+    return true;
   };
 
   // Resume a previously stored draft
   const handleResumeDraft = async () => {
     try {
       const saved = await draftStore('read');
-      if (!saved) return;
+      if (!saved || (saved.ownerId && saved.ownerId !== ownerId)) return;
       if (saved.data) {
         if (saved.data.description) setNarrative(saved.data.description);
+        if (saved.data.intake_category && Object.hasOwn(INTAKE_CATEGORIES, saved.data.intake_category)) setUserOverriddenCategory(saved.data.intake_category as LegalCategoryKey);
         if (saved.data.title) setTitle(saved.data.title);
         if (saved.data.city) setCity(saved.data.city);
         if (saved.data.public_summary) {
@@ -281,8 +290,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
   const handleSaveAndExit = async () => {
     setBusy(true);
     try {
-      await persistDraft();
-      onClose();
+      if (await persistDraft()) onClose();
     } finally {
       setBusy(false);
     }
@@ -448,11 +456,12 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
       };
 
       // Persist to IndexedDB
-      await persistDraft('review');
+      if (!await persistDraft('review')) return;
       setPendingPublicationData(publicationData);
 
       // If user is not signed in, show PublishAuthModal right over the case review screen!
       if (!signedIn) {
+        try { sessionStorage.setItem('lexmarket.resumeReview', 'true'); } catch {}
         setShowPublishAuthModal(true);
         setBusy(false);
         return;
@@ -464,6 +473,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
         setCaseId(createdId);
       }
 
+      if (!createdId) throw new Error('Falta confirmar tu sesión. Consulta Mis casos para verificar el envío.');
       setStage('success');
     } catch (err: any) {
       setError(err.message || 'No se pudo publicar el caso. Por favor revisa la información.');
@@ -477,20 +487,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
     const dataToPublish = pendingPublicationData;
     if (!dataToPublish) return;
 
-    setBusy(true);
-    setError('');
-    try {
-      await persistDraft('review');
-      const createdId = await onReady(dataToPublish);
-      if (createdId && typeof createdId === 'string') {
-        setCaseId(createdId);
-      }
-      setStage('success');
-    } catch (err: any) {
-      setError(err.message || 'No se pudo publicar el caso. Por favor revisa la información.');
-    } finally {
-      setBusy(false);
-    }
+    await onReady(dataToPublish);
   };
 
   const asideContent = STAGE_ASIDE_CONTENT[stage] || STAGE_ASIDE_CONTENT.welcome;
@@ -695,6 +692,8 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
                           urgency,
                           caseId
                         }}
+                        onSummaryChange={(summary) => setExtractedFacts(prev => ({ ...prev, summary }))}
+                        onTitleChange={setTitle}
                         onPublish={handlePublishCase}
                         onBackToEdit={() => setStage('parties')}
                         onSaveAndExit={handleSaveAndExit}
@@ -717,18 +716,7 @@ export default function CaseIntake({ onClose, onReady, onGoToDashboard, signedIn
                             onClose();
                           }
                         }}
-                        onPublishAnother={() => {
-                          setStage('welcome');
-                          setNarrative('');
-                          setFiles([]);
-                          setAnswers({});
-                          setOtherTexts({});
-                          try {
-                            localStorage.removeItem('lexmarket.intakeActive');
-                            localStorage.removeItem('lexmarket.intakeStage');
-                            localStorage.removeItem('lexmarket.intakePendingPublish');
-                          } catch {}
-                        }}
+                        onPublishAnother={onClose}
                         caseTitle={title}
                       />
                     )}

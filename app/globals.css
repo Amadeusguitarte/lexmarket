@@ -6086,11 +6086,16 @@ input.auth-input-control.with-trailing {
 }
 
 /* Main Content Body */
+.public-field { display:grid; gap:6px; margin-block:14px; font-size:14px; font-weight:600; }
+.public-field :is(input,textarea) { min-width:0; width:100%; background:white; border:1px solid #b6aaa3; border-radius:8px; padding:10px; color:#251e20; font:400 16px/1.5 system-ui; }
+.practice-status { display:flex; flex-wrap:wrap; align-items:center; gap: 8px 16px; padding:12px 16px; background:#f4f8f5; border:1px solid #dce8e0; border-radius:12px; color:#395649; font-size:14px; }
+.practice-status span:first-child { display:flex; align-items:center; gap:6px; font-weight:650; }
+.practice-status button { margin-inline-start:auto; }
 .lawyer-dash-content {
-  padding: 12px 48px 60px;
+  padding: 16px clamp(20px, 3vw, 40px) 40px;
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 20px;
   max-width: 1400px;
   width: 100%;
 }
@@ -6896,8 +6901,8 @@ input.auth-input-control.with-trailing {
 /* 2-Column Responsive Dashboard Layout */
 .lawyer-dashboard-content-grid {
   display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 30%);
+  gap: 20px;
   align-items: start;
 }
 
@@ -13904,31 +13909,17 @@ input.auth-input-control.with-trailing {
 }
 
 /* 1. HERO BANNER: UN SOLO FONDO CONTINUO CON FOTOGRAFÍA PANORÁMICA */
-.client-hero-banner {
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-  min-height: 290px;
-  margin-bottom: 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: stretch;
-  background-image:
-    linear-gradient(90deg,
-      rgba(251, 248, 243, 0.96) 0%,
-      rgba(251, 248, 243, 0.90) 42%,
-      rgba(251, 248, 243, 0.25) 60%,
-      rgba(20, 16, 17, 0.60) 75%,
-      rgba(18, 14, 15, 0.92) 100%),
-    url('/hero/landing-hero.webp');
-  background-position: center right;
-  background-size: cover;
-  background-repeat: no-repeat;
-  border: 1px solid #ebdcd0;
-  box-shadow: 0 4px 20px rgba(44, 37, 38, 0.04);
-  padding: 34px 40px;
+.client-landing-root .client-hero-banner {
+  min-height: 0;
+  padding: 0 0 20px;
+  margin-bottom: 20px;
+  background: none;
+  border-bottom: 1px solid #e5dcd5;
 }
 
+.client-hero-banner .hero-content-left { width: 100%; max-width: none; }
+.client-hero-banner .hero-headline { font-size: clamp(26px, 3vw, 34px); margin-bottom: 16px; }
+.client-hero-banner .hero-search-wrapper { max-width: 680px; }
 .hero-content-left {
   flex: 1;
   max-width: 580px;

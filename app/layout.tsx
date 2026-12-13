@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './despacho.css';
 export const metadata: Metadata = {
   title: 'MatchJurídico · El siguiente paso, en buenas manos',
   description: 'Comparte tu caso, conoce propuestas y encuentra acompañamiento jurídico para avanzar.',

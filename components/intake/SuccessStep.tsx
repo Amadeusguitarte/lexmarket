@@ -20,11 +20,11 @@ export default function SuccessStep({
 
       <div className="step-header success-header">
         <span className="eyebrow centered-eyebrow">
-          <ShieldCheck size={14} /> PUBLICACIÓN EXITOSA
+          <ShieldCheck size={14} /> ENVÍO CONFIRMADO
         </span>
-        <h1 className="editorial-headline">Tu caso ha sido publicado de forma anónima.</h1>
+        <h1 className="editorial-headline">Tu caso está en revisión.</h1>
         <p className="step-sub success-sub">
-          {caseTitle ? `Hemos registrado “${caseTitle}” de forma protegida.` : 'Tu expediente ya está activo y bajo tu estricto control.'}
+          {caseTitle ? `Hemos registrado “${caseTitle}” de forma protegida.` : 'Consulta el estado en Mis casos.'}
         </p>
       </div>
 
@@ -35,7 +35,7 @@ export default function SuccessStep({
           <div className="step-row-body">
             <h4>Abogados verificados revisarán el resumen</h4>
             <p>
-              Profesionales con tarjeta profesional vigente y verificada podrán consultar el resumen no identificatorio de tu caso.
+              Una vez aprobado, el resumen estará disponible para los abogados verificados.
             </p>
           </div>
         </div>
@@ -45,7 +45,7 @@ export default function SuccessStep({
           <div className="step-row-body">
             <h4>Recibirás una notificación cuando alguien muestre interés</h4>
             <p>
-              Te avisaremos en tu correo y en la plataforma cada vez que un abogado envíe una propuesta o solicite información complementaria.
+              Consulta las solicitudes y propuestas en Mis casos. Dar acceso al expediente no implica contratar al abogado.
             </p>
           </div>
         </div>
@@ -68,7 +68,7 @@ export default function SuccessStep({
         </button>
 
         <button type="button" className="text-button publish-another-btn" onClick={onPublishAnother}>
-          <Plus size={16} /> Publicar otro caso
+          Cerrar
         </button>
       </div>
     </div>

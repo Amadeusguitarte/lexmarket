@@ -298,16 +298,16 @@ test('PublishReviewStep clearly separates public preview from private identity a
     })
   );
 
-  assert.ok(html.includes('Todo listo para publicar'));
+  assert.ok(html.includes('Revisa lo que vas a compartir'));
   assert.ok(html.includes('LO QUE VERÁN LOS ABOGADOS'));
-  assert.ok(html.includes('SOLO TÚ PUEDES VER'));
-  assert.ok(html.includes('Caso anónimo'));
+  assert.ok(html.includes('DATOS FUERA DEL ANUNCIO'));
+  assert.ok(html.includes('Vista previa'));
   assert.ok(html.includes('1 documento preparado'));
   assert.ok(html.includes('Contenido privado'));
-  assert.ok(html.includes('Publicar de forma anónima'));
-  assert.ok(html.includes('Permitir que abogados verificados me envíen propuestas'));
-  assert.ok(html.includes('Permitir que un abogado solicite acceso a documentos específicos'));
-  assert.ok(html.includes('Publicar caso'));
+  assert.ok(html.includes('Título público'));
+  assert.ok(html.includes('Resumen público'));
+  assert.ok(html.includes('Enviar a revisión'));
+  assert.ok(!html.includes('Permitir que abogados'));
 });
 
 test('SuccessStep and Permissions Manager render expected post-publication states', () => {
@@ -319,7 +319,7 @@ test('SuccessStep and Permissions Manager render expected post-publication state
     })
   );
 
-  assert.ok(successHtml.includes('Tu caso ha sido publicado de forma anónima'));
+  assert.ok(successHtml.includes('Tu caso está en revisión'));
   assert.ok(successHtml.includes('Abogados verificados revisarán el resumen'));
   assert.ok(successHtml.includes('Recibirás una notificación cuando alguien muestre interés'));
   assert.ok(successHtml.includes('Tú decides con quién hablar, qué compartir'));
@@ -471,17 +471,17 @@ test('PublishAuthModal renders custom case publishing account creation modal mat
   // Left column copy matching user mockup
   assert.ok(html.includes('TU CASO ESTÁ LISTO —'));
   assert.ok(html.includes('Crea tu cuenta'));
-  assert.ok(html.includes('para publicar'));
+  assert.ok(html.includes('para revisar'));
   assert.ok(html.includes('tu caso.'));
-  assert.ok(html.includes('Tu información ya está guardada.'));
+  assert.ok(html.includes('Guardamos tu borrador en este dispositivo.'));
 
   // 3 trust cards matching user mockup
   assert.ok(html.includes('No perderás lo que ya completaste'));
-  assert.ok(html.includes('Tu caso está guardado de forma segura.'));
+  assert.ok(html.includes('El borrador está en este dispositivo.'));
   assert.ok(html.includes('Tu caso seguirá privado'));
   assert.ok(html.includes('Solo se compartirá cuando confirmes la publicación.'));
   assert.ok(html.includes('Podrás editarlo después'));
-  assert.ok(html.includes('Podrás hacer cambios en cualquier momento.'));
+  assert.ok(html.includes('Puedes editar el anuncio mientras sea un borrador.'));
 
   // Right column form & actions
   assert.ok(html.includes('Continuar con Google'));
@@ -489,7 +489,7 @@ test('PublishAuthModal renders custom case publishing account creation modal mat
   assert.ok(html.includes('Correo electrónico'));
   assert.ok(html.includes('cliente@ejemplo.com'));
   assert.ok(html.includes('Contraseña'));
-  assert.ok(html.includes('Crear cuenta y publicar'));
+  assert.ok(html.includes('Crear cuenta y continuar'));
   assert.ok(html.includes('¿Ya tienes cuenta?'));
   assert.ok(html.includes('Inicia sesión'));
 });

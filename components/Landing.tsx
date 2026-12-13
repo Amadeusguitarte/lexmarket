@@ -58,7 +58,7 @@ export default function Landing({
       <h1>Dale a tu caso<br/>el <em>siguiente paso.</em></h1>
       <p className="hero-description">Encuentra al abogado que lo revise contigo y te acompañe a llevarlo adelante.</p>
       <div className="hero-actions">
-       <button className="button" aria-label="Compartir mi caso" onClick={onStart}>Empezar mi caso <ArrowRight size={18}/></button>
+       <button className="button" onClick={onStart}>Empezar mi caso <ArrowRight size={18}/></button>
        <a className="quiet-link" href="#como-funciona">Conoce cómo funciona <span>↗</span></a>
       </div>
       <div className="hero-note"><LockKeyhole size={15}/> Tú decides con quién compartir tus documentos.</div>

@@ -69,10 +69,11 @@ export default function Workspace(props: WorkProps) {
   const { me, run, busy, onNotice } = props,
     p = me.profile,
     isLawyer = p.role === 'lawyer';
+  const cacheKey = 'lexmarket.user_cases.' + props.session.user.id;
   const initialCases = (() => {
     if (typeof window !== 'undefined') {
       try {
-        const cached = sessionStorage.getItem('lexmarket.user_cases');
+        const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed)) return parsed;
@@ -210,7 +211,7 @@ export default function Workspace(props: WorkProps) {
             dataCacheRef.current.cases = list;
             setUserCasesCache(list);
             try {
-              sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(list));
+              sessionStorage.setItem(cacheKey, JSON.stringify(list));
             } catch {}
           })
           .catch(() => {});
@@ -247,7 +248,7 @@ export default function Workspace(props: WorkProps) {
         if (endpoint === 'cases') {
           setUserCasesCache(nextItems);
           try {
-            sessionStorage.setItem('lexmarket.user_cases', JSON.stringify(nextItems));
+            sessionStorage.setItem(cacheKey, JSON.stringify(nextItems));
           } catch {}
         }
         setInitialLoaded(true);
@@ -272,8 +273,12 @@ export default function Workspace(props: WorkProps) {
     draftStore('read')
       .then((d) => {
         if (!active) return;
-        if (d?.data) {
-          setDraftCase({ title: d.data.title, category: d.data.category, city: d.data.city, summary: d.data.summary });
+        if (d?.data && (!d.ownerId || d.ownerId === props.session.user.id)) {
+          if (!isLawyer && d.data.stage === 'review' && sessionStorage.getItem('lexmarket.resumeReview')) {
+            sessionStorage.removeItem('lexmarket.resumeReview');
+            setCreate(true);
+          }
+          setDraftCase({ title: d.data.title, category: d.data.category, city: d.data.city, summary: d.data.public_summary });
         } else {
           setDraftCase(null);
         }
@@ -287,7 +292,7 @@ export default function Workspace(props: WorkProps) {
     return () => {
       active = false;
     };
-  }, [revision, view]);
+  }, [revision, view, props.session.user.id]);
 
   function getPathForView(v: string, cid?: string) {
     if (cid) return `/casos/${cid}`;
@@ -1741,7 +1746,7 @@ export default function Workspace(props: WorkProps) {
         </main>
       </div>
       {create && (
-        <CaseIntake
+        <CaseIntake ownerId={props.session.user.id}
           signedIn
           onClose={() => setCreate(false)}
           onGoToDashboard={(id) => {

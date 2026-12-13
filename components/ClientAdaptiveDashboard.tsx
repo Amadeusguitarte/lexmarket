@@ -234,7 +234,6 @@ function formatMoney(n?: number): string {
 }
 
 let cachedClientLawyers: RealLawyer[] | null = null;
-let cachedClientNotifications: Row[] | null = null;
 
 export default function ClientAdaptiveDashboard({
   loading,
@@ -252,7 +251,7 @@ export default function ClientAdaptiveDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [lawyers, setLawyers] = useState<RealLawyer[]>(() => cachedClientLawyers || []);
   const [lawyersLoaded, setLawyersLoaded] = useState(() => cachedClientLawyers !== null);
-  const [notifications, setNotifications] = useState<Row[]>(() => cachedClientNotifications || []);
+  const [notifications, setNotifications] = useState<Row[]>([]);
   const [selectedArticle, setSelectedArticle] = useState<ResourceArticle | null>(null);
 
   useEffect(() => {
@@ -275,7 +274,6 @@ export default function ClientAdaptiveDashboard({
         .then((d) => {
           if (active && Array.isArray(d?.items)) {
             const list = d.items.slice(0, 6);
-            cachedClientNotifications = list;
             setNotifications(list);
           }
         })
@@ -292,7 +290,7 @@ export default function ClientAdaptiveDashboard({
   }
 
   const inProgressCase = items.find(
-    (c) => c.status === 'engaged' || c.status === 'in_progress' || c.access_state === 'granted'
+    (c) => c.status === 'engaged' || c.status === 'in_progress'
   );
   const publishedCase = items.find((c) => c.status === 'published' || c.status === 'review');
   const draftItem = items.find((c) => c.status === 'draft');
@@ -355,6 +353,8 @@ export default function ClientAdaptiveDashboard({
   const activeSubtitle =
     activeMode === 'in_progress'
       ? 'Aquí tienes el avance de tu acompañamiento legal, tus documentos y el contacto directo con tu abogado.'
+      : publishedCase?.status === 'review'
+      ? 'Estamos revisando tu caso. Cuando se apruebe podrás invitar abogados.'
       : activeMode === 'published'
       ? 'Tu caso ya está activo de forma anónima. Revisa interesados, compara propuestas o invita especialistas.'
       : 'Retoma tu borrador cuando quieras y publícalo en pocos minutos para recibir propuestas.';
@@ -363,23 +363,17 @@ export default function ClientAdaptiveDashboard({
     <div className={`client-landing-root mode-${activeMode}`}>
       {/* 1. HERO BANNER (New Users) OR ACTIVE-CASE-FIRST COMMAND HEADER (Returning Users) */}
       {activeMode === 'empty' ? (
-        <section className="client-hero-banner" aria-label="Búsqueda y bienvenida">
+        <section className="client-hero-banner mj-portada" aria-label="Búsqueda y bienvenida">
           <div className="hero-content-left">
-            <span className="hero-overline">TU PLATAFORMA LEGAL</span>
-            <h1 className="hero-headline">
-              ¿En qué podemos <br />
-              ayudarte hoy?
-            </h1>
-            <p className="hero-subtext">
-              Encuentra abogados verificados, resuelve tus dudas y avanza tu caso, todo en un mismo lugar.
-            </p>
+            <span className="mj-rubro">Directorio jurídico</span>
+            <h1 className="hero-headline">¿En qué podemos <em>ayudarte hoy?</em></h1>
 
             <form className="hero-search-wrapper" onSubmit={handleSearch} role="search">
               <Search size={18} className="hero-search-icon" />
               <input
                 type="text"
                 className="hero-search-input"
-                placeholder="Busca abogados, especialidades o ciudades..."
+                placeholder="Especialidad o ciudad…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Buscar abogados, especialidades o temas legales"
@@ -410,26 +404,11 @@ export default function ClientAdaptiveDashboard({
             </div>
           </div>
 
-          <div className="hero-content-right">
-            <div className="hero-right-copy">
-              <h2 className="hero-right-title">
-                Personas reales.
-                <br />
-                Soluciones reales.
-              </h2>
-              <p className="hero-right-sub">
-                Conecta con abogados
-                <br />
-                especializados en todo
-                <br />
-                Colombia.
-              </p>
-            </div>
-          </div>
         </section>
       ) : (
         <header className="client-active-command-header">
           <div className="client-active-greeting">
+            <span className="mj-rubro">Mi expediente</span>
             <h1>{firstName ? `Hola, ${firstName}` : 'Tu espacio legal'}</h1>
             <p>{activeSubtitle}</p>
           </div>
@@ -550,13 +529,11 @@ function EmptyStateArea({
       <div className="landing-status-split-row">
         <div className="landing-status-box status-empty-box">
           <div className="status-box-main">
-            <div className="status-icon-circle coral-tint">
-              <FileText size={20} className="coral-icon" />
-            </div>
             <div className="status-box-copy">
-              <h2 className="status-box-headline">Todavía no has publicado tu caso</h2>
+              <span className="mj-rubro">Primer paso</span>
+              <h2 className="status-box-headline">Cuéntanos tu caso</h2>
               <p className="status-box-desc">
-                Cuéntanos tu situación en tus palabras y conéctate con abogados con tarjeta profesional verificada.
+                Escribe lo que pasó. Te ayudamos a organizar el relato y tú decides qué compartir.
               </p>
               <button type="button" className="button button-burgundy" onClick={onCreateCase}>
                 Empezar mi caso →
@@ -564,7 +541,7 @@ function EmptyStateArea({
             </div>
           </div>
           <div className="status-box-art">
-            <img src="/intake-situation-desk.webp" alt="Expediente" className="status-art-img" />
+            <img src="/despacho/carpeta.svg" alt="" className="status-art-img" />
           </div>
         </div>
 
@@ -805,7 +782,7 @@ function PublishedStateArea({
           <span className="status-eyebrow-text">Tu caso más reciente</span>
           <div className="status-title-badge-row">
             <h2 className="status-case-name">{caseTitle}</h2>
-            <span className="status-pill-green">
+            <span className={isInReview ? "mj-revision" : "status-pill-green"}>
               {isInReview ? '● En revisión' : '● Publicado'}
             </span>
             <span className="status-pill-muted">
@@ -833,7 +810,7 @@ function PublishedStateArea({
             </div>
             <div className={`stepper-line ${!isInReview ? 'completed' : ''}`} />
             <div className={`stepper-step ${!isInReview ? 'active' : ''}`}>
-              <div className="stepper-dot-badge">{proposalsCount}</div>
+              {isInReview ? <div className="stepper-dot" /> : <div className="stepper-dot-badge">{proposalsCount}</div>}
               <span className="stepper-label">Propuestas</span>
             </div>
             <div className="stepper-line" />
@@ -866,7 +843,7 @@ function PublishedStateArea({
             <div>
               <h3 className="section-title">Abogados verificados disponibles</h3>
               <p className="section-subtitle">
-                Revisa perfiles reales y envía una invitación directa a quien te dé confianza.
+                {isInReview ? 'Explora perfiles mientras revisamos tu caso.' : 'Invita a un abogado a revisar el resumen de tu caso.'}
               </p>
             </div>
             <button
@@ -886,7 +863,7 @@ function PublishedStateArea({
             lawyers={lawyers}
             loaded={lawyersLoaded}
             limit={3}
-            withActions
+            withActions={!isInReview}
             caseId={caseId}
             onOpenChat={onOpenChat}
             onNavigate={onNavigate}
@@ -898,7 +875,7 @@ function PublishedStateArea({
         </div>
 
         <div className="assistant-column-content">
-          <section className="ed-next-action-card" aria-label="Tu próxima acción">
+          {!isInReview && <section className="ed-next-action-card" aria-label="Tu próxima acción">
             <div className="ed-next-action-left">
               <Zap size={18} className="ed-next-action-icon" />
               <div>
@@ -928,7 +905,7 @@ function PublishedStateArea({
             >
               {proposalsCount > 0 ? 'Ver propuesta' : requestsCount > 0 ? 'Ver caso' : 'Invitar'}
             </button>
-          </section>
+          </section>}
 
           <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
 
@@ -1250,11 +1227,9 @@ function RealActivityBox({
           <h3>Actividad reciente</h3>
         </div>
         <div className="empty-activity-content">
-          <div className="empty-activity-icon-sq">
-            <Clock size={20} />
-          </div>
+          <img src="/despacho/carta.svg" width="86" height="67" alt="" />
           <h4>Sin novedades por ahora</h4>
-          <p>Aquí verás solicitudes de acceso, mensajes, propuestas y avances reales de tus casos.</p>
+          <p>Aquí llegarán las solicitudes de acceso, los mensajes y las propuestas.</p>
         </div>
       </div>
     );
@@ -1318,9 +1293,8 @@ function RealLawyersGrid({
 }) {
   if (!loaded) {
     return (
-      <div className="lawyer-cards-grid">
-        <div className="lawyer-profile-card" style={{ minHeight: '140px', opacity: 0.5 }} />
-        <div className="lawyer-profile-card" style={{ minHeight: '140px', opacity: 0.5 }} />
+      <div className="mj-loading-directory" role="status">
+        <Users size={20} /> Consultando el directorio de abogados…
       </div>
     );
   }

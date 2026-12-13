@@ -12,7 +12,7 @@ test('landing offers natural entry points without fake testimonials or readiness
  assert.ok(doc.querySelector('h1')?.textContent?.includes('siguiente paso'));
  assert.equal(doc.querySelectorAll('.example-pill').length,4);
  assert.equal(doc.querySelectorAll('.faq details').length,5);
- assert.match(html,/Compartir mi caso/);assert.doesNotMatch(html,/casos con contexto/i);
+ assert.match(html,/Empezar mi caso/);assert.doesNotMatch(html,/casos con contexto/i);
  assert.ok(doc.querySelector('a[href="#como-funciona"]'));
 });
 test('case form accepts notes without requiring attachments and keeps private/public fields separate',()=>{
@@ -56,7 +56,7 @@ test('ClientAdaptiveDashboard renders Option 1 (Usuario nuevo sin casos)',async(
  const doc=new JSDOM(html).window.document;
  assert.equal(doc.querySelector('.adaptive-state-bar'),null);
  assert.match(doc.querySelector('.hero-headline')!.textContent!,/¿En qué podemos ayudarte hoy\?/);
- assert.match(doc.querySelector('.status-box-headline')!.textContent!,/Todavía no has publicado tu caso/);
+ assert.match(doc.querySelector('.status-box-headline')!.textContent!,/Cuéntanos tu caso/);
  assert.match(doc.querySelector('.status-empty-box .button-burgundy')!.textContent!,/Empezar mi caso/);
  assert.ok(doc.querySelector('.empty-activity-box'));
  assert.match(doc.querySelector('.section-title')!.textContent!,/Abogados destacados/);
@@ -163,3 +163,14 @@ test('Toast renders message and supports entrance and exit animation classes', a
  assert.ok(toast.textContent?.includes('Tu perfil profesional ha sido actualizado.'));
 });
 
+
+test('Revisión, permiso y contratación son estados distintos', async () => {
+ const {default: Dashboard}=await import('../components/ClientAdaptiveDashboard');
+ const render=(status:string)=>renderToStaticMarkup(React.createElement(Dashboard,{
+   user:{id:'test',name:'Ana'},items:[{id:'1',title:'Consulta laboral',status,access_state:'granted'} as any],
+   onOpenCase:()=>{},onContinueDraft:()=>{},onCreateCase:()=>{},onNavigate:()=>{}
+ }));
+ assert.match(render('review'),/Estamos revisando tu caso/);
+ assert.doesNotMatch(render('review'),/ya está activo|Invitar al caso|Invita especialistas/);
+ assert.match(render('published'),/Ver mi caso/);
+});

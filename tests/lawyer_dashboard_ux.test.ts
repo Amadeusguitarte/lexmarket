@@ -92,7 +92,7 @@ test('LawyerHomeDashboard renders compact profile banner without full wizard in 
 
   // Header should greet lawyer warmly
   assert.match(doc.querySelector('.dashboard-greeting-title')!.textContent!, /Louis/);
-  assert.match(html, /Hay oportunidades esperando por profesionales como tú/);
+  assert.match(html, /Consulta las oportunidades de tu especialidad/);
 
   // Compact banner should be present
   assert.ok(doc.querySelector('.lawyer-profile-compact-banner'));
