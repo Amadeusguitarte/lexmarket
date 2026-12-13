@@ -21298,3 +21298,150 @@ body,
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
+
+/* ==========================================================================
+   EDITORIAL CENTERED MODALS (InviteModal, ProtectedFeesModal)
+   ========================================================================== */
+.editorial-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(24, 18, 19, 0.56);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: pdf-backdrop-in 0.16s ease-out;
+}
+
+.editorial-modal-sheet {
+  width: min(540px, 100%);
+  max-height: min(88dvh, 720px);
+  background: #ffffff;
+  border: 1px solid #e6ddd2;
+  border-radius: 22px;
+  box-shadow: 0 28px 80px rgba(28, 19, 21, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: pdf-modal-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.editorial-modal-sheet.protected-fees-modal {
+  width: min(620px, 100%);
+  max-width: 620px;
+}
+
+.editorial-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid #f0e8df;
+  background: #fdfbf8;
+}
+
+.editorial-modal-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: #1e1819;
+  line-height: 1.25;
+}
+
+.editorial-modal-body {
+  padding: 22px 24px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.editorial-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid #f0e8df;
+  background: #fdfbf8;
+}
+
+.invite-modal-lawyer-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.invite-modal-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #0d4a42;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.invite-modal-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.invite-modal-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #8b3b4e;
+  margin-bottom: 3px;
+}
+
+.invite-modal-subtitle {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #5a5052;
+}
+
+.invite-modal-hint {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #7a6f6d;
+}
+
+.invite-privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f5f9f6;
+  border: 1px solid #d9e8dd;
+  color: #26593a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.invite-privacy-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.invite-case-skeleton {
+  padding: 18px;
+  border: 1px solid #ece3d8;
+  border-radius: 14px;
+  background: #faf6f1;
+}
