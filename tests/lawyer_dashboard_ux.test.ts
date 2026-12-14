@@ -19,7 +19,7 @@ test('lawyer profile progress and step calculation functions', () => {
   assert.equal(getFirstIncompleteStep(p0), 1);
   assert.equal(getLawyerProfileState(p0), 'PROFILE_NOT_STARTED');
   const pending0 = getPendingSteps(p0);
-  assert.equal(pending0.length, 6);
+  assert.equal(pending0.length, 5);
 
   // Profile with step 1 and step 2 complete
   const p2 = {
@@ -29,35 +29,34 @@ test('lawyer profile progress and step calculation functions', () => {
     experience_years: 6,
   };
   const prog2 = calculateProfileProgress(p2);
-  assert.equal(prog2, 30);
+  assert.equal(prog2, 40);
   assert.equal(getFirstIncompleteStep(p2), 3);
   assert.equal(getLawyerProfileState(p2), 'PROFILE_IN_PROGRESS');
   const pending2 = getPendingSteps(p2);
-  assert.equal(pending2.length, 4);
-  assert.deepEqual(pending2.map(s => s.num), [3, 4, 5, 6]);
+  assert.equal(pending2.length, 3);
+  assert.deepEqual(pending2.map(s => s.num), [3, 4, 5]);
 
-  // Profile with all 6 steps complete but verification pending
-  const p6 = {
+  // Profile with all 5 steps complete (no Honorarios required) but verification pending
+  const p5 = {
     name: 'Louis Arteaga',
     city: 'Bogotá',
     bio: 'Abogado especialista en derecho comercial y laboral con más de 10 años.',
     experience_years: 10,
     specialties: ['Derecho Civil', 'Derecho Comercial'],
-    consultation_fee: 150000,
-    hourly_rate: 200000,
-    modality: 'both',
     lawyer_card_number: '123456',
     lawyer_card_csj: 'CSJ-123456-COL',
     verification: 'pending',
   };
-  assert.equal(calculateProfileProgress(p6), 100);
-  assert.equal(getLawyerProfileState(p6), 'PROFILE_SUBMITTED');
+  assert.equal(calculateProfileProgress(p5), 100);
+  assert.equal(getLawyerProfileState(p5), 'PROFILE_SUBMITTED');
 
   // Verified profile
   const pVerified = {
-    ...p6,
+    ...p5,
     verification: 'verified',
   };
+  assert.equal(calculateProfileProgress(pVerified), 100);
+  assert.equal(getPendingSteps(pVerified).length, 0);
   assert.equal(getLawyerProfileState(pVerified), 'PROFILE_VERIFIED');
 });
 

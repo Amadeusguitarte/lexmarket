@@ -25,9 +25,8 @@ export const LAWYER_STEPS = [
   { num: 1, id: 'basic', label: 'Datos básicos', short: 'Datos básicos' },
   { num: 2, id: 'bio', label: 'Biografía y experiencia', short: 'Experiencia' },
   { num: 3, id: 'specialties', label: 'Áreas de práctica', short: 'Áreas de práctica' },
-  { num: 4, id: 'rates', label: 'Honorarios y modalidad', short: 'Honorarios' },
-  { num: 5, id: 'license', label: 'Tarjeta profesional CSJ', short: 'Tarjeta profesional' },
-  { num: 6, id: 'verification', label: 'Verificación', short: 'Verificación' },
+  { num: 4, id: 'license', label: 'Tarjeta profesional', short: 'Tarjeta profesional' },
+  { num: 5, id: 'verification', label: 'Verificación', short: 'Verificación' },
 ] as const;
 
 export function isLawyerStepComplete(stepNum: number, profile: LawyerProfileData | null | undefined): boolean {
@@ -51,18 +50,11 @@ export function isLawyerStepComplete(stepNum: number, profile: LawyerProfileData
       );
     case 3:
       return Boolean(Array.isArray(profile.specialties) && profile.specialties.length > 0);
-    case 4:
-      return Boolean(
-        (profile.rate_hourly && String(profile.rate_hourly).trim().length > 0) ||
-        (profile.hourly_rate && String(profile.hourly_rate).trim().length > 0) ||
-        (profile.consultation_fee && String(profile.consultation_fee).trim().length > 0) ||
-        (profile.modality && profile.modality.trim().length > 0)
-      );
-    case 5: {
+    case 4: {
       const card = profile.license || profile.lawyer_card_number || profile.lawyer_card_csj;
       return Boolean(card && card.trim().length >= 4);
     }
-    case 6:
+    case 5:
       return (
         profile.verification === 'verified' ||
         profile.verification === 'pending' ||
@@ -83,38 +75,21 @@ export function calculateProfileProgress(profile: LawyerProfileData | null | und
   if (isLawyerStepComplete(3, profile)) completedCount++;
   if (isLawyerStepComplete(4, profile)) completedCount++;
   if (isLawyerStepComplete(5, profile)) completedCount++;
-  if (isLawyerStepComplete(6, profile)) completedCount++;
 
-  switch (completedCount) {
-    case 0:
-      return 0;
-    case 1:
-      return 15;
-    case 2:
-      return 30;
-    case 3:
-      return 45;
-    case 4:
-      return 60;
-    case 5:
-      return 80;
-    case 6:
-      return 100;
-    default:
-      return Math.min(100, Math.round((completedCount / 6) * 100));
-  }
+  return Math.min(100, completedCount * 20);
 }
 
 export function getFirstIncompleteStep(profile: LawyerProfileData | null | undefined): number {
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 5; i++) {
     if (!isLawyerStepComplete(i, profile)) {
       return i;
     }
   }
-  return 6;
+  return 5;
 }
 
 export function getPendingSteps(profile: LawyerProfileData | null | undefined): Array<{ num: number; label: string; short: string }> {
+  if (profile?.verification === 'verified') return [];
   return LAWYER_STEPS.filter(s => !isLawyerStepComplete(s.num, profile));
 }
 
@@ -132,8 +107,8 @@ export function getLawyerProfileState(profile: LawyerProfileData | null | undefi
   if (!profile) return 'PROFILE_NOT_STARTED';
   if (profile.verification === 'verified') return 'PROFILE_VERIFIED';
   const progress = calculateProfileProgress(profile);
-  const isStep6Done = isLawyerStepComplete(6, profile);
-  if (progress === 100 || (progress >= 80 && isStep6Done)) {
+  const isFinalStepDone = isLawyerStepComplete(5, profile);
+  if (progress === 100 || (progress >= 80 && isFinalStepDone)) {
     return 'PROFILE_SUBMITTED';
   }
   if (progress === 0) {

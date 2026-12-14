@@ -633,7 +633,7 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                 type="button"
                 className="banner-cta-btn secondary"
                 onClick={() => {
-                  if (onGoToProfile) onGoToProfile(6);
+                  if (onGoToProfile) onGoToProfile(5);
                   else onNavigate?.('perfil');
                 }}
               >
@@ -750,7 +750,21 @@ export default function LawyerHomeDashboard(props: LawyerHomeDashboardProps) {
                             </span>
                           </div>
                         </div>
-                        <div className="case-row-actions">
+                        <div className="case-row-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          {isVerified && userId && onOpenChat && (
+                            <button
+                              type="button"
+                              className="button small"
+                              style={{ minHeight: 36, padding: '7px 14px', fontSize: 12.5, gap: 6 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenChat(inv.case_id, userId);
+                              }}
+                            >
+                              <MessageSquare size={14} />
+                              <span>Abrir chat</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="case-row-cta-btn"

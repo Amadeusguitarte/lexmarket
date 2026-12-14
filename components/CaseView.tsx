@@ -370,7 +370,8 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
   }
 
   const activeRequests = (data.requests || []).filter((r: Row) => r.state === 'granted');
-  const activeLawyer = owner ? lawyerId || activeRequests[0]?.lawyer_id : session.user.id;
+  const chatRequests = (data.requests || []).filter((r: Row) => r.state === 'requested' || r.state === 'granted');
+  const activeLawyer = owner ? lawyerId || activeRequests[0]?.lawyer_id || chatRequests[0]?.lawyer_id : session.user.id;
   const ownRequest = (data.requests || []).find((r: Row) => r.lawyer_id === session.user.id);
   const selectedLawyer = c.selected_lawyer === session.user.id;
 
@@ -407,8 +408,17 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
               </div>
             </div>
             {ownRequest ? (
-              <div className="public-case-actions">
-                <span className="case-pill status-pill">{statusLabels[ownRequest.state]}</span>
+              <div className="public-case-actions" style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '14px 16px', background: '#faf6f1', border: '1px solid #e6ddd2', borderRadius: 14 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span className="case-pill status-pill" style={{ alignSelf: 'flex-start' }}>
+                    {ownRequest.state === 'requested' ? 'Conexión activa · Chat disponible' : statusLabels[ownRequest.state]}
+                  </span>
+                  {ownRequest.state === 'requested' && (
+                    <span style={{ fontSize: 12.5, color: '#6a5e60' }}>
+                      Ya puedes conversar directamente con el cliente y solicitarle acceso a los documentos privados desde el chat.
+                    </span>
+                  )}
+                </div>
                 {ownRequest.state !== 'revoked' && (
                   <button
                     type="button"
@@ -421,7 +431,8 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
                       }
                     }}
                   >
-                    Conversar
+                    <MessageCircle size={15} />
+                    Abrir chat con el cliente
                   </button>
                 )}
               </div>
@@ -2371,37 +2382,119 @@ export default function CaseView(props: WorkProps & { id: string; onBack: () => 
           {/* 9. Messages Tab */}
           {tab === 'messages' && (
             <section className="case-panel">
-              <h2 className="case-panel-title">Hablemos del siguiente paso</h2>
-              <p className="case-panel-subtitle">
-                Una conversación privada con cada profesional para resolver dudas, compartir documentos y acordar honorarios.
-              </p>
-              {owner && activeRequests.length > 0 && (
-                <Field label="Con quién quieres conversar">
-                  <select
-                    value={activeLawyer}
-                    onChange={(e) => setLawyerId(e.target.value)}
-                    className="case-select-control"
-                  >
-                    {activeRequests.map((r: Row) => (
-                      <option key={r.lawyer_id} value={r.lawyer_id}>
-                        {name(r.lawyer_id)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )}
-              {activeLawyer && (owner ? activeRequests.length > 0 : ownRequest?.state === 'granted') ? (
-                <button
-                  type="button"
-                  className="button button-burgundy"
-                  onClick={() => props.onChat?.(id, activeLawyer)}
-                >
-                  Abrir conversación <MessageCircle size={17} />
-                </button>
+              <div className="case-chat-panel-head">
+                <h2 className="case-panel-title">Hablemos del siguiente paso</h2>
+                <p className="case-panel-subtitle" style={{ marginBottom: 0 }}>
+                  {owner
+                    ? 'Conversa directamente por chat o videollamada con cada abogado conectado a tu caso antes de decidir.'
+                    : 'Conversación privada con el cliente para resolver dudas, coordinar documentos y presentar tu propuesta.'}
+                </p>
+              </div>
+
+              {owner ? (
+                chatRequests.length > 0 ? (
+                  <div className="case-chat-list">
+                    {chatRequests.map((r: Row) => {
+                      const lawyerName = name(r.lawyer_id);
+                      const isGranted = r.state === 'granted';
+                      const initials = lawyerName
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part: string) => part[0]?.toUpperCase() || '')
+                        .join('');
+                      return (
+                        <div key={r.lawyer_id} className="case-chat-row">
+                          <div className="case-chat-row-left">
+                            <div className="case-chat-row-avatar" aria-hidden="true">
+                              {initials || 'A'}
+                            </div>
+                            <div className="case-chat-row-info">
+                              <div className="case-chat-row-title">
+                                <strong>{lawyerName}</strong>
+                                <span className={`case-ed-status-pill ${isGranted ? 'is-engaged' : 'is-review'}`}>
+                                  <span className="dot" />
+                                  {isGranted ? 'Acceso al expediente autorizado' : 'Chat activo · Sin acceso a documentos'}
+                                </span>
+                              </div>
+                              <p className="case-chat-row-note">
+                                {isGranted
+                                  ? 'Puede revisar tus documentos y enviarte una propuesta formal.'
+                                  : 'Ya pueden chatear o hacer videollamada. Autoriza el expediente cuando quieras que vea tus documentos.'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="case-chat-row-actions">
+                            {!isGranted && (
+                              <button
+                                type="button"
+                                className="case-ed-outline-btn"
+                                onClick={() => {
+                                  setSelected(r);
+                                  setModal('grant');
+                                }}
+                              >
+                                Autorizar expediente
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="button button-burgundy small"
+                              onClick={() => props.onChat?.(id, r.lawyer_id)}
+                            >
+                              <MessageCircle size={15} />
+                              Abrir conversación
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <Empty
+                    title="El primer encuentro está por llegar"
+                    text="Cuando invites a un abogado o un especialista muestre interés en tu caso, podrás conversar aquí en un clic."
+                  />
+                )
+              ) : ownRequest && (ownRequest.state === 'requested' || ownRequest.state === 'granted') ? (
+                <div className="case-chat-list">
+                  <div className="case-chat-row">
+                    <div className="case-chat-row-left">
+                      <div className="case-chat-row-avatar" aria-hidden="true">
+                        C
+                      </div>
+                      <div className="case-chat-row-info">
+                        <div className="case-chat-row-title">
+                          <strong>{ownRequest.state === 'granted' && data.owner?.name ? data.owner.name : 'Cliente del caso'}</strong>
+                          <span className={`case-ed-status-pill ${ownRequest.state === 'granted' ? 'is-engaged' : 'is-review'}`}>
+                            <span className="dot" />
+                            {ownRequest.state === 'granted' ? 'Acceso completo al expediente' : 'Chat directo activo'}
+                          </span>
+                        </div>
+                        <p className="case-chat-row-note">
+                          {ownRequest.state === 'granted'
+                            ? 'Puedes conversar, revisar documentos y enviar tu propuesta formal.'
+                            : 'Puedes conversar ahora mismo y pedirle al cliente acceso al expediente privado si necesitas más soportes.'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="case-chat-row-actions">
+                      <button
+                        type="button"
+                        className="button button-burgundy small"
+                        onClick={() => props.onChat?.(id, session.user.id)}
+                      >
+                        <MessageCircle size={15} />
+                        Abrir conversación
+                      </button>
+                    </div>
+                  </div>
+                </div>
               ) : (
                 <Empty
                   title="El primer encuentro está por llegar"
-                  text="Cuando autorices el acceso de un abogado, podrán conversar aquí antes de acordar el encargo."
+                  text="Muestra interés en este caso o acepta una invitación para abrir la conversación directa con el cliente."
                 />
               )}
             </section>

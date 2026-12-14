@@ -9,7 +9,16 @@ export async function chatThread(ctx:Context,caseId:string,lawyerId:string){
  uuid.parse(caseId);uuid.parse(lawyerId);const c=result(await ctx.client.from('cases').select('*').eq('id',caseId).maybeSingle());if(!c)throw new HttpError(404,'Caso no disponible.');
  if(ctx.user.id!==c.owner_id&&ctx.user.id!==lawyerId)throw new HttpError(403,'Esta conversación es privada.');
  const [access,professional]=await Promise.all([ctx.client.from('access_requests').select('state').eq('case_id',caseId).eq('lawyer_id',lawyerId).maybeSingle(),ctx.client.from('profiles').select('id,name,avatar_url,verification,role').eq('id',lawyerId).maybeSingle()]);
- const a=result(access),p=result(professional);
+ let a=result(access);
+ const p=result(professional);
+ if(!a&&p?.verification==='verified'&&p?.role==='lawyer'){
+  // Auto-bridge direct invitations sent before access_requests auto-creation existed
+  const inv=await ctx.client.from('notifications').select('id').eq('recipient_id',lawyerId).eq('case_id',caseId).eq('kind','invite').limit(1);
+  if(!inv.error&&Array.isArray(inv.data)&&inv.data.length>0){
+   const ensured=await ctx.client.from('access_requests').upsert({case_id:caseId,lawyer_id:lawyerId,state:'requested',note:'Invitación directa del cliente para revisar el caso.'});
+   if(!ensured.error)a={state:'requested'};
+  }
+ }
  if(!['requested','granted'].includes(a?.state)||p?.verification!=='verified'||p?.role!=='lawyer')throw new HttpError(403,'El acceso a esta conversación no está activo.');
  return {...c,access_state:a!.state};
 }
@@ -24,8 +33,24 @@ export async function chatApi(req:Request,path:string[],ctx:Context,readBody:(r:
  if(path[0]!=='chats')return null;
  if(!path[1]&&method==='GET'){
   let requests:any[]=[];
-  if(profile.role==='lawyer')requests=result(await client.from('access_requests').select('case_id,lawyer_id,state,created_at').eq('lawyer_id',user.id).in('state',['requested','granted']).limit(100))||[];
-  else {const cases=result(await client.from('cases').select('id').eq('owner_id',user.id).limit(100))||[];if(cases.length)requests=result(await client.from('access_requests').select('case_id,lawyer_id,state,created_at').in('case_id',cases.map(c=>c.id)).in('state',['requested','granted']).limit(100))||[];}
+  if(profile.role==='lawyer'){
+   const allReqs=result(await client.from('access_requests').select('case_id,lawyer_id,state,created_at').eq('lawyer_id',user.id).limit(100))||[];
+   const existingIds=new Set(allReqs.map((r:any)=>r.case_id));
+   if(profile.verification==='verified'){
+    const invNotifs=await client.from('notifications').select('case_id,created_at').eq('recipient_id',user.id).eq('kind','invite').limit(50);
+    if(!invNotifs.error&&Array.isArray(invNotifs.data)){
+     const missingCaseIds=Array.from(new Set(invNotifs.data.map((n:any)=>n.case_id).filter((cid:string)=>cid&&!existingIds.has(cid))));
+     for(const cid of missingCaseIds){
+      const ins=await client.from('access_requests').upsert({case_id:cid,lawyer_id:user.id,state:'requested',note:'Invitación directa del cliente para revisar el caso.'});
+      if(!ins.error)allReqs.push({case_id:cid,lawyer_id:user.id,state:'requested',created_at:new Date().toISOString()});
+     }
+    }
+   }
+   requests=allReqs.filter((r:any)=>r.state==='requested'||r.state==='granted');
+  }else{
+   const cases=result(await client.from('cases').select('id').eq('owner_id',user.id).limit(100))||[];
+   if(cases.length)requests=result(await client.from('access_requests').select('case_id,lawyer_id,state,created_at').in('case_id',cases.map(c=>c.id)).in('state',['requested','granted']).limit(100))||[];
+  }
   const items=await Promise.all(requests.map(async a=>{
    const c=result(await client.from('cases').select('id,title,owner_id,status').eq('id',a.case_id).single());
    const lawyer=result(await client.from('profiles').select('id,name,avatar_url,verification').eq('id',a.lawyer_id).single());

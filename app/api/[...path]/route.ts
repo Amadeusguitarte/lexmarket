@@ -607,6 +607,26 @@ Principios clave:
       }));
     } catch {}
 
+    // Ensure an active connection row exists immediately so client & lawyer can chat right away
+    let accessState: 'requested' | 'granted' = 'requested';
+    const existingReqRes = await client
+      .from('access_requests')
+      .select('state')
+      .eq('case_id', p.case_id)
+      .eq('lawyer_id', lawyerId)
+      .maybeSingle();
+    const existingReq = !existingReqRes.error ? existingReqRes.data : null;
+    if (existingReq?.state === 'granted') {
+      accessState = 'granted';
+    } else {
+      result(await client.from('access_requests').upsert({
+        case_id: p.case_id,
+        lawyer_id: lawyerId,
+        state: 'requested',
+        note: 'Invitación directa del cliente para revisar el caso.'
+      }));
+    }
+
     // Send notification
     result(await client.from('notifications').insert({
       recipient_id: lawyerId,
@@ -616,7 +636,11 @@ Principios clave:
       title: `Te invitaron a revisar un caso: ${userCase.title}`
     }));
 
-    return json({ok:true});
+    try {
+      await event(ctx, p.case_id, 'Invitación enviada', 'Invitaste a un abogado verificado a conversar sobre tu caso.');
+    } catch {}
+
+    return json({ok:true, access_state: accessState});
    }
 
     if(path[0]==='me') {
@@ -633,9 +657,9 @@ Principios clave:
            bio: data.bio ?? '',
            license: data.license ?? '',
            specialties: data.specialties ?? [],
-           verification: data.verification ?? 'pending',
-           verified_at: data.verified_at ?? null,
-           verification_note: data.verification_note ?? null,
+           verification: data.verification ?? profile?.verification ?? (data.role === 'lawyer' ? 'pending' : 'verified'),
+           verified_at: data.verified_at !== undefined ? data.verified_at : (profile?.verified_at ?? null),
+           verification_note: data.verification_note !== undefined ? data.verification_note : (profile?.verification_note ?? null),
          };
          if (data.avatar_url !== undefined) baseData.avatar_url = data.avatar_url;
          const res2 = await client.from('profiles').upsert(baseData);
@@ -681,7 +705,7 @@ Principios clave:
      if(method==='PUT') {
       const p=profileSchema.parse(await body(req));
       if(profile&&p.role!==profile.role) throw new HttpError(400,'El tipo de cuenta no se puede cambiar aquí.');
-      const reset=profile&&p.role==='lawyer'&&(p.license!==profile.license||p.name!==profile.name);
+      const reset=profile&&p.role==='lawyer'&&((p.license||'').trim()!==(profile.license||'').trim()||(p.name||'').trim()!==(profile.name||'').trim());
       let userAvatar: string | null = profile?.avatar_url ?? null;
       if (p.avatar_url !== undefined) {
         if (p.avatar_url === '' || p.avatar_url === null) {

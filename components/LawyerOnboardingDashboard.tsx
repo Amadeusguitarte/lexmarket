@@ -175,19 +175,20 @@ export default function LawyerOnboardingDashboard({
   const [toastMessage, setToastMessage] = useState('');
   const [submittedForReview, setSubmittedForReview] = useState(false);
 
+  const isAlreadyVerified = initialProfile?.verification === 'verified';
   const [currentStep, setCurrentStep] = useState<number>(() => {
-    if (typeof targetStep === 'number' && targetStep >= 1 && targetStep <= 6) {
+    if (typeof targetStep === 'number' && targetStep >= 1 && targetStep <= 5) {
       return targetStep;
     }
     const saved = loadSavedOnboardingState();
-    if (typeof saved?.currentStep === 'number' && saved.currentStep >= 1 && saved.currentStep <= 6) {
+    if (typeof saved?.currentStep === 'number' && saved.currentStep >= 1 && saved.currentStep <= 5) {
       return saved.currentStep;
     }
     return 1;
   });
 
   React.useEffect(() => {
-    if (typeof targetStep === 'number' && targetStep >= 1 && targetStep <= 6) {
+    if (typeof targetStep === 'number' && targetStep >= 1 && targetStep <= 5) {
       setCurrentStep(targetStep);
     }
   }, [targetStep]);
@@ -245,8 +246,8 @@ export default function LawyerOnboardingDashboard({
 
 
 
-  // Stepper completion checks based on updated step order:
-  // 1: Datos básicos | 2: Biografía y experiencia | 3: Áreas | 4: Honorarios | 5: Tarjeta profesional CSJ | 6: Verificación
+  // Stepper completion checks (5 steps — without Honorarios):
+  // 1: Datos básicos | 2: Biografía y experiencia | 3: Áreas | 4: Tarjeta profesional | 5: Verificación
   const isStepCompleted = (num: number): boolean => {
     switch (num) {
       case 1:
@@ -260,12 +261,10 @@ export default function LawyerOnboardingDashboard({
       case 3:
         return profileForm.specialties.length > 0;
       case 4:
-        return Boolean(profileForm.rate_hourly.trim().length > 0 && profileForm.modality.trim().length > 0);
-      case 5:
-        // Tarjeta profesional CSJ: strictly manual, minimum 4 characters
+        // Tarjeta profesional: strictly manual, minimum 4 characters
         return Boolean(profileForm.license.trim().length >= 4);
-      case 6:
-        return false;
+      case 5:
+        return Boolean(isAlreadyVerified || initialProfile?.verification === 'pending' || submittedForReview);
       default:
         return false;
     }
@@ -273,13 +272,14 @@ export default function LawyerOnboardingDashboard({
 
   // Progress percentage dynamically calculated based on genuinely completed steps
   const calculateProgress = (): number => {
+    if (isAlreadyVerified) return 100;
     let completed = 0;
     if (isStepCompleted(1)) completed++;
     if (isStepCompleted(2)) completed++;
     if (isStepCompleted(3)) completed++;
     if (isStepCompleted(4)) completed++;
     if (isStepCompleted(5)) completed++;
-    return Math.max(15, Math.min(100, Math.round((completed / 5) * 100)));
+    return Math.max(20, Math.min(100, completed * 20));
   };
 
   const progress = calculateProgress();
@@ -461,7 +461,7 @@ export default function LawyerOnboardingDashboard({
         if (saved.avatarUrl) {
           setAvatarUrl(saved.avatarUrl);
         }
-        if (typeof saved.currentStep === 'number' && saved.currentStep >= 1 && saved.currentStep <= 6) {
+        if (typeof saved.currentStep === 'number' && saved.currentStep >= 1 && saved.currentStep <= 5) {
           setCurrentStep(saved.currentStep);
         }
         if (Array.isArray(saved.workExperience) && saved.workExperience.length > 0) {
@@ -612,13 +612,19 @@ export default function LawyerOnboardingDashboard({
   };
 
   const handleSaveStep = async () => {
-    if (currentStep === 6) {
-      showToast('¡Perfil enviado a verificación exitosamente!');
+    const resolvedVerificationStatus = isAlreadyVerified
+      ? 'verified'
+      : profileForm.license.trim().length >= 4
+      ? 'pending'
+      : 'unverified';
+
+    if (currentStep === 5) {
+      showToast(isAlreadyVerified ? 'Cambios guardados en tu perfil.' : '¡Perfil enviado a verificación exitosamente!');
       try {
-        localStorage.setItem('lexmarket.lawyer_current_step', '6');
+        localStorage.setItem('lexmarket.lawyer_current_step', '5');
         localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify({
           ...loadSavedOnboardingState(),
-          currentStep: 6,
+          currentStep: 5,
           profileForm,
           linkedInSynced,
           lawyerName,
@@ -632,20 +638,20 @@ export default function LawyerOnboardingDashboard({
           ...profileForm,
           role: 'lawyer',
           profileCompletionPercentage: 100,
-          profileCurrentStep: 6,
-          completedProfileSteps: [1, 2, 3, 4, 5, 6],
-          verificationStatus: 'pending',
-          profileStatus: 'submitted',
+          profileCurrentStep: 5,
+          completedProfileSteps: [1, 2, 3, 4, 5],
+          verificationStatus: resolvedVerificationStatus,
+          profileStatus: isAlreadyVerified ? 'verified' : 'submitted',
           verification_submitted: true,
         });
       }
-      setSubmittedForReview(true);
+      if (!isAlreadyVerified) setSubmittedForReview(true);
       return;
     }
 
-    const nextStep = Math.min(currentStep + 1, 6);
+    const nextStep = Math.min(currentStep + 1, 5);
     setCurrentStep(nextStep);
-    showToast(`Paso ${currentStep} completado`);
+    showToast(`Paso ${currentStep} guardado`);
 
     try {
       localStorage.setItem('lexmarket.lawyer_current_step', String(nextStep));
@@ -661,7 +667,7 @@ export default function LawyerOnboardingDashboard({
     } catch {}
 
     const progressPct = calculateProgress();
-    const completedSteps = [1, 2, 3, 4, 5, 6].filter((n) => isStepCompleted(n));
+    const completedSteps = [1, 2, 3, 4, 5].filter((n) => isStepCompleted(n));
 
     if (onSaveProfile) {
       await onSaveProfile({
@@ -670,8 +676,8 @@ export default function LawyerOnboardingDashboard({
         profileCompletionPercentage: progressPct,
         profileCurrentStep: nextStep,
         completedProfileSteps: completedSteps,
-        verificationStatus: profileForm.license ? 'pending' : 'unverified',
-        profileStatus: 'in_progress',
+        verificationStatus: resolvedVerificationStatus,
+        profileStatus: isAlreadyVerified ? 'verified' : 'in_progress',
       });
     }
   };
@@ -680,9 +686,8 @@ export default function LawyerOnboardingDashboard({
     { num: 1, label: 'Datos básicos' },
     { num: 2, label: 'Biografía y experiencia' },
     { num: 3, label: 'Áreas de práctica' },
-    { num: 4, label: 'Honorarios y modalidad' },
-    { num: 5, label: 'Tarjeta profesional CSJ' },
-    { num: 6, label: 'Verificación' },
+    { num: 4, label: 'Tarjeta profesional' },
+    { num: 5, label: 'Verificación' },
   ];
 
   return (
@@ -1100,7 +1105,7 @@ export default function LawyerOnboardingDashboard({
                   gap: '10px',
                 }}>
                   <div>
-                    <span className="wizard-step-tag">Paso {currentStep} de 6</span>
+                    <span className="wizard-step-tag">Paso {currentStep} de 5</span>
                     <h3 style={{
                       fontFamily: 'Georgia, serif',
                       fontSize: '20px',
@@ -1114,9 +1119,8 @@ export default function LawyerOnboardingDashboard({
                       {currentStep === 1 && 'Ingresa tus datos personales básicos y confirma tu enlace de contacto.'}
                       {currentStep === 2 && 'Indica tu trayectoria, años de experiencia y formación académica.'}
                       {currentStep === 3 && 'Selecciona las ramas del derecho en las que te especializas.'}
-                      {currentStep === 4 && 'Define tus tarifas estimadas y cómo prefieres atender a tus clientes.'}
-                      {currentStep === 5 && 'Indica tu número de tarjeta profesional expedida por el Consejo Superior de la Judicatura (CSJ / SIRNA).'}
-                      {currentStep === 6 && 'Verifica que todo esté correcto antes de enviar tu perfil a validación.'}
+                      {currentStep === 4 && 'Indica tu número de tarjeta profesional expedida por el Consejo Superior de la Judicatura (SIRNA).'}
+                      {currentStep === 5 && (isAlreadyVerified ? 'Tu perfil profesional está verificado y habilitado en MatchJurídico.' : 'Verifica que todo esté correcto antes de enviar tu perfil a validación.')}
                     </p>
                   </div>
                   <span style={{
@@ -1377,43 +1381,17 @@ export default function LawyerOnboardingDashboard({
 
                   {currentStep === 4 && (
                     <div className="wizard-form-step">
-                      <div className="wizard-field">
-                        <label>Rango de honorarios estimado</label>
-                        <input
-                          type="text"
-                          value={profileForm.rate_hourly}
-                          onChange={(e) => setProfileForm({ ...profileForm, rate_hourly: e.target.value })}
-                          placeholder="Ej. 180.000 COP / hora"
-                        />
-                      </div>
-                      <div className="wizard-field">
-                        <label>Modalidad de atención</label>
-                        <select
-                          value={profileForm.modality}
-                          onChange={(e) => setProfileForm({ ...profileForm, modality: e.target.value })}
-                        >
-                          <option value="">Selecciona modalidad de atención...</option>
-                          <option value="Virtual y Presencial">Virtual y Presencial</option>
-                          <option value="Solo Virtual">Solo Virtual</option>
-                          <option value="Solo Presencial">Solo Presencial</option>
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  {currentStep === 5 && (
-                    <div className="wizard-form-step">
                       <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '12px 14px', borderRadius: '10px', fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
                         <AlertCircle size={18} style={{ color: '#d97706', flexShrink: 0 }} />
-                        <span><strong>Paso legal indispensable:</strong> Tu Tarjeta Profesional valida tu matrícula judicial ante el Consejo Superior de la Judicatura (CSJ / SIRNA) para autorizarte a atender casos.</span>
+                        <span><strong>Paso legal indispensable:</strong> Tu Tarjeta Profesional valida tu matrícula judicial ante el Consejo Superior de la Judicatura (SIRNA) para autorizarte a atender casos.</span>
                       </div>
                       <div className="wizard-field">
-                        <label>Número de Tarjeta Profesional (CSJ / SIRNA) *</label>
+                        <label>Número de Tarjeta Profesional (SIRNA) *</label>
                         <input
                           type="text"
                           value={profileForm.license}
                           onChange={(e) => setProfileForm({ ...profileForm, license: e.target.value })}
-                          placeholder="Ej. 294.180 CSJ"
+                          placeholder="Ej. 294.180"
                           required
                         />
                         <small>Dato obligatorio para litigar. Se verificará ante el Registro Nacional de Abogados (SIRNA).</small>
@@ -1425,13 +1403,15 @@ export default function LawyerOnboardingDashboard({
                     </div>
                   )}
 
-                  {currentStep === 6 && (
+                  {currentStep === 5 && (
                     <div className="wizard-form-step verification-summary">
                       <div className="verification-ready-badge">
-                        <ShieldCheck size={36} style={{ color: '#68232c' }} />
-                        <h4>¡Todo listo para revisión!</h4>
+                        <ShieldCheck size={36} style={{ color: isAlreadyVerified ? '#226938' : '#68232c' }} />
+                        <h4>{isAlreadyVerified ? 'Tu perfil está verificado y habilitado' : '¡Todo listo para revisión!'}</h4>
                         <p>
-                          Revisaremos tu tarjeta profesional {profileForm.license ? `(${profileForm.license})` : ''} ante el Registro Nacional de Abogados. Mientras tanto, tu perfil estará habilitado para explorar casos afines.
+                          {isAlreadyVerified
+                            ? `Tu tarjeta profesional ${profileForm.license ? `(${profileForm.license})` : ''} ya fue validada. Puedes conversar con clientes y enviar propuestas sin restricciones.`
+                            : `Revisaremos tu tarjeta profesional ${profileForm.license ? `(${profileForm.license})` : ''} ante el Registro Nacional de Abogados. Te notificaremos apenas quede aprobada.`}
                         </p>
                       </div>
                     </div>
@@ -1467,7 +1447,7 @@ export default function LawyerOnboardingDashboard({
                       className="wizard-submit-step-btn"
                       onClick={handleSaveStep}
                     >
-                      <span>{currentStep === 6 ? 'Finalizar y Enviar' : 'Guardar y Continuar'}</span>
+                      <span>{currentStep === 5 ? (isAlreadyVerified ? 'Guardar cambios' : 'Finalizar y Enviar') : 'Guardar y Continuar'}</span>
                       <ArrowRight size={16} />
                     </button>
                   </div>

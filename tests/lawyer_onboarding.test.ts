@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import LawyerOnboardingDashboard from '../components/LawyerOnboardingDashboard';
 
-test('LawyerOnboardingDashboard places Tarjeta Profesional at step 5 and Biografía at step 2', () => {
+test('LawyerOnboardingDashboard has 5 streamlined steps without Honorarios (Tarjeta Profesional at step 4)', () => {
   const html = renderToStaticMarkup(
     React.createElement(LawyerOnboardingDashboard, {
       initialLawyerName: 'Andrés Morales',
@@ -16,13 +16,13 @@ test('LawyerOnboardingDashboard places Tarjeta Profesional at step 5 and Biograf
   const doc = new JSDOM(html).window.document;
 
   const stepperNodes = doc.querySelectorAll('.stepper-node .stepper-label');
-  assert.equal(stepperNodes.length, 6);
+  assert.equal(stepperNodes.length, 5);
   assert.equal(stepperNodes[0].textContent, 'Datos básicos');
   assert.equal(stepperNodes[1].textContent, 'Biografía y experiencia');
   assert.equal(stepperNodes[2].textContent, 'Áreas de práctica');
-  assert.equal(stepperNodes[3].textContent, 'Honorarios y modalidad');
-  assert.equal(stepperNodes[4].textContent, 'Tarjeta profesional CSJ');
-  assert.equal(stepperNodes[5].textContent, 'Verificación');
+  assert.equal(stepperNodes[3].textContent, 'Tarjeta profesional');
+  assert.equal(stepperNodes[4].textContent, 'Verificación');
+  assert.doesNotMatch(html, /Honorarios y modalidad/);
 });
 
 test('LawyerOnboardingDashboard renders verified LinkedIn connection with clickable profile redirect link and inline steps', () => {

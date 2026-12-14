@@ -21435,3 +21435,90 @@ body,
   border-radius: 14px;
   background: #faf6f1;
 }
+
+/* ==========================================================================
+   CASE CONVERSATIONS EDITORIAL LIST (Zero-friction client <-> lawyer chat)
+   ========================================================================== */
+.case-chat-panel-head {
+  margin-bottom: 20px;
+}
+
+.case-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.case-chat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  background: #fdfbf8;
+  border: 1px solid #e6ddd2;
+  border-radius: 16px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.case-chat-row:hover {
+  border-color: #d6c8b9;
+  box-shadow: 0 6px 22px rgba(44, 34, 36, 0.05);
+}
+
+.case-chat-row-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.case-chat-row-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #0d4a42;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.case-chat-row-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.case-chat-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.case-chat-row-title strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: #1e1819;
+}
+
+.case-chat-row-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6f6463;
+}
+
+.case-chat-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
