@@ -18781,7 +18781,7 @@ html {
   align-items: flex-end;
   gap: 6px;
   min-height: 40px;
-  padding: 3px 4px 3px 6px;
+  padding: 4px;
   border-radius: 20px;
   background: #faf6ef;
   border-color: #e5dacb;
@@ -18800,14 +18800,30 @@ html {
 .chat-composer .chat-attach-wrap .icon-button {
   width: 32px;
   height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   border-radius: 50%;
 }
 
 .chat-send {
   width: 32px;
   height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   background: #6b2d3e;
   color: #ffffff;
+  flex-shrink: 0;
+}
+
+.chat-send svg {
+  display: block;
+  transform: translate(-1px, 1px);
 }
 
 .chat-send:hover:not(:disabled) {
