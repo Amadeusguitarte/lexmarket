@@ -20140,12 +20140,12 @@ body,
 .workspace-top {
   height: 68px;
   border-bottom: 1px solid var(--mj-border);
-  padding: 0 24px;
+  padding: 0 36px;
 }
 
 .workspace-main {
   width: 100%;
-  max-width: 980px;
+  max-width: 1160px;
   margin-inline: auto;
   padding: 28px 24px 116px;
 }
@@ -20156,21 +20156,15 @@ body,
   margin-inline: auto;
 }
 
-/* True full-viewport horizontal centering (Instagram desktop 980px / 932px inner) */
+/* True full-viewport horizontal centering for main content (1160px / 1112px inner) */
 @media (min-width: 1101px) {
   .workspace-main,
   .lawyer-dash-content {
-    width: min(980px, 100%);
-    max-width: 980px;
-    margin-left: max(0px, calc(50vw - 240px - 490px));
+    width: min(1160px, 100%);
+    max-width: 1160px;
+    margin-left: max(0px, calc(50vw - 240px - 580px));
     margin-right: auto;
     padding-inline: 24px;
-  }
-
-  .workspace-top,
-  .lawyer-dash-topbar {
-    padding-left: calc(max(0px, 50vw - 240px - 490px) + 24px);
-    padding-right: max(24px, calc(100% - min(980px, 100%) - max(0px, 50vw - 240px - 490px) + 24px));
   }
 }
 
