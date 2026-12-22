@@ -21732,3 +21732,88 @@ body,
   color: #6b2d3e;
   font-weight: 600;
 }
+
+/* Attachment popover menu above paperclip icon */
+.chat-attach-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.chat-attach-wrap .icon-button.is-active {
+  background: #f1e6da;
+  color: #6b2d3e;
+}
+
+.chat-attach-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: 248px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e6ddd2;
+  border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(38, 28, 30, 0.16);
+  z-index: 30;
+  animation: pdf-modal-in 0.14s ease-out;
+}
+
+.chat-attach-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.chat-attach-option:hover {
+  background: #faf5ee;
+}
+
+.chat-attach-option-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f5ebe0;
+  color: #6b2d3e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chat-attach-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chat-attach-option-text strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e1819;
+  line-height: 1.25;
+}
+
+.chat-attach-option-text small {
+  font-size: 11px;
+  color: #7a6f6d;
+  margin-top: 2px;
+}
+
+.chat-attach-hint {
+  margin: 6px 4px 2px;
+  padding-top: 6px;
+  border-top: 1px solid #f2ebe2;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #8c807d;
+}

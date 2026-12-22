@@ -871,12 +871,14 @@ function Conversation({
   const [older, setOlder] = useState(false);
   const [tick, setTick] = useState(0);
   const [remoteTypingUntil, setRemoteTypingUntil] = useState(0);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [stagedFile, setStagedFile] = useState<StagedFile | null>(null);
   const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
 
   const scroll = useRef<HTMLDivElement>(null);
   const bottom = useRef(true);
   const fileInput = useRef<HTMLInputElement>(null);
+  const attachWrapRef = useRef<HTMLDivElement>(null);
   const lastTyping = useRef(0);
   const lastTypingBroadcast = useRef(0);
   const channelRef = useRef<any>(null);
@@ -919,6 +921,27 @@ function Conversation({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pdfPreview]);
+
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (attachWrapRef.current && !attachWrapRef.current.contains(e.target as Node)) {
+        setAttachMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setAttachMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [attachMenuOpen]);
 
   useEffect(() => {
     try {
@@ -1526,9 +1549,9 @@ function Conversation({
                 String(a?.id || '').localeCompare(String(b?.id || ''))
             );
 
-            let lastOutgoingIdx = -1;
+            let lastMessageIdx = -1;
             timelineItems.forEach((it: Row, i: number) => {
-              if (it.kind === 'message' && it.sender_id === userId) lastOutgoingIdx = i;
+              if (it.kind === 'message') lastMessageIdx = i;
             });
 
             return timelineItems.map((m: Row, idx: number) => {
@@ -1550,7 +1573,7 @@ function Conversation({
               const showReceipt =
                 m.kind === 'message' &&
                 isOutgoing &&
-                (idx === lastOutgoingIdx ||
+                (idx === lastMessageIdx ||
                   m.local_state === 'sending' ||
                   m.local_state === 'failed');
 
@@ -1777,16 +1800,44 @@ function Conversation({
                 if (f) stageFile(f);
               }}
             />
-            <button
-              type="button"
-              className="icon-button"
-              disabled={sending}
-              onClick={() => fileInput.current?.click()}
-              aria-label="Adjuntar documento PDF, DOCX o TXT"
-              title="Adjuntar documento PDF, DOCX o TXT"
-            >
-              <Paperclip size={20} />
-            </button>
+            <div className="chat-attach-wrap" ref={attachWrapRef}>
+              <button
+                type="button"
+                className={'icon-button ' + (attachMenuOpen ? 'is-active' : '')}
+                disabled={sending}
+                onClick={() => setAttachMenuOpen((v) => !v)}
+                aria-expanded={attachMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Adjuntar documento"
+                title="Adjuntar archivo"
+              >
+                <Paperclip size={19} />
+              </button>
+              {attachMenuOpen && (
+                <div className="chat-attach-popover" role="menu" aria-label="Opciones de adjunto">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="chat-attach-option"
+                    onClick={() => {
+                      setAttachMenuOpen(false);
+                      fileInput.current?.click();
+                    }}
+                  >
+                    <span className="chat-attach-option-icon">
+                      <FileText size={16} />
+                    </span>
+                    <span className="chat-attach-option-text">
+                      <strong>Adjuntar documento</strong>
+                      <small>PDF, DOCX o TXT · Hasta 10 MB</small>
+                    </span>
+                  </button>
+                  <p className="chat-attach-hint">
+                    Los PDF muestran vista previa antes de enviarlos.
+                  </p>
+                </div>
+              )}
+            </div>
             <textarea
               value={text}
               rows={2}
@@ -1833,13 +1884,13 @@ function Conversation({
               <Send size={19} />
             </button>
           </form>
-          <small>
-            {sending
-              ? 'Enviando…'
-              : stagedFile
-              ? 'Revisa tu archivo antes de enviarlo · Presiona Enviar cuando estés listo'
-              : 'PDF, DOCX o TXT · Hasta 10 MB · Mayús + Enter para otra línea'}
-          </small>
+          {(sending || stagedFile) && (
+            <small>
+              {sending
+                ? 'Enviando…'
+                : 'Revisa tu archivo antes de enviarlo · Presiona Enviar cuando estés listo'}
+            </small>
+          )}
         </div>
       )}
       {pdfPreview &&
