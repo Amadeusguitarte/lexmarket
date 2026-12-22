@@ -20140,20 +20140,38 @@ body,
 .workspace-top {
   height: 68px;
   border-bottom: 1px solid var(--mj-border);
-  padding: 0 max(36px, calc((100% - 1168px) / 2));
+  padding: 0 32px;
 }
 
 .workspace-main {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1080px;
   margin-inline: auto;
-  padding: 28px 36px 116px;
+  padding: 28px 32px 116px;
 }
 
 .case-detail-root {
   width: 100%;
   max-width: 100%;
   margin-inline: auto;
+}
+
+/* True full-viewport horizontal centering (Instagram-inspired proportions) on desktop */
+@media (min-width: 1101px) {
+  .workspace-main,
+  .lawyer-dash-content {
+    width: min(1080px, 100%);
+    max-width: 1080px;
+    margin-left: max(0px, calc(50vw - 240px - 540px));
+    margin-right: auto;
+    padding-inline: 32px;
+  }
+
+  .workspace-top,
+  .lawyer-dash-topbar {
+    padding-left: calc(max(0px, 50vw - 240px - 540px) + 32px);
+    padding-right: max(32px, calc(100% - min(1080px, 100%) - max(0px, 50vw - 240px - 540px) + 32px));
+  }
 }
 
 /* Topbar Chevron Breadcrumb */
