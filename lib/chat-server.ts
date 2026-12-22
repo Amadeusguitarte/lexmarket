@@ -57,8 +57,8 @@ export async function chatApi(req:Request,path:string[],ctx:Context,readBody:(r:
    if(!c||!lawyer||lawyer.verification!=='verified')return null;
    const peer=profile.role==='lawyer'&&a.state!=='granted'?{name:'Cliente',avatar_url:null}:profile.role==='lawyer'?(result(await client.from('profiles').select('id,name,avatar_url').eq('id',c.owner_id).single())||{name:'Cliente',avatar_url:null}):(lawyer||{name:'Abogado',avatar_url:null});
    const peerId=profile.role==='lawyer'?c.owner_id:a.lawyer_id;
-   const [last,unread]=await Promise.all([client.from('messages').select('id,body,created_at,sender_id').eq('case_id',c.id).eq('lawyer_id',a.lawyer_id).order('created_at',{ascending:false}).limit(1),client.from('messages').select('id',{count:'exact',head:true}).eq('case_id',c.id).eq('lawyer_id',a.lawyer_id).neq('sender_id',user.id).is('read_at',null)]);
-   result(unread);return {...a,title:c.title,status:c.status,peer,peer_call_channel:callChannel(peerId),last:result(last)?.[0]||null,unread:unread.count||0};
+   const [last,unread,peerAct]=await Promise.all([client.from('messages').select('id,body,created_at,sender_id').eq('case_id',c.id).eq('lawyer_id',a.lawyer_id).order('created_at',{ascending:false}).limit(1),client.from('messages').select('id',{count:'exact',head:true}).eq('case_id',c.id).eq('lawyer_id',a.lawyer_id).neq('sender_id',user.id).is('read_at',null),client.from('chat_activity').select('last_seen_at').eq('case_id',c.id).eq('lawyer_id',a.lawyer_id).eq('user_id',peerId).maybeSingle()]);
+   result(unread);return {...a,title:c.title,status:c.status,peer,peer_call_channel:callChannel(peerId),peer_last_seen_at:peerAct.error?null:(peerAct.data?.last_seen_at||null),last:result(last)?.[0]||null,unread:unread.count||0};
   }));return json({self_call_channel:callChannel(user.id),items:items.filter(Boolean).sort((a,b)=>(b?.last?.created_at||b?.created_at||'').localeCompare(a?.last?.created_at||a?.created_at||''))});
  }
  const caseId=uuid.parse(path[1]),lawyerId=uuid.parse(path[2]),action=path[3],c=await chatThread(ctx,caseId,lawyerId);

@@ -21770,6 +21770,30 @@ body,
   font-weight: 600;
 }
 
+.dock-peer-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dock-peer-sub.is-online {
+  color: #1f7a4c;
+  font-weight: 500;
+}
+
+.dock-peer-sub.is-typing {
+  color: #6b2d3e;
+  font-weight: 600;
+}
+
+.dock-online-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22a06b;
+  flex-shrink: 0;
+}
+
 /* Attachment popover menu above paperclip icon */
 .chat-attach-wrap {
   position: relative;

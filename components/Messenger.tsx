@@ -71,6 +71,8 @@ type PeerDetail = {
   caseTitle?: string;
   peerCallChannel?: string;
   isTyping?: boolean;
+  isOnline?: boolean;
+  lastSeenAt?: string | null;
 };
 
 const threadCache = new Map<string, { value: Row; at: number }>();
@@ -91,6 +93,49 @@ const date = (s?: string) => {
     return '';
   }
 };
+const formatLastActive = (
+  lastSeenAt?: string | null,
+  isOnline?: boolean,
+  isTyping?: boolean
+) => {
+  if (isTyping) return 'Escribiendo…';
+  if (isOnline) return 'Activo ahora';
+  if (!lastSeenAt) return 'Sin actividad reciente';
+  try {
+    const d = new Date(lastSeenAt);
+    if (isNaN(d.getTime())) return 'Sin actividad reciente';
+    const diffMs = Date.now() - d.getTime();
+    if (diffMs < 90_000) return 'Activo ahora';
+    if (diffMs < 3_600_000) {
+      return 'Activo hace ' + Math.max(1, Math.floor(diffMs / 60_000)) + ' min';
+    }
+    if (diffMs < 86_400_000) {
+      return 'Activo hace ' + Math.floor(diffMs / 3_600_000) + ' h';
+    }
+    const now = new Date();
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    if (
+      d.getFullYear() === yest.getFullYear() &&
+      d.getMonth() === yest.getMonth() &&
+      d.getDate() === yest.getDate()
+    ) {
+      return 'Activo ayer';
+    }
+    const days = Math.floor(diffMs / 86_400_000);
+    if (days < 7) return 'Activo hace ' + days + ' d';
+    return (
+      'Últ. vez ' +
+      d.toLocaleDateString('es-CO', {
+        day: 'numeric',
+        month: 'short',
+      })
+    );
+  } catch {
+    return 'Sin actividad reciente';
+  }
+};
+
 const time = (s?: string) => {
   if (!s) return '';
   try {
@@ -195,6 +240,7 @@ export default function Messenger({
   const [minimized, setMinimized] = useState<string[]>([]);
   const [slots, setSlots] = useState(1);
   const [peerDetails, setPeerDetails] = useState<Record<string, PeerDetail>>({});
+  const [presenceTick, setPresenceTick] = useState(0);
   const [selfCallChannel, setSelfCallChannel] = useState('');
   const [activeCall, setActiveCall] = useState<CallSession | null>(null);
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
@@ -213,7 +259,9 @@ export default function Messenger({
         cur.avatar === info.avatar &&
         cur.caseTitle === info.caseTitle &&
         cur.peerCallChannel === info.peerCallChannel &&
-        cur.isTyping === info.isTyping
+        cur.isTyping === info.isTyping &&
+        cur.isOnline === info.isOnline &&
+        cur.lastSeenAt === info.lastSeenAt
       ) {
         return prev;
       }
@@ -245,6 +293,12 @@ export default function Messenger({
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
+
+  useEffect(() => {
+    if (!windows.length) return;
+    const id = setInterval(() => setPresenceTick((n) => n + 1), 30000);
+    return () => clearInterval(id);
+  }, [windows.length]);
 
   useEffect(() => {
     if (target) {
@@ -603,7 +657,16 @@ export default function Messenger({
             const detail = peerDetails[k];
             const peerName = detail?.name || i?.peer?.name || 'Conversación';
             const peerAvatar = detail?.avatar || i?.peer?.avatar_url;
-            const caseTitle = detail?.caseTitle || i?.title || '';
+            const fallbackLast = i?.last?.sender_id && i.last.sender_id !== userId ? i.last.created_at : null;
+            const peerLastSeen = detail?.lastSeenAt ?? i?.peer_last_seen_at ?? fallbackLast ?? null;
+            const peerOnline =
+              detail?.isOnline ??
+              Boolean(
+                presenceTick >= 0 &&
+                  peerLastSeen &&
+                  Date.now() - new Date(peerLastSeen).getTime() < 90000
+              );
+            const peerStatusLabel = formatLastActive(peerLastSeen, peerOnline, detail?.isTyping);
             return (
               <section key={k} className="dock-window">
                 <header
@@ -638,8 +701,16 @@ export default function Messenger({
                     >
                       <div className="dock-title-text-stack">
                         <strong className="dock-peer-name">{peerName}</strong>
-                        <small className="dock-peer-sub">
-                          {detail?.isTyping ? 'Escribiendo…' : caseTitle}
+                        <small
+                          className={
+                            'dock-peer-sub' +
+                            (detail?.isTyping ? ' is-typing' : peerOnline ? ' is-online' : '')
+                          }
+                        >
+                          {peerOnline && !detail?.isTyping && (
+                            <span className="dock-online-dot" aria-hidden="true" />
+                          )}
+                          {peerStatusLabel}
                         </small>
                       </div>
                       {i?.unread > 0 && <b className="unread-pill">{i?.unread}</b>}
@@ -1400,10 +1471,24 @@ function Conversation({
   const safeProposals: Row[] = Array.isArray(data?.proposals) ? data.proposals.filter(Boolean) : [];
   const safeActivity: Row[] = Array.isArray(data?.activity) ? data.activity.filter(Boolean) : [];
   const peerActivity = safeActivity.find((a: Row) => a.user_id !== userId);
-  const online =
-    peerActivity &&
-    peerActivity.last_seen_at &&
-    Date.now() - new Date(peerActivity.last_seen_at).getTime() < 65000;
+  let latestIncomingAt: string | null = null;
+  for (let idx = safeMessages.length - 1; idx >= 0; idx--) {
+    const m = safeMessages[idx];
+    if (m?.sender_id && m.sender_id !== userId && m.created_at) {
+      latestIncomingAt = m.created_at;
+      break;
+    }
+  }
+  const effectiveLastSeen: string | null = (() => {
+    const a = peerActivity?.last_seen_at || null;
+    const b = latestIncomingAt || null;
+    if (a && b) return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
+    return a || b;
+  })();
+  const online = Boolean(
+    peerActivity?.last_seen_at &&
+      Date.now() - new Date(peerActivity.last_seen_at).getTime() < 90000
+  );
   const typing =
     remoteTypingUntil > Date.now() ||
     Boolean(peerActivity?.typing_until && new Date(peerActivity.typing_until).getTime() > Date.now());
@@ -1416,9 +1501,19 @@ function Conversation({
         caseTitle: data.case?.title,
         peerCallChannel: data.peer_call_channel,
         isTyping: typing,
+        isOnline: online,
+        lastSeenAt: effectiveLastSeen,
       });
     }
-  }, [data?.peer?.name, data?.peer?.avatar_url, data?.case?.title, data?.peer_call_channel, typing]);
+  }, [
+    data?.peer?.name,
+    data?.peer?.avatar_url,
+    data?.case?.title,
+    data?.peer_call_channel,
+    typing,
+    online,
+    effectiveLastSeen,
+  ]);
 
   const triggerCall = (kind: CallKind) => {
     onStartCall?.(kind, {
@@ -1445,14 +1540,13 @@ function Conversation({
               <Avatar name={data.peer?.name || 'Conversación'} url={data.peer?.avatar_url} />
               <div>
                 <b>{data.peer?.name || 'Conversación'}</b>
-                <small>
-                  {typing
-                    ? 'Está escribiendo…'
-                    : online
-                    ? 'En esta conversación'
-                    : peerActivity?.last_seen_at
-                    ? 'Última actividad: ' + date(peerActivity.last_seen_at)
-                    : 'Aún no se ha conectado al chat'}
+                <small
+                  className={
+                    typing ? 'dock-peer-sub is-typing' : online ? 'dock-peer-sub is-online' : 'dock-peer-sub'
+                  }
+                >
+                  {online && !typing && <span className="dock-online-dot" aria-hidden="true" />}
+                  {formatLastActive(effectiveLastSeen, online, typing)}
                 </small>
               </div>
               {onStartCall && (
