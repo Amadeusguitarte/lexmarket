@@ -562,7 +562,7 @@ export default function Messenger({
         </section>
       )}
       {!assistantOpen && (
-        <div className="chat-dock">
+        <div className={'chat-dock ' + (open && visible.length === 0 ? 'dock-offset-inbox' : '')}>
           {windows.map((t) => {
             const k = key(t);
             const i = items.find((item) => key(item) === k);
