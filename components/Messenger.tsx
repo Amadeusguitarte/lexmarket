@@ -102,6 +102,45 @@ const time = (s?: string) => {
     return '';
   }
 };
+const formatSeparatorTime = (s?: string) => {
+  if (!s) return '';
+  try {
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfMsg = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((startOfToday - startOfMsg) / 86400000);
+    const t = time(s);
+    if (diffDays === 0) return t;
+    if (diffDays === 1) return `Ayer, ${t}`;
+    if (diffDays > 1 && diffDays < 7) {
+      const wd = new Intl.DateTimeFormat('es-CO', { weekday: 'short' }).format(d).replace(/\.$/, '');
+      return `${wd}, ${t}`;
+    }
+    const dm = new Intl.DateTimeFormat('es-CO', {
+      day: 'numeric',
+      month: 'short',
+      ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+    })
+      .format(d)
+      .replace(/\.$/, '');
+    return `${dm}, ${t}`;
+  } catch {
+    return '';
+  }
+};
+const isSameCalendarDay = (a?: string, b?: string) => {
+  if (!a || !b) return false;
+  const da = new Date(a);
+  const db = new Date(b);
+  if (isNaN(da.getTime()) || isNaN(db.getTime())) return false;
+  return (
+    da.getFullYear() === db.getFullYear() &&
+    da.getMonth() === db.getMonth() &&
+    da.getDate() === db.getDate()
+  );
+};
 const formatSize = (bytes: number) => {
   const b = Number(bytes) || 0;
   if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + ' MB';
@@ -680,10 +719,11 @@ export default function Messenger({
           })}
         </div>
       )}
-      {/* Zone B: Minimized chats stacked vertically as circular Chat Heads on far right edge (Facebook style) */}
+      {/* Zone B: Minimized chats stacked vertically as circular Chat Heads on far right edge (hidden when Mensajes inbox is open to avoid redundancy) */}
       {!assistantOpen && collapsedWindows.length > 0 && (
         <div
-          className={'chat-heads-rail ' + (open ? 'is-shifted' : '')}
+          className={'chat-heads-rail ' + (open ? 'is-hidden-by-inbox' : '')}
+          aria-hidden={open}
           aria-label="Conversaciones minimizadas"
         >
           {collapsedWindows.map((t) => {
@@ -1473,125 +1513,177 @@ function Conversation({
           </p>
         )}
         {data &&
-          [
-            ...outbox
-              .filter((m) => !safeMessages.some((n: Row) => n.id === m.id))
-              .map((m) => ({ ...m, kind: 'message' })),
-            ...safeMessages.map((m: Row) => ({ ...m, kind: 'message' })),
-            ...safeProposals.map((p: Row) => ({ ...p, kind: 'proposal' })),
-          ]
-            .sort(
+          (() => {
+            const timelineItems: Row[] = [
+              ...outbox
+                .filter((m) => !safeMessages.some((n: Row) => n.id === m.id))
+                .map((m) => ({ ...m, kind: 'message' })),
+              ...safeMessages.map((m: Row) => ({ ...m, kind: 'message' })),
+              ...safeProposals.map((p: Row) => ({ ...p, kind: 'proposal' })),
+            ].sort(
               (a: Row, b: Row) =>
                 String(a?.created_at || '').localeCompare(String(b?.created_at || '')) ||
                 String(a?.id || '').localeCompare(String(b?.id || ''))
-            )
-            .map((m: Row, idx: number) =>
-              m.kind === 'proposal' ? (
-                <article className="chat-offer" key={m.id || 'prop-' + idx}>
-                  <span className="overline">PROPUESTA DE ACOMPAÑAMIENTO</span>
-                  <h3>
-                    {money(m.amount)} <small>COP</small>
-                  </h3>
-                  <p className="preserve">{m.scope}</p>
-                  <details>
-                    <summary>Alcance y condiciones</summary>
-                    <p>
-                      <b>No incluye:</b> {m.exclusions}
-                    </p>
-                    <p>
-                      <b>Forma de pago:</b> {m.payment_terms}
-                    </p>
-                    <p>{m.days} días de trabajo estimados desde el inicio acordado.</p>
-                  </details>
-                  <small>
-                    {date(m.created_at)} ·{' '}
-                    {m.status === 'accepted'
-                      ? 'Elegida'
-                      : m.status === 'declined'
-                      ? 'Cerrada / reemplazada'
-                      : 'Por revisar'}
-                  </small>
-                  {data.owner && m.status === 'pending' && data.case?.status === 'published' && (
-                    <button className="button small" onClick={() => setAccept(m)}>
-                      Revisar y elegir
-                    </button>
-                  )}
-                </article>
-              ) : (
-                <article
-                  className={'chat-bubble ' + (m.sender_id === userId ? 'outgoing' : 'incoming')}
-                  key={m.id || m.created_at || 'msg-' + idx}
+            );
+
+            let lastOutgoingIdx = -1;
+            timelineItems.forEach((it: Row, i: number) => {
+              if (it.kind === 'message' && it.sender_id === userId) lastOutgoingIdx = i;
+            });
+
+            return timelineItems.map((m: Row, idx: number) => {
+              const prev = idx > 0 ? timelineItems[idx - 1] : null;
+              const prevTs = prev?.created_at ? new Date(prev.created_at).getTime() : 0;
+              const currTs = m.created_at ? new Date(m.created_at).getTime() : 0;
+              const showTimeDivider =
+                Boolean(m.created_at) &&
+                (!prev ||
+                  !isSameCalendarDay(prev.created_at, m.created_at) ||
+                  (currTs > 0 && prevTs > 0 && currTs - prevTs >= 15 * 60 * 1000));
+              const isGrouped =
+                !showTimeDivider &&
+                m.kind === 'message' &&
+                prev?.kind === 'message' &&
+                prev?.sender_id === m.sender_id;
+
+              const isOutgoing = m.sender_id === userId;
+              const showReceipt =
+                m.kind === 'message' &&
+                isOutgoing &&
+                (idx === lastOutgoingIdx ||
+                  m.local_state === 'sending' ||
+                  m.local_state === 'failed');
+
+              const itemKey = m.id || m.created_at || (m.kind === 'proposal' ? 'prop-' : 'msg-') + idx;
+
+              return (
+                <div
+                  key={itemKey}
+                  className={
+                    'chat-timeline-item ' +
+                    (m.kind === 'proposal'
+                      ? 'is-proposal'
+                      : isOutgoing
+                      ? 'is-outgoing'
+                      : 'is-incoming') +
+                    (isGrouped ? ' is-grouped' : '')
+                  }
                 >
-                  {m.attachment_id ? (
-                    (() => {
-                      const f = safeFiles.find((file: Row) => file.id === m.attachment_id);
-                      if (!f) return <span>Documento no disponible</span>;
-                      const pdf = isPdfFile(f.name, f.mime);
-                      return (
-                        <div className="chat-file-card">
-                          <button className="chat-file" onClick={() => void download(f)}>
-                            <FileText size={24} />
-                            <span>
-                              <b>{f.name}</b>
-                              <small>{formatSize(f.size)} · Descargar</small>
-                            </span>
-                            <Download size={17} />
-                          </button>
-                          {pdf && (
-                            <button
-                              type="button"
-                              className="chat-file-preview-btn"
-                              onClick={() => void openRemotePdf(f)}
-                            >
-                              <Eye size={13} />
-                              <span>Ver PDF</span>
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })()
+                  {showTimeDivider && (
+                    <div className="chat-time-divider" role="separator">
+                      <span>{formatSeparatorTime(m.created_at)}</span>
+                    </div>
+                  )}
+                  {m.kind === 'proposal' ? (
+                    <article className="chat-offer">
+                      <span className="overline">PROPUESTA DE ACOMPAÑAMIENTO</span>
+                      <h3>
+                        {money(m.amount)} <small>COP</small>
+                      </h3>
+                      <p className="preserve">{m.scope}</p>
+                      <details>
+                        <summary>Alcance y condiciones</summary>
+                        <p>
+                          <b>No incluye:</b> {m.exclusions}
+                        </p>
+                        <p>
+                          <b>Forma de pago:</b> {m.payment_terms}
+                        </p>
+                        <p>{m.days} días de trabajo estimados desde el inicio acordado.</p>
+                      </details>
+                      <small>
+                        {date(m.created_at)} ·{' '}
+                        {m.status === 'accepted'
+                          ? 'Elegida'
+                          : m.status === 'declined'
+                          ? 'Cerrada / reemplazada'
+                          : 'Por revisar'}
+                      </small>
+                      {data.owner && m.status === 'pending' && data.case?.status === 'published' && (
+                        <button className="button small" onClick={() => setAccept(m)}>
+                          Revisar y elegir
+                        </button>
+                      )}
+                    </article>
                   ) : (
-                    <p>{m.body}</p>
-                  )}
-                  <footer>
-                    <time title={date(m.created_at)}>{time(m.created_at)}</time>
-                    {m.sender_id === userId && (
-                      <span
-                        className={m.read_at ? 'read' : ''}
-                        title={
-                          m.read_at
-                            ? 'Leído ' + date(m.read_at)
-                            : m.delivered_at
-                            ? 'Entregado ' + date(m.delivered_at)
-                            : 'Guardado en el servidor'
-                        }
+                    <>
+                      <article
+                        className={'chat-bubble ' + (isOutgoing ? 'outgoing' : 'incoming')}
+                        title={date(m.created_at)}
                       >
-                        {m.local_state === 'sending' || m.local_state === 'failed' ? null : m.read_at ||
-                          m.delivered_at ? (
-                          <CheckCheck size={13} />
+                        {m.attachment_id ? (
+                          (() => {
+                            const f = safeFiles.find((file: Row) => file.id === m.attachment_id);
+                            if (!f) return <span>Documento no disponible</span>;
+                            const pdf = isPdfFile(f.name, f.mime);
+                            return (
+                              <div className="chat-file-card">
+                                <button className="chat-file" onClick={() => void download(f)}>
+                                  <FileText size={24} />
+                                  <span>
+                                    <b>{f.name}</b>
+                                    <small>{formatSize(f.size)} · Descargar</small>
+                                  </span>
+                                  <Download size={17} />
+                                </button>
+                                {pdf && (
+                                  <button
+                                    type="button"
+                                    className="chat-file-preview-btn"
+                                    onClick={() => void openRemotePdf(f)}
+                                  >
+                                    <Eye size={13} />
+                                    <span>Ver PDF</span>
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()
                         ) : (
-                          <Check size={13} />
-                        )}{' '}
-                        {m.local_state === 'sending'
-                          ? 'Enviando…'
-                          : m.local_state === 'failed'
-                          ? 'No enviado'
-                          : m.read_at
-                          ? 'Leído'
-                          : m.delivered_at
-                          ? 'Entregado'
-                          : 'Enviado'}
-                      </span>
-                    )}
-                  </footer>
-                  {m.local_state === 'failed' && (
-                    <button className="retry-message" onClick={() => void transmit(m)}>
-                      Reintentar envío
-                    </button>
+                          <p>{m.body}</p>
+                        )}
+                        {m.local_state === 'failed' && (
+                          <button className="retry-message" onClick={() => void transmit(m)}>
+                            Reintentar envío
+                          </button>
+                        )}
+                      </article>
+                      {showReceipt && (
+                        <div
+                          className={'chat-receipt ' + (m.read_at ? 'is-read' : '')}
+                          title={
+                            m.read_at
+                              ? 'Leído ' + date(m.read_at)
+                              : m.delivered_at
+                              ? 'Entregado ' + date(m.delivered_at)
+                              : date(m.created_at)
+                          }
+                        >
+                          {m.local_state === 'sending' || m.local_state === 'failed' ? null : m.read_at ||
+                            m.delivered_at ? (
+                            <CheckCheck size={12} />
+                          ) : (
+                            <Check size={12} />
+                          )}
+                          <span>
+                            {m.local_state === 'sending'
+                              ? 'Enviando…'
+                              : m.local_state === 'failed'
+                              ? 'No enviado'
+                              : m.read_at
+                              ? 'Leído'
+                              : m.delivered_at
+                              ? 'Entregado'
+                              : 'Enviado'}
+                          </span>
+                        </div>
+                      )}
+                    </>
                   )}
-                </article>
-              )
-            )}
+                </div>
+              );
+            });
+          })()}
         {typing && (
           <div className="chat-bubble incoming chat-typing-bubble" role="status" aria-live="polite" aria-label="Escribiendo">
             <span className="chat-typing-dots" aria-hidden="true">
