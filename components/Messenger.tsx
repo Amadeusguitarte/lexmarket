@@ -173,7 +173,8 @@ export default function Messenger({
         cur.name === info.name &&
         cur.avatar === info.avatar &&
         cur.caseTitle === info.caseTitle &&
-        cur.peerCallChannel === info.peerCallChannel
+        cur.peerCallChannel === info.peerCallChannel &&
+        cur.isTyping === info.isTyping
       ) {
         return prev;
       }
@@ -199,14 +200,11 @@ export default function Messenger({
   }, [userId]);
 
   useEffect(() => {
-    const resize = () =>
-      setSlots(
-        Math.max(1, Math.min(3, Math.floor((window.innerWidth - (open ? 440 : 380)) / 400)))
-      );
+    const resize = () => setSlots(window.innerWidth >= 1280 ? 2 : 1);
     resize();
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
-  }, [open]);
+  }, []);
 
   useEffect(() => {
     if (target) {
@@ -518,22 +516,23 @@ export default function Messenger({
   }
 
   const visible = windows.filter((t) => !minimized.includes(key(t))).slice(0, slots);
+  const collapsedWindows = windows.filter((t) => !visible.some((v) => key(v) === key(t)));
   const handleLauncherClick = () => {
     if (assistantOpen) {
       onOpen();
       return;
     }
+    if (open && visible.length === 0) {
+      onClose();
+      return;
+    }
     if (visible.length > 0) {
-      // Minimize open chat and reveal the Mensajes inbox cleanly in the same right-hand slot
+      // Minimize open chats to Chat Heads and open the Mensajes inbox
       setMinimized((prev) => Array.from(new Set([...prev, ...visible.map((v) => key(v))])));
       onOpen();
       return;
     }
-    if (open) {
-      onClose();
-    } else {
-      onOpen();
-    }
+    onOpen();
   };
 
   return (
@@ -561,118 +560,95 @@ export default function Messenger({
           </button>
         </section>
       )}
-      {!assistantOpen && (
-        <div className={'chat-dock ' + (open && visible.length === 0 ? 'dock-offset-inbox' : '')}>
-          {windows.map((t) => {
+      {/* Zone A: Open chat windows anchored flush at bottom edge, justified right -> growing left (Facebook style) */}
+      {!assistantOpen && visible.length > 0 && (
+        <div className="chat-dock">
+          {visible.map((t) => {
             const k = key(t);
             const i = items.find((item) => key(item) === k);
             const detail = peerDetails[k];
-            const collapsed = !visible.some((v) => key(v) === k);
             const peerName = detail?.name || i?.peer?.name || 'Conversación';
             const peerAvatar = detail?.avatar || i?.peer?.avatar_url;
             const caseTitle = detail?.caseTitle || i?.title || '';
             return (
-              <section key={k} className={'dock-window ' + (collapsed ? 'is-minimized' : '')}>
+              <section key={k} className="dock-window">
                 <header
                   className="messenger-heading dock-heading conversation-unified-header"
-                  title={collapsed ? 'Abrir conversación' : 'Minimizar conversación'}
+                  title="Minimizar conversación"
                   onClick={(e) => {
                     if ((e.target as HTMLElement).closest('button:not(.dock-title)')) return;
-                    if (collapsed) {
-                      setMinimized((m) => m.filter((x) => x !== k));
-                      onSelect(t);
-                    } else {
-                      setMinimized((m) => [...m, k]);
-                    }
+                    setMinimized((m) => (m.includes(k) ? m : [...m, k]));
                   }}
                 >
                   <div className="dock-heading-main">
-                    {!collapsed && (
-                      <button
-                        type="button"
-                        className="icon-button dock-back-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setWindows((w) => w.filter((x) => key(x) !== k));
-                          if (target && key(target) === k) onSelect(null);
-                          onOpen();
-                        }}
-                        aria-label="Volver a conversaciones"
-                        title="Volver a lista de mensajes"
-                      >
-                        <ArrowLeft size={18} />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="icon-button dock-back-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setWindows((w) => w.filter((x) => key(x) !== k));
+                        if (target && key(target) === k) onSelect(null);
+                        onOpen();
+                      }}
+                      aria-label="Volver a conversaciones"
+                      title="Volver a lista de mensajes"
+                    >
+                      <ArrowLeft size={17} />
+                    </button>
                     <Avatar name={peerName} url={peerAvatar} />
                     <button
                       type="button"
                       className="dock-title"
-                      aria-expanded={!collapsed}
+                      aria-expanded={true}
                       onClick={() => {
-                        if (collapsed) {
-                          setMinimized((m) => m.filter((x) => x !== k));
-                          onSelect(t);
-                        } else {
-                          setMinimized((m) => [...m, k]);
-                        }
+                        setMinimized((m) => (m.includes(k) ? m : [...m, k]));
                       }}
                     >
                       <div className="dock-title-text-stack">
                         <strong className="dock-peer-name">{peerName}</strong>
-                        {!collapsed && (
-                          <small className="dock-peer-sub">
-                            {detail?.isTyping ? 'Escribiendo…' : caseTitle}
-                          </small>
-                        )}
+                        <small className="dock-peer-sub">
+                          {detail?.isTyping ? 'Escribiendo…' : caseTitle}
+                        </small>
                       </div>
                       {i?.unread > 0 && <b className="unread-pill">{i?.unread}</b>}
                     </button>
                   </div>
                   <div className="dock-header-actions">
-                    {!collapsed && (
-                      <>
-                        <button
-                          type="button"
-                          className="icon-button call-action-btn"
-                          aria-label="Llamar por voz"
-                          title="Llamada de voz"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            startCall(t, 'audio');
-                          }}
-                        >
-                          <Phone size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button call-action-btn"
-                          aria-label="Iniciar videollamada"
-                          title="Videollamada"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            startCall(t, 'video');
-                          }}
-                        >
-                          <Video size={16} />
-                        </button>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      className="icon-button call-action-btn"
+                      aria-label="Llamar por voz"
+                      title="Llamada de voz"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startCall(t, 'audio');
+                      }}
+                    >
+                      <Phone size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button call-action-btn"
+                      aria-label="Iniciar videollamada"
+                      title="Videollamada"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startCall(t, 'video');
+                      }}
+                    >
+                      <Video size={16} />
+                    </button>
                     <button
                       type="button"
                       className="icon-button"
-                      aria-label={collapsed ? 'Expandir conversación' : 'Minimizar conversación'}
-                      title={collapsed ? 'Expandir conversación' : 'Minimizar conversación'}
+                      aria-label="Minimizar conversación"
+                      title="Minimizar conversación (Esc)"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (collapsed) {
-                          setMinimized((m) => m.filter((x) => x !== k));
-                          onSelect(t);
-                        } else {
-                          setMinimized((m) => [...m, k]);
-                        }
+                        setMinimized((m) => (m.includes(k) ? m : [...m, k]));
                       }}
                     >
-                      {collapsed ? <Maximize2 size={16} /> : <Minimize2 size={16} />}
+                      <Minimize2 size={15} />
                     </button>
                     <button
                       type="button"
@@ -685,30 +661,79 @@ export default function Messenger({
                         if (target && key(target) === k) onSelect(null);
                       }}
                     >
-                      <X size={17} />
+                      <X size={16} />
                     </button>
                   </div>
                 </header>
-                <div className="dock-body" hidden={collapsed}>
-                  {!collapsed && (
-                    <Conversation
-                      embeddedHeader
-                      target={t}
-                      userId={userId}
-                      initialItem={i}
-                      onBack={() => {
-                        setWindows((w) => w.filter((x) => key(x) !== k));
-                        if (target && key(target) === k) onSelect(null);
-                        onOpen();
-                      }}
-                      onPeerInfo={(info) => handlePeerInfo(k, info)}
-                      onRead={() => void load()}
-                      onCase={() => onCase(t.case_id)}
-                      onStartCall={(kind, info) => startCall(t, kind, info)}
-                    />
-                  )}
+                <div className="dock-body">
+                  <Conversation
+                    embeddedHeader
+                    target={t}
+                    userId={userId}
+                    initialItem={i}
+                    onBack={() => {
+                      setWindows((w) => w.filter((x) => key(x) !== k));
+                      if (target && key(target) === k) onSelect(null);
+                      onOpen();
+                    }}
+                    onPeerInfo={(info) => handlePeerInfo(k, info)}
+                    onRead={() => void load()}
+                    onCase={() => onCase(t.case_id)}
+                    onStartCall={(kind, info) => startCall(t, kind, info)}
+                  />
                 </div>
               </section>
+            );
+          })}
+        </div>
+      )}
+      {/* Zone B: Minimized chats stacked vertically as circular Chat Heads on far right edge (Facebook style) */}
+      {!assistantOpen && collapsedWindows.length > 0 && (
+        <div
+          className={'chat-heads-rail ' + (open && visible.length === 0 ? 'is-shifted' : '')}
+          aria-label="Conversaciones minimizadas"
+        >
+          {collapsedWindows.map((t) => {
+            const k = key(t);
+            const i = items.find((item) => key(item) === k);
+            const detail = peerDetails[k];
+            const peerName = detail?.name || i?.peer?.name || 'Conversación';
+            const peerAvatar = detail?.avatar || i?.peer?.avatar_url;
+            return (
+              <div key={k} className="dock-window is-minimized chat-head-item">
+                <button
+                  type="button"
+                  className="dock-title chat-head-btn"
+                  aria-expanded={false}
+                  aria-label={'Abrir conversación con ' + peerName}
+                  onClick={() => {
+                    setWindows((w) => [t, ...w.filter((x) => key(x) !== k)]);
+                    setMinimized((m) => m.filter((x) => x !== k));
+                    onSelect(t);
+                    if (open) onClose();
+                  }}
+                >
+                  <Avatar name={peerName} url={peerAvatar} />
+                  {i && i.unread > 0 && <b className="unread-pill chat-head-unread">{i.unread}</b>}
+                </button>
+                <span className="chat-head-tooltip" aria-hidden="true">
+                  {peerName}
+                </span>
+                <button
+                  type="button"
+                  className="chat-head-close"
+                  aria-label={'Cerrar chat con ' + peerName}
+                  title="Cerrar"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setWindows((w) => w.filter((x) => key(x) !== k));
+                    setMinimized((m) => m.filter((x) => x !== k));
+                    if (target && key(target) === k) onSelect(null);
+                  }}
+                >
+                  <X size={11} strokeWidth={2.5} />
+                </button>
+              </div>
             );
           })}
         </div>
