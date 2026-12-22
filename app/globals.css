@@ -18361,10 +18361,31 @@ input.auth-input-control.with-trailing {
 }
 .call-avatar-ring {
   display: inline-flex;
-  padding: 8px;
+  padding: 0;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  margin-bottom: 12px;
+  border: 0;
+  margin-bottom: 14px;
+}
+.call-avatar-ring .avatar,
+.incoming-call-peer .avatar {
+  border-radius: 50% !important;
+  border: 0 !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.call-avatar-ring .avatar.large {
+  width: 88px;
+  height: 88px;
+  font-size: 34px;
+}
+.call-stage.is-pip-stage .call-avatar-ring .avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
+}
+.incoming-call-peer .avatar.large {
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
 }
 .call-avatar-ring.pulsing {
   animation: call-pulse 1.8s ease-out infinite;
