@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Maximize2,
   Mic,
@@ -8,6 +9,7 @@ import {
   Phone,
   PhoneIncoming,
   PhoneOff,
+  PictureInPicture2,
   Video,
   VideoOff,
   Volume2,
@@ -120,7 +122,7 @@ export function IncomingCallBanner({
     return startTone('incoming');
   }, [call.callId]);
 
-  return (
+  const banner = (
     <aside className="incoming-call-banner" role="alertdialog" aria-label="Llamada entrante">
       <div className="incoming-call-head">
         <span className="incoming-call-badge">
@@ -158,6 +160,9 @@ export function IncomingCallBanner({
       </div>
     </aside>
   );
+
+  if (typeof document === 'undefined') return banner;
+  return createPortal(banner, document.body);
 }
 
 export default function CallOverlay({
@@ -177,8 +182,10 @@ export default function CallOverlay({
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(session.kind !== 'video');
   const [remoteHasVideo, setRemoteHasVideo] = useState(false);
-  const [minimized, setMinimized] = useState(false);
+  const [viewMode, setViewMode] = useState<'stage' | 'expanded' | 'pip'>('stage');
   const [elapsed, setElapsed] = useState(0);
+  const minimized = viewMode === 'pip';
+  const expanded = viewMode === 'expanded';
 
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
@@ -214,7 +221,20 @@ export default function CallOverlay({
 
   useEffect(() => {
     attachStreams();
-  }, [minimized, cameraOff, remoteHasVideo, phase]);
+  }, [viewMode, cameraOff, remoteHasVideo, phase]);
+
+  // Escape minimizes centered/expanded call cleanly into floating mini PiP (never drops the call)
+  useEffect(() => {
+    if (viewMode === 'pip') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setViewMode('pip');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [viewMode]);
 
   useEffect(() => {
     if (phase !== 'connected') return;
@@ -608,9 +628,12 @@ export default function CallOverlay({
     }
   };
 
-  return (
+  const callCard = (
     <div
-      className={'call-overlay ' + (minimized ? 'is-minimized' : '')}
+      className={
+        'call-overlay ' +
+        (minimized ? 'is-minimized' : expanded ? 'is-expanded' : 'is-stage')
+      }
       role="dialog"
       aria-label={session.kind === 'video' ? 'Videollamada en curso' : 'Llamada en curso'}
     >
@@ -627,57 +650,66 @@ export default function CallOverlay({
           </div>
         </div>
         <div className="call-header-actions">
+          {!minimized && (
+            <button
+              type="button"
+              className="call-icon-btn"
+              onClick={() => setViewMode(expanded ? 'stage' : 'expanded')}
+              aria-label={expanded ? 'Tamaño normal' : 'Agrandar videollamada'}
+              title={expanded ? 'Tamaño normal' : 'Agrandar pantalla'}
+            >
+              {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </button>
+          )}
           <button
             type="button"
             className="call-icon-btn"
-            onClick={() => setMinimized((m) => !m)}
-            aria-label={minimized ? 'Expandir llamada' : 'Minimizar llamada'}
-            title={minimized ? 'Expandir llamada' : 'Minimizar llamada'}
+            onClick={() => setViewMode(minimized ? 'stage' : 'pip')}
+            aria-label={minimized ? 'Volver a vista principal' : 'Minimizar a ventana flotante'}
+            title={minimized ? 'Expandir llamada' : 'Minimizar para ver documentos (Esc)'}
           >
-            {minimized ? <Maximize2 size={16} /> : <Minimize2 size={16} />}
+            {minimized ? <Maximize2 size={15} /> : <PictureInPicture2 size={15} />}
           </button>
         </div>
       </header>
 
-      {!minimized && (
-        <div className={'call-stage ' + (remoteHasVideo ? 'has-remote-video' : '')}>
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            className={'call-remote-video ' + (remoteHasVideo ? 'visible' : '')}
-          />
-          {!remoteHasVideo && (
-            <div className="call-avatar-stage">
-              <div className={'call-avatar-ring ' + (phase === 'ringing' || phase === 'connecting' ? 'pulsing' : '')}>
-                <Avatar name={session.peerName} url={session.peerAvatar} large />
-              </div>
-              <h3>{session.peerName}</h3>
-              <p className="call-status-label">
-                {phase === 'connected' ? (
-                  <>
-                    <Volume2 size={14} /> En llamada · {formatDuration(elapsed)}
-                  </>
-                ) : (
-                  statusText
-                )}
-              </p>
+      <div className={'call-stage ' + (remoteHasVideo ? 'has-remote-video' : '') + (minimized ? ' is-pip-stage' : '')}>
+        <video
+          ref={remoteVideoRef}
+          autoPlay
+          playsInline
+          className={'call-remote-video ' + (remoteHasVideo ? 'visible' : '')}
+        />
+        {!remoteHasVideo && (
+          <div className="call-avatar-stage">
+            <div className={'call-avatar-ring ' + (phase === 'ringing' || phase === 'connecting' ? 'pulsing' : '')}>
+              <Avatar name={session.peerName} url={session.peerAvatar} large={!minimized} />
             </div>
-          )}
+            {!minimized && <h3>{session.peerName}</h3>}
+            <p className="call-status-label">
+              {phase === 'connected' ? (
+                <>
+                  <Volume2 size={14} /> En llamada · {formatDuration(elapsed)}
+                </>
+              ) : (
+                statusText
+              )}
+            </p>
+          </div>
+        )}
 
-          {!cameraOff && (
-            <div className="call-local-pip">
-              <video ref={localVideoRef} autoPlay playsInline muted />
-            </div>
-          )}
+        {!cameraOff && !minimized && (
+          <div className="call-local-pip">
+            <video ref={localVideoRef} autoPlay playsInline muted />
+          </div>
+        )}
 
-          {errorText && (
-            <div className="call-error-banner" role="alert">
-              {errorText}
-            </div>
-          )}
-        </div>
-      )}
+        {errorText && (
+          <div className="call-error-banner" role="alert">
+            {errorText}
+          </div>
+        )}
+      </div>
 
       <footer className="call-controls">
         <button
@@ -688,7 +720,7 @@ export default function CallOverlay({
           title={muted ? 'Activar micrófono' : 'Silenciar micrófono'}
           disabled={phase === 'ended'}
         >
-          {muted ? <MicOff size={19} /> : <Mic size={19} />}
+          {muted ? <MicOff size={18} /> : <Mic size={18} />}
         </button>
         <button
           type="button"
@@ -698,7 +730,7 @@ export default function CallOverlay({
           title={cameraOff ? 'Activar cámara' : 'Apagar cámara'}
           disabled={phase === 'ended'}
         >
-          {cameraOff ? <VideoOff size={19} /> : <Video size={19} />}
+          {cameraOff ? <VideoOff size={18} /> : <Video size={18} />}
         </button>
         <button
           type="button"
@@ -707,9 +739,18 @@ export default function CallOverlay({
           aria-label="Colgar llamada"
           title="Colgar llamada"
         >
-          <PhoneOff size={19} />
+          <PhoneOff size={18} />
         </button>
       </footer>
     </div>
   );
+
+  const rendered = minimized ? (
+    callCard
+  ) : (
+    <div className="call-overlay-backdrop">{callCard}</div>
+  );
+
+  if (typeof document === 'undefined') return rendered;
+  return createPortal(rendered, document.body);
 }

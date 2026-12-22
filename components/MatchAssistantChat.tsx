@@ -15,6 +15,7 @@ export interface MatchAssistantChatProps {
   subtitle?: string;
   chips?: string[];
   userRole?: 'client' | 'lawyer';
+  storageKey?: string;
   caseContext?: {
     caseTitle?: string;
     caseCategory?: string;
@@ -23,6 +24,43 @@ export interface MatchAssistantChatProps {
   onClose?: () => void;
   className?: string;
   isDockedLeft?: boolean;
+}
+
+const assistantMemoryCache = new Map<string, ChatMessage[]>();
+
+function loadPersistedAssistantMessages(key: string): ChatMessage[] | null {
+  const mem = assistantMemoryCache.get(key);
+  if (mem && mem.length > 0) return mem;
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      Array.isArray(parsed) &&
+      parsed.length > 0 &&
+      parsed.every(
+        (m: any) =>
+          m &&
+          typeof m.id === 'string' &&
+          (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string'
+      )
+    ) {
+      assistantMemoryCache.set(key, parsed);
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function savePersistedAssistantMessages(key: string, msgs: ChatMessage[]) {
+  const trimmed = msgs.slice(-40);
+  assistantMemoryCache.set(key, trimmed);
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(trimmed));
+  } catch {}
 }
 
 const DEFAULT_CLIENT_CHIPS = [
@@ -45,12 +83,14 @@ export default function MatchAssistantChat({
   subtitle = 'Te oriento sobre leyes colombianas, trámites y evaluación de propuestas.',
   chips,
   userRole = 'client',
+  storageKey,
   caseContext,
   onClose,
   className = '',
   isDockedLeft = false
 }: MatchAssistantChatProps) {
   const isClient = userRole === 'client';
+  const effectiveStorageKey = storageKey || `matchjuridico.assistant.v1.${userRole}`;
   const effectiveChips = chips && chips.length > 0 
     ? chips 
     : (isClient ? DEFAULT_CLIENT_CHIPS : DEFAULT_LAWYER_CHIPS);
@@ -59,18 +99,42 @@ export default function MatchAssistantChat({
     ? '¡Hola! Soy **MatchAsistente**, tu copiloto de inteligencia jurídica en **MatchJurídico**.\n\nEstoy aquí para guiarte en lenguaje claro sobre cómo funciona la justicia en Colombia, tus derechos, trámites (como tutelas, derechos de petición o demandas) y cómo revisar con calma las propuestas de los abogados.\n\n¿En qué te puedo orientar hoy?'
     : 'Hola, colega. Soy **MatchAsistente**, tu copiloto de inteligencia jurídica especializado en el marco normativo colombiano (CGP, CST, CPACA, Código Civil y Comercial).\n\n¿En qué consulta procesal, estrategia de honorarios o análisis de caso requieres apoyo técnico hoy?';
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    {
-      id: 'welcome-msg',
-      role: 'assistant',
-      content: initialWelcomeText,
-      createdAt: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
-    }
-  ]);
+  const makeWelcomeMessage = (): ChatMessage => ({
+    id: 'welcome-msg',
+    role: 'assistant',
+    content: initialWelcomeText,
+    createdAt: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+  });
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    return loadPersistedAssistantMessages(effectiveStorageKey) || [makeWelcomeMessage()];
+  });
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const timelineRef = useRef<HTMLDivElement>(null);
+
+  // Sync persisted messages whenever they change
+  useEffect(() => {
+    if (messages.length > 0) {
+      savePersistedAssistantMessages(effectiveStorageKey, messages);
+    }
+  }, [effectiveStorageKey, messages]);
+
+  // Press Escape to minimize floating MatchAsistente
+  useEffect(() => {
+    if (mode !== 'floating' || minimized) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.pdf-preview-backdrop, .editorial-modal-backdrop, .call-overlay-backdrop, dialog[open]')) {
+        return;
+      }
+      e.preventDefault();
+      setMinimized(true);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, minimized]);
 
   // Auto-scroll to bottom only after the user sends a message (keep initial welcome readable from top)
   useEffect(() => {
@@ -146,14 +210,21 @@ export default function MatchAssistantChat({
   };
 
   const handleReset = () => {
-    setMessages([
+    const fresh = [
       {
         id: 'welcome-msg-' + Date.now(),
-        role: 'assistant',
+        role: 'assistant' as const,
         content: initialWelcomeText,
         createdAt: new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
       }
-    ]);
+    ];
+    assistantMemoryCache.delete(effectiveStorageKey);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(effectiveStorageKey);
+      } catch {}
+    }
+    setMessages(fresh);
     setInput('');
   };
 

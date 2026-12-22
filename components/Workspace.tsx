@@ -412,6 +412,7 @@ export default function Workspace(props: WorkProps) {
           mode="floating"
           onClose={() => setAssistantOpen(false)}
           userRole={isLawyer ? 'lawyer' : 'client'}
+          storageKey={`matchjuridico.assistant.v1.${props.session.user.id}.${isLawyer ? 'lawyer' : 'client'}`}
           caseContext={
             activeCaseForAi
               ? {

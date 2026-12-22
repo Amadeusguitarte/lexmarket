@@ -70,6 +70,7 @@ type PeerDetail = {
   avatar?: string;
   caseTitle?: string;
   peerCallChannel?: string;
+  isTyping?: boolean;
 };
 
 const threadCache = new Map<string, { value: Row; at: number }>();
@@ -434,6 +435,34 @@ export default function Messenger({
     </div>
   );
 
+  // Press Escape to minimize active dock chat window (or close inbox popover if no chat is open)
+  useEffect(() => {
+    if (mode === 'page' || assistantOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (
+        document.querySelector(
+          '.pdf-preview-backdrop, .editorial-modal-backdrop, .call-overlay-backdrop, dialog[open]'
+        )
+      ) {
+        return;
+      }
+      const openKeys = windows.map((t) => key(t)).filter((k) => !minimized.includes(k));
+      if (openKeys.length > 0) {
+        e.preventDefault();
+        const activeKey = target && openKeys.includes(key(target)) ? key(target) : openKeys[0];
+        setMinimized((prev) => (prev.includes(activeKey) ? prev : [...prev, activeKey]));
+        return;
+      }
+      if (open) {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, assistantOpen, windows, minimized, target, open, onClose]);
+
   if (mode === 'page') {
     return (
       <>
@@ -583,8 +612,10 @@ export default function Messenger({
                     >
                       <div className="dock-title-text-stack">
                         <strong className="dock-peer-name">{peerName}</strong>
-                        {!collapsed && caseTitle && (
-                          <small className="dock-peer-sub">{caseTitle}</small>
+                        {!collapsed && (
+                          <small className="dock-peer-sub">
+                            {detail?.isTyping ? 'Escribiendo…' : caseTitle}
+                          </small>
                         )}
                       </div>
                       {i?.unread > 0 && <b className="unread-pill">{i?.unread}</b>}
@@ -774,6 +805,7 @@ function Conversation({
   const [accept, setAccept] = useState<Row | null>(null);
   const [older, setOlder] = useState(false);
   const [tick, setTick] = useState(0);
+  const [remoteTypingUntil, setRemoteTypingUntil] = useState(0);
   const [stagedFile, setStagedFile] = useState<StagedFile | null>(null);
   const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
 
@@ -781,6 +813,9 @@ function Conversation({
   const bottom = useRef(true);
   const fileInput = useRef<HTMLInputElement>(null);
   const lastTyping = useRef(0);
+  const lastTypingBroadcast = useRef(0);
+  const channelRef = useRef<any>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Row | null>(null);
   const readBusy = useRef(false);
   const active = useRef(true);
@@ -834,17 +869,6 @@ function Conversation({
         return next.length === list.length ? list : next;
       });
   }, [data]);
-
-  useEffect(() => {
-    if (data?.peer?.name) {
-      peerCallbackRef.current?.({
-        name: data.peer.name,
-        avatar: data.peer?.avatar_url,
-        caseTitle: data.case?.title,
-        peerCallChannel: data.peer_call_channel,
-      });
-    }
-  }, [data?.peer?.name, data?.peer?.avatar_url, data?.case?.title, data?.peer_call_channel]);
 
   async function markRead(d: Row) {
     if (
@@ -942,10 +966,28 @@ function Conversation({
     const channel = db
       ? db
           .channel('thread-' + target.case_id + '-' + target.lawyer_id)
+          .on('broadcast', { event: 'typing' }, ({ payload }: { payload?: any }) => {
+            if (!payload || payload.userId === userId) return;
+            if (typingTimeoutRef.current) {
+              clearTimeout(typingTimeoutRef.current);
+              typingTimeoutRef.current = null;
+            }
+            if (payload.isTyping) {
+              setRemoteTypingUntil(Date.now() + 4200);
+              typingTimeoutRef.current = setTimeout(() => {
+                setRemoteTypingUntil(0);
+              }, 4300);
+            } else {
+              setRemoteTypingUntil(0);
+            }
+          })
           .on(
             'postgres_changes',
             { event: '*', schema: 'public', table: 'messages', filter: 'case_id=eq.' + target.case_id },
-            () => void refresh()
+            () => {
+              setRemoteTypingUntil(0);
+              void refresh();
+            }
           )
           .on(
             'postgres_changes',
@@ -967,6 +1009,7 @@ function Conversation({
             if (status === 'SUBSCRIBED') void refresh();
           })
       : null;
+    channelRef.current = channel;
     const heartbeat = () => {
       if (document.visibilityState === 'visible' && document.hasFocus())
         void api(base + '/activity', 'POST', {}).catch(() => {});
@@ -978,7 +1021,7 @@ function Conversation({
         heartbeat();
       }
     }, 25000);
-    const clock = setInterval(() => setTick((t) => t + 1), 5000);
+    const clock = setInterval(() => setTick((t) => t + 1), 3000);
     const focus = () => {
       heartbeat();
       void refresh();
@@ -989,18 +1032,23 @@ function Conversation({
       active.current = false;
       clearInterval(poll);
       clearInterval(clock);
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
       window.removeEventListener('focus', focus);
       document.removeEventListener('visibilitychange', focus);
+      channelRef.current = null;
       if (db && channel) void db.removeChannel(channel);
     };
-  }, [base, refresh, target.case_id, target.lawyer_id]);
+  }, [base, refresh, target.case_id, target.lawyer_id, userId]);
 
   useEffect(() => {
     if (data) {
       if (bottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
       void markRead(data);
     }
-  }, [data, tick, outbox]);
+  }, [data, tick, outbox, remoteTypingUntil]);
 
   async function transmit(m: Row) {
     setOutbox((list) =>
@@ -1109,6 +1157,13 @@ function Conversation({
       setError('');
       try {
         sessionStorage.removeItem(draftKey);
+      } catch {}
+      try {
+        void channelRef.current?.send({
+          type: 'broadcast',
+          event: 'typing',
+          payload: { userId, isTyping: false },
+        });
       } catch {}
       bottom.current = true;
       void transmit(m);
@@ -1250,7 +1305,20 @@ function Conversation({
     peerActivity.last_seen_at &&
     Date.now() - new Date(peerActivity.last_seen_at).getTime() < 65000;
   const typing =
-    peerActivity?.typing_until && new Date(peerActivity.typing_until).getTime() > Date.now();
+    remoteTypingUntil > Date.now() ||
+    Boolean(peerActivity?.typing_until && new Date(peerActivity.typing_until).getTime() > Date.now());
+
+  useEffect(() => {
+    if (data?.peer?.name) {
+      peerCallbackRef.current?.({
+        name: data.peer.name,
+        avatar: data.peer?.avatar_url,
+        caseTitle: data.case?.title,
+        peerCallChannel: data.peer_call_channel,
+        isTyping: typing,
+      });
+    }
+  }, [data?.peer?.name, data?.peer?.avatar_url, data?.case?.title, data?.peer_call_channel, typing]);
 
   const triggerCall = (kind: CallKind) => {
     onStartCall?.(kind, {
@@ -1499,7 +1567,16 @@ function Conversation({
                 </article>
               )
             )}
-        {data && !outbox.length && !safeMessages.length && !safeProposals.length && (
+        {typing && (
+          <div className="chat-bubble incoming chat-typing-bubble" role="status" aria-live="polite" aria-label="Escribiendo">
+            <span className="chat-typing-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </div>
+        )}
+        {data && !outbox.length && !safeMessages.length && !safeProposals.length && !typing && (
           <div className="chat-empty">
             <h3>Un saludo abre el camino.</h3>
             <p>Hablen de lo que necesitan revisar, los tiempos y cómo les gustaría trabajar.</p>
@@ -1602,12 +1679,25 @@ function Conversation({
                 stagedFile ? 'Agrega un comentario opcional o envía el archivo…' : 'Escribe con confianza…'
               }
               onChange={(e) => {
-                setText(e.target.value);
+                const val = e.target.value;
+                setText(val);
                 try {
-                  sessionStorage.setItem(draftKey, e.target.value);
+                  sessionStorage.setItem(draftKey, val);
                 } catch {}
-                if (Date.now() - lastTyping.current > 4000) {
-                  lastTyping.current = Date.now();
+                const hasText = val.trim().length > 0;
+                const now = Date.now();
+                if (!hasText || now - lastTypingBroadcast.current > 1200) {
+                  lastTypingBroadcast.current = now;
+                  try {
+                    void channelRef.current?.send({
+                      type: 'broadcast',
+                      event: 'typing',
+                      payload: { userId, isTyping: hasText },
+                    });
+                  } catch {}
+                }
+                if (hasText && now - lastTyping.current > 3500) {
+                  lastTyping.current = now;
                   void api(base + '/activity', 'POST', { typing: true }).catch(() => {});
                 }
               }}
