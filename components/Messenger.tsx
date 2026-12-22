@@ -240,7 +240,7 @@ export default function Messenger({
 
   useEffect(() => {
     const resize = () =>
-      setSlots(window.innerWidth >= 1460 ? 3 : window.innerWidth >= 1040 ? 2 : 1);
+      setSlots(window.innerWidth >= 1500 ? 3 : window.innerWidth >= 1080 ? 2 : 1);
     resize();
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
@@ -878,6 +878,7 @@ function Conversation({
   const scroll = useRef<HTMLDivElement>(null);
   const bottom = useRef(true);
   const fileInput = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const attachWrapRef = useRef<HTMLDivElement>(null);
   const lastTyping = useRef(0);
   const lastTypingBroadcast = useRef(0);
@@ -891,6 +892,17 @@ function Conversation({
   const stagedUrlRef = useRef<string | null>(null);
   const pdfFetchAbortRef = useRef<AbortController | null>(null);
   peerCallbackRef.current = onPeerInfo;
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    if (!text) {
+      el.style.height = '32px';
+      return;
+    }
+    el.style.height = '32px';
+    el.style.height = Math.min(Math.max(el.scrollHeight, 32), 108) + 'px';
+  }, [text]);
 
   useEffect(() => {
     return () => {
@@ -1811,7 +1823,7 @@ function Conversation({
                 aria-label="Adjuntar documento"
                 title="Adjuntar archivo"
               >
-                <Paperclip size={19} />
+                <Paperclip size={17} />
               </button>
               {attachMenuOpen && (
                 <div className="chat-attach-popover" role="menu" aria-label="Opciones de adjunto">
@@ -1839,8 +1851,9 @@ function Conversation({
               )}
             </div>
             <textarea
+              ref={textareaRef}
               value={text}
-              rows={2}
+              rows={1}
               maxLength={4000}
               aria-label="Escribe un mensaje"
               placeholder={
@@ -1881,7 +1894,7 @@ function Conversation({
               disabled={sending || (!text.trim() && !stagedFile)}
               aria-label="Enviar mensaje"
             >
-              <Send size={19} />
+              <Send size={15} />
             </button>
           </form>
           {(sending || stagedFile) && (

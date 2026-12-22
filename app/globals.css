@@ -41,7 +41,7 @@ img{max-width:100%}
 .chat-dock > * {pointer-events:auto}
 .chat-dock.dock-offset-inbox{right:432px;max-width:calc(100vw - 452px)}
 @media(max-width:900px){.chat-dock,.chat-dock.dock-offset-inbox{right:26px;max-width:calc(100vw - 52px)}}
-.dock-window{width:min(328px,calc(100vw - 32px));flex:0 0 min(328px,calc(100vw - 32px));border:1px solid #e6ddd2;border-bottom:none;background:white;border-radius:14px 14px 0 0;box-shadow:0 -6px 32px rgba(38,28,30,0.16);overflow:hidden;display:flex;flex-direction:column;height:min(455px,calc(100dvh - 80px));transition:width .22s cubic-bezier(0.16,1,0.3,1),flex-basis .22s cubic-bezier(0.16,1,0.3,1),height .22s ease}
+.dock-window{width:min(344px,calc(100vw - 32px));flex:0 0 min(344px,calc(100vw - 32px));border:1px solid #e6ddd2;border-bottom:none;background:white;border-radius:14px 14px 0 0;box-shadow:0 -6px 32px rgba(38,28,30,0.16);overflow:hidden;display:flex;flex-direction:column;height:min(492px,calc(100dvh - 80px));transition:width .22s cubic-bezier(0.16,1,0.3,1),flex-basis .22s cubic-bezier(0.16,1,0.3,1),height .22s ease}
 .dock-window .conversation-unified-header{min-height:48px;padding:6px 10px}
 .dock-window .conversation-unified-header .avatar{width:32px;height:32px;border-radius:50%;font-size:13px}
 .dock-body{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -18772,15 +18772,40 @@ html {
 }
 
 .chat-compose-area {
+  padding: 8px 12px 10px;
   border-top-color: #ebe2d6;
 }
 
 .chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 40px;
+  padding: 3px 4px 3px 6px;
+  border-radius: 20px;
   background: #faf6ef;
   border-color: #e5dacb;
 }
 
+.chat-composer textarea {
+  font-size: 13.5px;
+  line-height: 20px;
+  padding: 6px 4px;
+  height: 32px;
+  min-height: 32px;
+  max-height: 108px;
+  overflow-y: auto;
+}
+
+.chat-composer .chat-attach-wrap .icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
 .chat-send {
+  width: 32px;
+  height: 32px;
   background: #6b2d3e;
   color: #ffffff;
 }
