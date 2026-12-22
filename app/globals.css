@@ -43,7 +43,7 @@ img{max-width:100%}
 @media(max-width:900px){.chat-dock,.chat-dock.dock-offset-inbox{right:26px;max-width:calc(100vw - 52px)}}
 .dock-window{width:min(344px,calc(100vw - 32px));flex:0 0 min(344px,calc(100vw - 32px));border:1px solid #e6ddd2;border-bottom:none;background:white;border-radius:14px 14px 0 0;box-shadow:0 -6px 32px rgba(38,28,30,0.16);overflow:hidden;display:flex;flex-direction:column;height:min(492px,calc(100dvh - 80px));transition:width .22s cubic-bezier(0.16,1,0.3,1),flex-basis .22s cubic-bezier(0.16,1,0.3,1),height .22s ease}
 .dock-window .conversation-unified-header{min-height:48px;padding:6px 10px}
-.dock-window .conversation-unified-header .avatar{width:32px;height:32px;border-radius:50%;font-size:13px}
+.dock-window .conversation-unified-header .avatar{width:34px;height:34px;border-radius:50%;font-size:13px}
 .dock-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .dock-body[hidden]{display:none !important}
 /* Facebook-style circular minimized Chat Heads stacked vertically on far right */
@@ -107,8 +107,8 @@ img{max-width:100%}
 .dock-back-btn:hover{background:#f0e6dc;color:#1a1617}
 .dock-title{background:none;border:0;padding:0;flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:8px;cursor:pointer}
 .dock-title-text-stack{display:flex;flex-direction:column;min-width:0;flex:1}
-.dock-peer-name{font-size:14px;font-weight:700;color:#241c1d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.dock-peer-sub{font-size:11px;color:#8c7e7f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-top:1px}
+.dock-peer-name{font-size:14px;font-weight:700;line-height:1.2;color:#241c1d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.dock-peer-sub{font-size:11px;line-height:1.25;color:#8c7e7f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-top:2px}
 .dock-header-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
 .dock-header-actions .icon-button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:transparent;border:0;color:#706365;cursor:pointer;transition:all .15s}
 .dock-header-actions .icon-button:hover{background:#f0e6dc;color:#1a1617}
@@ -14612,8 +14612,14 @@ input.auth-input-control.with-trailing {
 
 .lawyer-card-top {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.lawyer-card-top > .avatar {
+  width: 42px;
+  height: 42px;
+  margin-top: 1px;
 }
 
 .lawyer-photo-circle {
@@ -18682,6 +18688,14 @@ html {
    ========================================================================== */
 
 /* 1. Unify Avatars, Profile Photo Manager, Messenger & Floating Dock (Zero Legacy Purple) */
+.avatar,
+.avatar.large,
+.person-avatar,
+.person-avatar img,
+.header-user-avatar {
+  border-radius: 50% !important;
+}
+
 .avatar {
   background: #f1e6d8;
   color: #6b2d3e;
@@ -18735,7 +18749,15 @@ html {
 }
 
 .inbox-row {
+  align-items: flex-start;
+  padding: 14px 18px;
   border-bottom-color: #f0e8dd;
+}
+
+.inbox-row > .avatar {
+  width: 40px;
+  height: 40px;
+  margin-top: 2px;
 }
 
 .inbox-row:hover {
@@ -19825,7 +19847,7 @@ html {
 
 .candidate-identity {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   min-width: 0;
 }
@@ -19833,7 +19855,8 @@ html {
 .candidate-identity .avatar {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 50%;
+  margin-top: 2px;
   font-size: 16px;
 }
 
@@ -21502,7 +21525,7 @@ body,
 
 .invite-modal-lawyer-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 13px;
   min-width: 0;
 }
@@ -21510,7 +21533,8 @@ body,
 .invite-modal-avatar {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
+  border-radius: 50%;
+  margin-top: 2px;
   background: #0d4a42;
   color: #ffffff;
   display: inline-flex;
@@ -21610,7 +21634,7 @@ body,
 
 .case-chat-row-left {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-width: 0;
   flex: 1 1 300px;
@@ -21619,7 +21643,8 @@ body,
 .case-chat-row-avatar {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
+  border-radius: 50%;
+  margin-top: 1px;
   background: #0d4a42;
   color: #ffffff;
   display: inline-flex;
