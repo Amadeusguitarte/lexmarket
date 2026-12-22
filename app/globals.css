@@ -37,10 +37,8 @@ img{max-width:100%}
 .chat-bubble footer{padding:0;border:0;flex-wrap:nowrap}.chat-bubble footer>span{color:inherit;font-size:9px}
 /* Independent inbox, conversation dock, and full messaging workspace. */
 .chat-bubble.outgoing p,.chat-bubble.outgoing small,.chat-bubble.outgoing b,.chat-bubble.outgoing time,.chat-bubble.outgoing footer{color:#fff}.chat-bubble.incoming p{color:#241c1d}.retry-message{color:inherit;background:transparent;border:0;text-decoration:underline;margin-top:8px}
-.chat-dock{position:fixed;right:26px;bottom:86px;z-index:68;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;max-width:calc(100vw - 52px);pointer-events:none;transition:right .22s cubic-bezier(0.16,1,0.3,1)}
+.chat-dock{position:fixed;right:26px;bottom:86px;z-index:69;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;max-width:calc(100vw - 52px);pointer-events:none;transition:right .22s cubic-bezier(0.16,1,0.3,1)}
 .chat-dock > * {pointer-events:auto}
-.chat-dock.dock-offset-inbox{right:432px;max-width:calc(100vw - 456px)}
-@media(max-width:900px){.chat-dock.dock-offset-inbox{right:26px}}
 .dock-window{width:min(390px,calc(100vw - 32px));flex:0 0 min(390px,calc(100vw - 32px));border:1px solid #e6ddd2;background:white;border-radius:18px;box-shadow:0 14px 44px rgba(38,28,30,0.18);overflow:hidden;display:flex;flex-direction:column;height:min(540px,calc(100dvh - 115px));transition:width .22s cubic-bezier(0.16,1,0.3,1),flex-basis .22s cubic-bezier(0.16,1,0.3,1),height .22s ease}
 .dock-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .dock-body[hidden]{display:none !important}

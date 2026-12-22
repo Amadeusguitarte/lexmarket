@@ -289,6 +289,7 @@ export default function Messenger({
     setWindows((w) => [t, ...w.filter((x) => key(x) !== key(t))]);
     setMinimized((m) => m.filter((k) => k !== key(t)));
     onSelect(t);
+    if (mode !== 'page' && open) onClose();
   };
 
   const startCall = (t: ChatTarget, kind: CallKind, extra?: Partial<PeerDetail>) => {
@@ -522,6 +523,12 @@ export default function Messenger({
       onOpen();
       return;
     }
+    if (visible.length > 0) {
+      // Minimize open chat and reveal the Mensajes inbox cleanly in the same right-hand slot
+      setMinimized((prev) => Array.from(new Set([...prev, ...visible.map((v) => key(v))])));
+      onOpen();
+      return;
+    }
     if (open) {
       onClose();
     } else {
@@ -540,7 +547,7 @@ export default function Messenger({
         <span>Mensajes</span>
         {unread > 0 && <b>{unread}</b>}
       </button>
-      {!assistantOpen && open && (
+      {!assistantOpen && open && visible.length === 0 && (
         <section className="messenger inbox-popover">
           <header className="messenger-heading">
             <b>Mensajes</b>
@@ -555,7 +562,7 @@ export default function Messenger({
         </section>
       )}
       {!assistantOpen && (
-        <div className={'chat-dock ' + (open ? 'dock-offset-inbox' : '')}>
+        <div className="chat-dock">
           {windows.map((t) => {
             const k = key(t);
             const i = items.find((item) => key(item) === k);
