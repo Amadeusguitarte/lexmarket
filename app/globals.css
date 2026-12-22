@@ -39,7 +39,8 @@ img{max-width:100%}
 .chat-bubble.outgoing p,.chat-bubble.outgoing small,.chat-bubble.outgoing b,.chat-bubble.outgoing time,.chat-bubble.outgoing footer{color:#fff}.chat-bubble.incoming p{color:#241c1d}.retry-message{color:inherit;background:transparent;border:0;text-decoration:underline;margin-top:8px}
 .chat-dock{position:fixed;right:396px;bottom:0;z-index:69;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;max-width:calc(100vw - 416px);pointer-events:none;transition:right .22s cubic-bezier(0.16,1,0.3,1)}
 .chat-dock > * {pointer-events:auto}
-@media(max-width:900px){.chat-dock{right:26px;max-width:calc(100vw - 52px)}}
+.chat-dock.dock-offset-inbox{right:432px;max-width:calc(100vw - 452px)}
+@media(max-width:900px){.chat-dock,.chat-dock.dock-offset-inbox{right:26px;max-width:calc(100vw - 52px)}}
 .dock-window{width:min(328px,calc(100vw - 32px));flex:0 0 min(328px,calc(100vw - 32px));border:1px solid #e6ddd2;border-bottom:none;background:white;border-radius:14px 14px 0 0;box-shadow:0 -6px 32px rgba(38,28,30,0.16);overflow:hidden;display:flex;flex-direction:column;height:min(455px,calc(100dvh - 80px));transition:width .22s cubic-bezier(0.16,1,0.3,1),flex-basis .22s cubic-bezier(0.16,1,0.3,1),height .22s ease}
 .dock-window .conversation-unified-header{min-height:48px;padding:6px 10px}
 .dock-window .conversation-unified-header .avatar{width:32px;height:32px;border-radius:50%;font-size:13px}
@@ -20138,12 +20139,20 @@ body,
 .workspace-top {
   height: 68px;
   border-bottom: 1px solid var(--mj-border);
-  padding: 0 36px;
+  padding: 0 max(36px, calc((100% - 1168px) / 2));
 }
 
 .workspace-main {
+  width: 100%;
   max-width: 1240px;
+  margin-inline: auto;
   padding: 28px 36px 116px;
+}
+
+.case-detail-root {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
 }
 
 /* Topbar Chevron Breadcrumb */

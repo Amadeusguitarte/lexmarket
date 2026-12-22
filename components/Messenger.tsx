@@ -200,7 +200,8 @@ export default function Messenger({
   }, [userId]);
 
   useEffect(() => {
-    const resize = () => setSlots(window.innerWidth >= 1280 ? 2 : 1);
+    const resize = () =>
+      setSlots(window.innerWidth >= 1460 ? 3 : window.innerWidth >= 1040 ? 2 : 1);
     resize();
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
@@ -522,17 +523,11 @@ export default function Messenger({
       onOpen();
       return;
     }
-    if (open && visible.length === 0) {
+    if (open) {
       onClose();
-      return;
-    }
-    if (visible.length > 0) {
-      // Minimize open chats to Chat Heads and open the Mensajes inbox
-      setMinimized((prev) => Array.from(new Set([...prev, ...visible.map((v) => key(v))])));
+    } else {
       onOpen();
-      return;
     }
-    onOpen();
   };
 
   return (
@@ -546,7 +541,7 @@ export default function Messenger({
         <span>Mensajes</span>
         {unread > 0 && <b>{unread}</b>}
       </button>
-      {!assistantOpen && open && visible.length === 0 && (
+      {!assistantOpen && open && (
         <section className="messenger inbox-popover">
           <header className="messenger-heading">
             <b>Mensajes</b>
@@ -560,9 +555,9 @@ export default function Messenger({
           </button>
         </section>
       )}
-      {/* Zone A: Open chat windows anchored flush at bottom edge, justified right -> growing left (Facebook style) */}
+      {/* Zone A: Multiple simultaneous open chat windows anchored flush at bottom edge, justified right -> growing left (Facebook style) */}
       {!assistantOpen && visible.length > 0 && (
-        <div className="chat-dock">
+        <div className={'chat-dock ' + (open ? 'dock-offset-inbox' : '')}>
           {visible.map((t) => {
             const k = key(t);
             const i = items.find((item) => key(item) === k);
@@ -586,12 +581,10 @@ export default function Messenger({
                       className="icon-button dock-back-btn"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setWindows((w) => w.filter((x) => key(x) !== k));
-                        if (target && key(target) === k) onSelect(null);
                         onOpen();
                       }}
-                      aria-label="Volver a conversaciones"
-                      title="Volver a lista de mensajes"
+                      aria-label="Ver todas las conversaciones"
+                      title="Abrir lista de mensajes"
                     >
                       <ArrowLeft size={17} />
                     </button>
@@ -690,7 +683,7 @@ export default function Messenger({
       {/* Zone B: Minimized chats stacked vertically as circular Chat Heads on far right edge (Facebook style) */}
       {!assistantOpen && collapsedWindows.length > 0 && (
         <div
-          className={'chat-heads-rail ' + (open && visible.length === 0 ? 'is-shifted' : '')}
+          className={'chat-heads-rail ' + (open ? 'is-shifted' : '')}
           aria-label="Conversaciones minimizadas"
         >
           {collapsedWindows.map((t) => {
