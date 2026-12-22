@@ -76,6 +76,7 @@ img{max-width:100%}
 .chat-access-card p{font-size:12px;line-height:1.5}
 .notification-center{position:relative}
 .notification-popover{position:absolute;right:0;top:48px;width:min(370px,calc(100vw - 30px));background:white;border:1px solid #e2d6c7;border-radius:18px;box-shadow:0 12px 50px #2c222420;z-index:80;overflow:hidden}
+.notification-popover.is-portaled{position:fixed;z-index:950;max-height:calc(100dvh - 96px);display:flex;flex-direction:column;box-shadow:0 18px 54px rgba(36,28,29,0.22)}
 .notification-popover>div{max-height:450px;overflow:auto}
 .notification-popover>.text-button{margin:14px}
 .notification-row{display:block;width:100%;text-align:left;background:white;border:0;border-bottom:1px solid #efe6da;padding:16px}
