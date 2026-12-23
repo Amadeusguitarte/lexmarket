@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react';
 import { Search, Filter, ShieldCheck, ArrowLeft } from 'lucide-react';
 import LawyerCard, { type LawyerData } from './LawyerCard';
-import { SEED_FEATURED_LAWYERS } from '@/lib/lawyers';
 import { lawyerCategories } from '@/lib/shared';
 
 const directoryCache: Record<string, LawyerData[]> = {};
@@ -20,11 +19,9 @@ export default function LawyerDirectory({
   initialSearch?: string;
   initialCategory?: string;
 }) {
-  const cacheKey = embedded ? 'real' : 'all';
+  const cacheKey = 'real';
   const cachedList = directoryCache[cacheKey];
-  const [lawyers, setLawyers] = useState<LawyerData[]>(
-    cachedList || (embedded ? [] : SEED_FEATURED_LAWYERS)
-  );
+  const [lawyers, setLawyers] = useState<LawyerData[]>(cachedList || []);
   const [loading, setLoading] = useState(!cachedList);
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(() => {
@@ -72,9 +69,9 @@ export default function LawyerDirectory({
       if (qCity) setCity(qCity);
     }
     let active = true;
-    const key = embedded ? 'real' : 'all';
+    const key = 'real';
     if (!directoryCache[key]) setLoading(true);
-    fetch(embedded ? '/api/professionals?real_only=true' : '/api/professionals')
+    fetch('/api/professionals?real_only=true')
       .then(res => res.json())
       .then(data => {
         if (active) {

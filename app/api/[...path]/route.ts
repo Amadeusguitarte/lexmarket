@@ -229,10 +229,8 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
       });
     }
 
-    // Prefer real verified lawyers exclusively once at least one exists in DB
-    let all:any[]=dbProfiles.length>0
-      ? dbProfiles
-      : (realOnly ? [] : SEED_FEATURED_LAWYERS.map(s=>({...s,is_demo:true})));
+    // Always serve real verified lawyers from DB only (never demo/seed profiles)
+    let all:any[]=dbProfiles;
 
     const seen=new Set();
     all=all.filter(p=>{
