@@ -86,15 +86,6 @@ export default function LawyerCard({
                 .toUpperCase()}
             </div>
           )}
-          {lawyer.verification === 'verified' && (
-            <span
-              className="lawyer-avatar-verified-dot"
-              title="Abogado verificado ante el Consejo Superior de la Judicatura"
-              aria-label="Abogado verificado"
-            >
-              <ShieldCheck size={12} strokeWidth={2.4} />
-            </span>
-          )}
         </div>
 
         <div className="lawyer-head-text">
