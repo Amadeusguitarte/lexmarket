@@ -22023,6 +22023,53 @@ body,
   padding-top: 11px;
 }
 
+/* Public header auth actions hierarchy: Secondary "Iniciar sesión" + Primary "Registrarse" */
+.public-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.public-login-link {
+  background: transparent;
+  border: 0;
+  padding: 8px 12px;
+  border-radius: 20px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.public-login-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.public-register-btn {
+  background: #ffffff !important;
+  color: #52222f !important;
+  border: 1px solid #ffffff !important;
+  font-weight: 650 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18) !important;
+}
+
+.public-register-btn:hover:not(:disabled) {
+  background: #f9f2e8 !important;
+  color: #401925 !important;
+}
+
+.hero-visual-stage {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
 /* Public Header & Landing Mobile (<= 860px) */
 @media (max-width: 860px) {
   .landing,
@@ -22046,7 +22093,8 @@ body,
     gap: 10px;
   }
 
-  .public-header nav {
+  .public-header nav,
+  .public-header .public-login-link {
     display: none !important;
   }
 
@@ -22056,7 +22104,7 @@ body,
 
   .public-header .button.small {
     min-height: 36px;
-    padding: 7px 13px;
+    padding: 7px 14px;
     font-size: 12.5px;
     gap: 5px;
     flex-shrink: 0;
@@ -22129,75 +22177,159 @@ body,
     color: #6b2d3e;
   }
 
+  .public-mobile-auth-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #efe7dc;
+  }
+
   .public-mobile-cta {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     width: 100%;
-    padding: 13px 18px;
-    border-radius: 14px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 13px;
     background: #6b2d3e;
     color: #ffffff;
     font-size: 14.5px;
     font-weight: 600;
     text-decoration: none;
+    cursor: pointer;
+  }
+
+  .public-mobile-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 11px 18px;
+    border: 1px solid #dfd3c5;
+    border-radius: 13px;
+    background: #ffffff;
+    color: #241c1d;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* Cleanly framed architectural background watermark on mobile (no edge slicing) */
+  .hero .bg-drawing-1 {
+    left: 50% !important;
+    right: auto !important;
+    top: 8px !important;
+    width: min(340px, 88vw) !important;
+    transform: translateX(-50%);
+    opacity: 0.11 !important;
+  }
+
+  .hero .bg-drawing-2 {
+    display: none !important;
   }
 }
 
-/* Landing Hero Graphic Containment on Mobile (zero clipped floating pills) */
+/* Landing Hero 3-Folder Diorama — Proportional Compact Scale on Mobile */
 @media (max-width: 760px) {
   .hero {
     overflow: visible;
-    padding-bottom: 36px;
+    padding-bottom: 24px;
+    gap: 18px;
   }
 
-  .hero-visual {
+  .hero-visual-stage {
     width: 100%;
-    max-width: 390px;
-    margin-inline: auto;
-    padding: 16px 8px 34px;
+    height: 332px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: visible;
+    margin: 4px 0 4px;
+  }
+
+  .hero-visual-stage .hero-visual {
+    width: 580px !important;
+    max-width: none !important;
+    min-height: 500px !important;
+    flex-shrink: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    scale: 1 !important;
+    transform: scale(0.6) !important;
+    transform-origin: top center !important;
+  }
+
+  .hero-visual .layer-expediente {
+    left: 10px !important;
+    top: 108px !important;
+    width: 300px !important;
+  }
+
+  .hero-visual .layer-tutela {
+    right: 6px !important;
+    top: 102px !important;
+    width: 320px !important;
+  }
+
+  .hero-visual .layer-tu-caso-wrapper {
+    top: 22px !important;
+    width: 400px !important;
   }
 
   .hero-visual .floating-pill {
-    padding: 7px 11px;
-    font-size: 11px;
-    gap: 7px;
-    max-width: calc(100% - 16px);
+    padding: 8px 14px;
+    font-size: 12px;
+    gap: 8px;
+    max-width: none;
+    background: rgba(255, 255, 255, 0.88);
   }
 
   .hero-visual .floating-pill b {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .hero-visual .floating-pill span {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .hero-visual .fp-top-left {
-    left: 4px !important;
-    top: 4px !important;
+    left: 12px !important;
+    top: 26px !important;
     right: auto !important;
   }
 
   .hero-visual .fp-top-right {
-    right: 4px !important;
-    top: -12px !important;
+    right: 18px !important;
+    top: 4px !important;
     left: auto !important;
   }
 
   .hero-visual .fp-bottom-left {
-    left: 4px !important;
-    bottom: 48px !important;
+    left: 10px !important;
+    bottom: 54px !important;
     right: auto !important;
   }
 
   .hero-visual .fp-bottom-center {
     left: 50% !important;
     right: auto !important;
-    bottom: 2px !important;
+    bottom: -4px !important;
     transform: translateX(-50%) !important;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 410px) {
+  .hero-visual-stage {
+    height: 300px;
+  }
+
+  .hero-visual-stage .hero-visual {
+    transform: scale(0.54) !important;
   }
 }
 

@@ -17,12 +17,14 @@ export default function Landing({
   onStart,
   onLawyer,
   onLogin,
+  onRegister,
   onInfo,
   onInviteLawyer,
 }:{
   onStart:()=>void;
   onLawyer:()=>void;
   onLogin:()=>void;
+  onRegister?:()=>void;
   onInfo:(s:string)=>void;
   onInviteLawyer?:(lawyer:LawyerData)=>void;
 }) {
@@ -40,11 +42,14 @@ export default function Landing({
  }, []);
 
  return <div className="landing">
-  <PublicHeaderWrapper>
+  <PublicHeaderWrapper onLogin={onLogin} onRegister={onRegister || onStart}>
    <div className="public-header wrap">
     <a href="/" aria-label="MatchJurídico inicio"><Brand/></a>
     <nav aria-label="Principal"><a href="/abogados">Explorar Abogados</a><a href="/como-funciona">Cómo funciona</a><a href="/para-abogados">Para abogados</a><a href="#preguntas">Preguntas</a></nav>
-    <button className="button small outline" onClick={onLogin}>Entrar <ArrowRight size={15}/></button>
+    <div className="public-header-actions">
+     <button type="button" className="public-login-link" onClick={onLogin}>Iniciar sesión</button>
+     <button type="button" className="button small public-register-btn" onClick={onRegister || onStart}>Registrarse</button>
+    </div>
    </div>
   </PublicHeaderWrapper>
   <main>
@@ -64,6 +69,7 @@ export default function Landing({
       <div className="hero-note"><LockKeyhole size={15}/> Tú decides con quién compartir tus documentos.</div>
      </div>
      
+     <div className="hero-visual-stage">
      <div className="hero-visual" aria-label="Ejemplo ilustrativo de un espacio de caso">
       {/* Left Back Layer: Expediente folder image */}
       <img src="/hero/hero-expediente.png?v=3" className="hero-img layer-expediente" alt="Expediente legal" />
@@ -142,6 +148,7 @@ export default function Landing({
        <Laptop size={15} style={{color:'var(--purple)'}}/>
        <span>Justicia también en digital</span>
       </div>
+    </div>
     </div>
    </section>
 

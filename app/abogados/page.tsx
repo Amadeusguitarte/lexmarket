@@ -75,7 +75,10 @@ export default function AbogadosPage() {
           {session ? (
             <a href="/" className="button small">Mi espacio <ArrowRight size={15} /></a>
           ) : (
-            <a href="/?auth=login" className="button small outline">Entrar <ArrowRight size={15} /></a>
+            <div className="public-header-actions">
+              <a href="/?auth=login" className="public-login-link">Iniciar sesión</a>
+              <a href="/?auth=signup" className="button small public-register-btn">Registrarse</a>
+            </div>
           )}
         </div>
       </PublicHeaderWrapper>

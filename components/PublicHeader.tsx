@@ -6,6 +6,8 @@ import { ArrowRight, Menu, X } from 'lucide-react';
 interface PublicHeaderWrapperProps {
   children: React.ReactNode;
   className?: string;
+  onLogin?: () => void;
+  onRegister?: () => void;
 }
 
 const MOBILE_LINKS = [
@@ -19,6 +21,8 @@ const MOBILE_LINKS = [
 export function PublicHeaderWrapper({
   children,
   className = '',
+  onLogin,
+  onRegister,
 }: PublicHeaderWrapperProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -76,14 +80,50 @@ export function PublicHeaderWrapper({
                   </a>
                 ))}
               </div>
-              <a
-                href="/?auth=signup"
-                className="public-mobile-cta"
-                onClick={() => setMenuOpen(false)}
-              >
-                <span>Empezar mi caso</span>
-                <ArrowRight size={16} />
-              </a>
+              <div className="public-mobile-auth-actions">
+                {onRegister ? (
+                  <button
+                    type="button"
+                    className="public-mobile-cta"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onRegister();
+                    }}
+                  >
+                    <span>Registrarse</span>
+                    <ArrowRight size={16} />
+                  </button>
+                ) : (
+                  <a
+                    href="/?auth=signup"
+                    className="public-mobile-cta"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span>Registrarse</span>
+                    <ArrowRight size={16} />
+                  </a>
+                )}
+                {onLogin ? (
+                  <button
+                    type="button"
+                    className="public-mobile-login"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLogin();
+                    }}
+                  >
+                    Iniciar sesión
+                  </button>
+                ) : (
+                  <a
+                    href="/?auth=login"
+                    className="public-mobile-login"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Iniciar sesión
+                  </a>
+                )}
+              </div>
             </nav>
           </>
         )}

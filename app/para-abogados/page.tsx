@@ -71,9 +71,14 @@ export default function ParaAbogadosPage() {
               Mi espacio <ArrowRight size={15} />
             </Link>
           ) : (
-            <Link href="/?auth=login" className="button small outline">
-              Entrar <ArrowRight size={15} />
-            </Link>
+            <div className="public-header-actions">
+              <Link href="/?auth=login&role=lawyer" className="public-login-link">
+                Iniciar sesión
+              </Link>
+              <Link href="/?auth=signup&role=lawyer" className="button small public-register-btn">
+                Registrarse
+              </Link>
+            </div>
           )}
         </div>
       </PublicHeaderWrapper>

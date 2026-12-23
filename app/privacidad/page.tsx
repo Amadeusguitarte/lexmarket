@@ -42,9 +42,14 @@ export default function PrivacidadPage() {
             <Link href="/privacidad" className="active-nav">Privacidad</Link>
             <Link href="/#preguntas">Preguntas</Link>
           </nav>
-          <Link href="/?auth=login" className="button small outline">
-            Entrar <ArrowRight size={15} />
-          </Link>
+          <div className="public-header-actions">
+            <Link href="/?auth=login" className="public-login-link">
+              Iniciar sesión
+            </Link>
+            <Link href="/?auth=signup" className="button small public-register-btn">
+              Registrarse
+            </Link>
+          </div>
         </div>
       </PublicHeaderWrapper>
 
