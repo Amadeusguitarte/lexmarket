@@ -385,10 +385,18 @@ export default function ClientAdaptiveDashboard({
       ? 'Tu caso ya está activo de forma anónima. Revisa interesados, compara propuestas o invita especialistas.'
       : 'Retoma tu borrador cuando quieras y publícalo en pocos minutos para recibir propuestas.';
 
+  const greetingBlock = (
+    <div className="client-active-greeting">
+      <span className="mj-rubro">Mi expediente</span>
+      <h1>{firstName ? `Hola, ${firstName}` : 'Tu espacio legal'}</h1>
+      <p>{activeSubtitle}</p>
+    </div>
+  );
+
   return (
     <div className={`client-landing-root mode-${activeMode}`}>
-      {/* 1. HERO BANNER (New Users) OR ACTIVE-CASE-FIRST COMMAND HEADER (Returning Users) */}
-      {activeMode === 'empty' ? (
+      {/* 1. HERO BANNER (New Users only — active users get unified colonnade frame enclosing greeting + case card) */}
+      {activeMode === 'empty' && (
         <section className="client-hero-banner mj-portada" aria-label="Búsqueda y bienvenida">
           <div className="hero-content-left">
             <span className="mj-rubro">Directorio jurídico</span>
@@ -431,14 +439,6 @@ export default function ClientAdaptiveDashboard({
           </div>
 
         </section>
-      ) : (
-        <header className="client-active-command-header">
-          <div className="client-active-greeting">
-            <span className="mj-rubro">Mi expediente</span>
-            <h1>{firstName ? `Hola, ${firstName}` : 'Tu espacio legal'}</h1>
-            <p>{activeSubtitle}</p>
-          </div>
-        </header>
       )}
 
       {/* 2. ADAPTIVE REAL CONTENT */}
@@ -458,6 +458,7 @@ export default function ClientAdaptiveDashboard({
 
       {activeMode === 'draft' && (
         <DraftStateArea
+          greeting={greetingBlock}
           draft={activeDraft}
           draftItem={draftItem}
           lawyers={lawyers}
@@ -473,6 +474,7 @@ export default function ClientAdaptiveDashboard({
 
       {activeMode === 'published' && (
         <PublishedStateArea
+          greeting={greetingBlock}
           publishedCase={publishedCase || items[0] || null}
           lawyers={lawyers}
           lawyersLoaded={lawyersLoaded}
@@ -488,6 +490,7 @@ export default function ClientAdaptiveDashboard({
 
       {activeMode === 'in_progress' && (
         <InProgressStateArea
+          greeting={greetingBlock}
           inProgressCase={inProgressCase || items[0] || null}
           activity={realActivity}
           onOpenCase={onOpenCase}
@@ -615,6 +618,7 @@ function EmptyStateArea({
  * OPTION 2: Borrador en progreso
  * ========================================================================================= */
 function DraftStateArea({
+  greeting,
   draft,
   draftItem,
   lawyers,
@@ -626,6 +630,7 @@ function DraftStateArea({
   onExploreDirectory,
   onSelectArticle,
 }: {
+  greeting?: React.ReactNode;
   draft: any;
   draftItem?: Row;
   lawyers: RealLawyer[];
@@ -643,7 +648,9 @@ function DraftStateArea({
 
   return (
     <>
-      <div className="landing-status-box status-draft-stepper-box">
+      <section className="client-hero-frame">
+        {greeting}
+        <div className="landing-status-box status-draft-stepper-box">
         <div className="status-box-main-col">
           <div className="status-badge-inline">
             <span className="status-icon-dot-badge">
@@ -703,6 +710,7 @@ function DraftStateArea({
           </button>
         </div>
       </div>
+      </section>
 
       <div className="lawyers-assistant-split-row">
         <div className="lawyers-column-content">
@@ -762,6 +770,7 @@ function DraftStateArea({
  * OPTION 3: Caso en revisión o publicado (datos reales)
  * ========================================================================================= */
 function PublishedStateArea({
+  greeting,
   publishedCase,
   lawyers,
   lawyersLoaded,
@@ -773,6 +782,7 @@ function PublishedStateArea({
   onOpenAssistant,
   onSelectArticle,
 }: {
+  greeting?: React.ReactNode;
   publishedCase: Row | null;
   lawyers: RealLawyer[];
   lawyersLoaded: boolean;
@@ -792,7 +802,9 @@ function PublishedStateArea({
 
   return (
     <>
-      <div className="landing-status-box status-published-stepper-box">
+      <section className="client-hero-frame">
+        {greeting}
+        <div className="landing-status-box status-published-stepper-box">
         <div className="status-box-main-col">
           <span className="status-eyebrow-text">Tu caso más reciente</span>
           <div className="status-title-badge-row">
@@ -851,6 +863,7 @@ function PublishedStateArea({
           </button>
         </div>
       </div>
+      </section>
 
       <div className="lawyers-assistant-split-row">
         <div className="lawyers-column-content">
@@ -937,6 +950,7 @@ function PublishedStateArea({
  * OPTION 4: Caso en curso (100% datos reales del abogado elegido, hitos y documentos)
  * ========================================================================================= */
 function InProgressStateArea({
+  greeting,
   inProgressCase,
   activity,
   onOpenCase,
@@ -946,6 +960,7 @@ function InProgressStateArea({
   onOpenAssistant,
   onSelectArticle,
 }: {
+  greeting?: React.ReactNode;
   inProgressCase: Row | null;
   activity: Array<{ id: string; title: string; detail: string; time: string; caseId?: string }>;
   onOpenCase: (caseId: string) => void;
@@ -973,7 +988,9 @@ function InProgressStateArea({
 
   return (
     <>
-      <div className="landing-status-box in-progress-full-card">
+      <section className="client-hero-frame">
+        {greeting}
+        <div className="landing-status-box in-progress-full-card">
         <div className="in-progress-header-row">
           <div>
             <span className="status-eyebrow-text">Tu caso en curso</span>
@@ -1029,6 +1046,7 @@ function InProgressStateArea({
           </div>
         </div>
       </div>
+      </section>
 
       <div className="in-progress-details-grid">
         <div className="details-col left-details-col">
@@ -1464,35 +1482,68 @@ function RealLawyersGrid({
           );
         }
 
+        const bioText =
+          (l.bio || '').trim() ||
+          'Profesional verificado ante el Consejo Superior de la Judicatura para asesoría y representación jurídica.';
+        const headlineText = specs.slice(0, 2).join(' · ');
+
         return (
-          <div
+          <article
             key={l.id}
-            className={`lawyer-profile-card lawyer-light-card ${withActions ? 'has-actions' : ''}`}
-            onClick={!withActions ? goProfile : undefined}
-            style={!withActions ? { cursor: 'pointer' } : undefined}
+            className={`lawyer-profile-card lawyer-upwork-row ${withActions ? 'has-actions' : ''}`}
           >
-            <div className="lawyer-card-top">
-              <Avatar name={l.name} url={l.avatar_url} />
-              <div className="lawyer-title-info">
-                <div className="lawyer-name-verified">
-                  <button type="button" className="lawyer-name-link" onClick={goProfile}>
+            {/* Row 1: Avatar + Identity on left, Primary CTA on right */}
+            <div className="lawyer-upwork-top">
+              <div className="lawyer-upwork-identity" onClick={goProfile} style={{ cursor: 'pointer' }}>
+                <Avatar name={l.name} url={l.avatar_url} />
+                <div className="lawyer-upwork-title-col">
+                  <button type="button" className="lawyer-upwork-name" onClick={goProfile}>
                     {l.name}
                   </button>
-                  <span
-                    className="candidate-verified-pill"
-                    title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
-                  >
-                    <ShieldCheck size={11} /> Verificado
-                  </span>
-                </div>
-                <div className="rating-row">
-                  {hasRating && <Star size={12} className="star-gold" />}
-                  <span>{ratingText}</span>
+                  <p className="lawyer-upwork-headline">{headlineText}</p>
+                  <span className="lawyer-upwork-location">{l.city || 'Colombia'}</span>
                 </div>
               </div>
+
+              {withActions && (
+                <div className="lawyer-upwork-actions">
+                  <button
+                    type="button"
+                    className="button outline small lawyer-upwork-profile-btn"
+                    onClick={goProfile}
+                  >
+                    Ver perfil
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-burgundy small lawyer-upwork-invite-btn"
+                    onClick={() => {
+                      if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+                      else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+                      else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
+                      else onNavigate?.('messages');
+                    }}
+                  >
+                    Invitar al caso
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="lawyer-tags-row">
+            {/* Row 2: Trust signals & availability */}
+            <div className="lawyer-upwork-signals">
+              <span className="lawyer-upwork-verified">
+                <ShieldCheck size={14} /> Abogado verificado
+              </span>
+              <span className="lawyer-upwork-signal">
+                {hasRating && <Star size={13} className="star-gold" />}
+                <span>{ratingText}</span>
+              </span>
+              <span className="lawyer-upwork-signal">Virtual y presencial</span>
+            </div>
+
+            {/* Row 3: Specialty chips */}
+            <div className="lawyer-tags-row lawyer-upwork-chips">
               {specs.map((t) => (
                 <span key={t} className="lawyer-spec-tag">
                   {t}
@@ -1500,26 +1551,9 @@ function RealLawyersGrid({
               ))}
             </div>
 
-            <div className="lawyer-light-card-footer">
-              <span className="lawyer-light-meta">
-                {l.city || 'Colombia'} · Virtual / Presencial
-              </span>
-              {withActions && (
-                <button
-                  type="button"
-                  className="button button-burgundy small lawyer-light-invite-btn"
-                  onClick={() => {
-                    if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
-                    else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
-                    else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
-                    else onNavigate?.('messages');
-                  }}
-                >
-                  Invitar
-                </button>
-              )}
-            </div>
-          </div>
+            {/* Row 4: 2-line bio excerpt */}
+            <p className="lawyer-upwork-bio">{bioText}</p>
+          </article>
         );
       })}
     </div>
