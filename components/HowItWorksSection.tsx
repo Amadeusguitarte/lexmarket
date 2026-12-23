@@ -17,25 +17,25 @@ const STEPS: StepItem[] = [
     n: '01',
     index: 0,
     icon: FolderOpen,
-    title: 'Abre tu espacio',
-    text: 'Comparte lo que tienes y cuéntanos qué te gustaría resolver. Puedes ir sumando documentos después.',
-    tag: 'Sin compromiso inicial'
+    title: 'Cuéntanos tu caso',
+    text: 'Explica qué necesitas resolver y adjunta tus documentos de forma privada. Puedes sumar más después.',
+    tag: 'Sin compromiso'
   },
   {
     n: '02',
     index: 1,
     icon: Scale,
-    title: 'Conoce tus opciones',
-    text: 'Los abogados interesados te presentan una propuesta. Revisa su perfil, el alcance y los honorarios.',
-    tag: 'Propuestas y honorarios claros'
+    title: 'Recibe y compara propuestas',
+    text: 'Abogados verificados revisan tu resumen y te envían su alcance, tiempos y honorarios claros.',
+    tag: 'Honorarios claros'
   },
   {
     n: '03',
     index: 2,
     icon: HeartHandshake,
     title: 'Elige con quién avanzar',
-    text: 'Conversa, resuelve tus dudas y acuerda el acompañamiento que necesitas.',
-    tag: 'Acompañamiento a tu medida'
+    text: 'Conversa por chat o videollamada, resuelve tus dudas y confirma cuando estés listo.',
+    tag: 'A tu medida'
   }
 ];
 
@@ -105,14 +105,40 @@ export default function HowItWorksSection({ onStart }: HowItWorksSectionProps) {
         {/* Section Heading */}
         <div className="section-heading">
           <div>
-            <span className="overline">MENOS VUELTAS. MÁS CLARIDAD.</span>
-            <h2>De aquí, hacia adelante.</h2>
+            <span className="overline">CÓMO FUNCIONA</span>
+            <h2>Tres pasos para encontrar a tu abogado.</h2>
           </div>
           <p>
             Sin tener que contar la misma historia<br />
             una y otra vez.
           </p>
         </div>
+
+        {/* Clean Borderless Vertical Timeline for Mobile */}
+        <ol className="how-mobile-timeline" aria-label="Pasos para empezar">
+          {STEPS.map((step) => (
+            <li key={step.n} className="how-mobile-step">
+              <div className="how-mobile-rail" aria-hidden="true">
+                <span className="how-mobile-num">{step.index + 1}</span>
+                {step.index < STEPS.length - 1 && <span className="how-mobile-line" />}
+              </div>
+              <div className="how-mobile-copy">
+                <div className="how-mobile-title-row">
+                  <h3>{step.title}</h3>
+                  <span className="how-mobile-tag">{step.tag}</span>
+                </div>
+                <p>{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        {onStart && (
+          <div className="how-mobile-cta-wrap">
+            <button type="button" className="button" onClick={onStart}>
+              Empezar mi caso <ArrowRight size={17} />
+            </button>
+          </div>
+        )}
 
         {/* Timeline & Steps Interactive Wrapper */}
         <div

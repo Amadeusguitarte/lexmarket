@@ -22959,3 +22959,151 @@ body,
     padding: 16px 2px !important;
   }
 }
+
+/* ==========================================================================
+   HOW IT WORKS — BORDERLESS VERTICAL TIMELINE ON MOBILE (ZERO CARD BLOAT)
+   ========================================================================== */
+.how-mobile-timeline,
+.how-mobile-cta-wrap {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .how-section {
+    padding: 46px 0 52px !important;
+  }
+
+  .how-section .wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 18px !important;
+  }
+
+  .how-section .section-heading {
+    margin-bottom: 26px !important;
+    gap: 8px !important;
+    text-align: left !important;
+  }
+
+  .how-section .section-heading .overline {
+    margin-bottom: 6px;
+  }
+
+  .how-section .section-heading h2 {
+    font-size: 27px !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.025em !important;
+    margin: 0 !important;
+  }
+
+  .how-section .section-heading p {
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    margin: 2px 0 0 !important;
+  }
+
+  .how-section .section-heading p br {
+    display: none;
+  }
+
+  .how-interactive-wrapper {
+    display: none !important;
+  }
+
+  .how-mobile-timeline {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .how-mobile-step {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+  }
+
+  .how-mobile-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .how-mobile-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #6b2d3e;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(107, 45, 62, 0.22);
+  }
+
+  .how-mobile-line {
+    width: 1.5px;
+    flex: 1;
+    min-height: 26px;
+    background: #e1d4c5;
+    margin: 6px 0;
+  }
+
+  .how-mobile-copy {
+    padding-bottom: 24px;
+    min-width: 0;
+  }
+
+  .how-mobile-step:last-child .how-mobile-copy {
+    padding-bottom: 6px;
+  }
+
+  .how-mobile-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 2px 0 5px;
+  }
+
+  .how-mobile-copy h3 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #1f191a;
+    line-height: 1.25;
+  }
+
+  .how-mobile-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b2d3e;
+    background: #f5ebe0;
+    border-radius: 999px;
+    padding: 2px 9px;
+    line-height: 1.4;
+  }
+
+  .how-mobile-copy p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.52;
+    color: #5c5152;
+  }
+
+  .how-mobile-cta-wrap {
+    display: flex;
+    margin-top: 22px;
+  }
+
+  .how-mobile-cta-wrap .button {
+    width: 100%;
+    justify-content: center;
+    min-height: 46px;
+  }
+}
