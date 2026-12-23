@@ -222,14 +222,16 @@
     bottom: 22px !important;
   }
 
-  .chat-launcher > svg,
   .assistant-floating-launcher > svg {
+    display: none !important;
+  }
+
+  .chat-launcher > svg {
     flex-shrink: 0;
   }
 
   .chat-launcher > span,
-  .assistant-floating-launcher > span,
-  .assistant-floating-launcher .ai-launcher-pill {
+  .assistant-floating-launcher > span {
     display: inline-block;
     max-width: 0;
     opacity: 0;
@@ -241,6 +243,20 @@
       max-width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
       opacity 0.16s ease,
       padding 0.22s ease;
+  }
+
+  .assistant-floating-launcher .ai-launcher-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent !important;
+    color: #ffffff !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: background-color 0.2s ease, color 0.2s ease, padding 0.2s ease, font-size 0.2s ease;
   }
 
   .chat-launcher > b {
@@ -269,7 +285,7 @@
 
   .assistant-floating-launcher:hover,
   .assistant-floating-launcher:focus-visible {
-    padding: 0 14px 0 15px !important;
+    padding: 0 14px 0 16px !important;
     gap: 8px !important;
     transform: translateY(-2px);
   }
@@ -282,8 +298,9 @@
 
   .assistant-floating-launcher:hover .ai-launcher-pill,
   .assistant-floating-launcher:focus-visible .ai-launcher-pill {
-    max-width: 34px;
-    opacity: 1;
+    background: #ffffff !important;
+    color: #6b2d3e !important;
+    font-size: 11px !important;
     padding: 2px 7px !important;
   }
 
