@@ -23254,10 +23254,10 @@ body,
 
 .client-hero-frame :is(.status-published-stepper-box, .status-draft-stepper-box, .in-progress-full-card) {
   margin: 0 !important;
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(14px) saturate(120%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(120%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.58) !important;
+  backdrop-filter: blur(10px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
   border-radius: 16px !important;
   box-shadow: 0 8px 28px rgba(36, 28, 29, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
 }
