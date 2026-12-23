@@ -104,7 +104,7 @@ export default function AuthModal({
       ref={dialogRef}
       className="auth-editorial-dialog"
       onCancel={onClose}
-      aria-label={!isReset ? 'Crea tu cuenta' : 'Recupera tu acceso'}
+      aria-label={isLogin ? 'Iniciar sesión' : isReset ? 'Recupera tu acceso' : 'Crea tu cuenta'}
     >
       <div className="auth-editorial-container">
         {/* Close Button floating top-right */}
@@ -130,7 +130,12 @@ export default function AuthModal({
             <span className="auth-editorial-badge">TU ESPACIO EN MATCHJURÍDICO</span>
 
             <h2 className="auth-editorial-title">
-              {!isReset ? (
+              {isLogin ? (
+                <>
+                  Bienvenido de nuevo <br />
+                  <em>a tu espacio legal</em>
+                </>
+              ) : !isReset ? (
                 <>
                   Crea tu cuenta <br />
                   <em>y da el siguiente paso</em>
@@ -144,7 +149,11 @@ export default function AuthModal({
             </h2>
 
             <p className="auth-editorial-subtitle">
-              {currentRole === 'lawyer'
+              {isLogin
+                ? 'Accede a tus casos, conversaciones y propuestas en un solo lugar.'
+                : isReset
+                ? 'Ingresa tu correo y te enviaremos un enlace seguro para restablecer tu contraseña.'
+                : currentRole === 'lawyer'
                 ? 'Conéctate con clientes verificados, accede a expedientes estructurados y asegura tus honorarios por etapas.'
                 : 'Guarda tu caso, organiza tu información y conéctate con abogados verificados cuando estés listo.'}
             </p>
