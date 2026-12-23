@@ -22236,30 +22236,36 @@ body,
 /* Landing Hero 3-Folder Diorama — Proportional Compact Scale on Mobile */
 @media (max-width: 760px) {
   .hero {
+    grid-template-columns: minmax(0, 1fr) !important;
     overflow: visible;
     padding-bottom: 24px;
     gap: 18px;
   }
 
+  .hero > * {
+    min-width: 0;
+  }
+
   .hero-visual-stage {
+    position: relative;
     width: 100%;
-    height: 332px;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
+    min-width: 0;
+    height: 336px;
     overflow: visible;
-    margin: 4px 0 4px;
+    margin: 4px 0 8px;
   }
 
   .hero-visual-stage .hero-visual {
+    position: absolute !important;
+    left: 50% !important;
+    top: 0 !important;
     width: 580px !important;
     max-width: none !important;
     min-height: 500px !important;
-    flex-shrink: 0;
     margin: 0 !important;
     padding: 0 !important;
     scale: 1 !important;
-    transform: scale(0.6) !important;
+    transform: translateX(-50%) scale(0.6) !important;
     transform-origin: top center !important;
   }
 
@@ -22310,14 +22316,14 @@ body,
 
   .hero-visual .fp-bottom-left {
     left: 10px !important;
-    bottom: 54px !important;
+    bottom: 58px !important;
     right: auto !important;
   }
 
   .hero-visual .fp-bottom-center {
     left: 50% !important;
     right: auto !important;
-    bottom: -4px !important;
+    bottom: -18px !important;
     transform: translateX(-50%) !important;
     white-space: nowrap;
   }
@@ -22325,11 +22331,11 @@ body,
 
 @media (max-width: 410px) {
   .hero-visual-stage {
-    height: 300px;
+    height: 306px;
   }
 
   .hero-visual-stage .hero-visual {
-    transform: scale(0.54) !important;
+    transform: translateX(-50%) scale(0.54) !important;
   }
 }
 
