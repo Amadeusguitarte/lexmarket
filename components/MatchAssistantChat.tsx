@@ -360,7 +360,7 @@ export default function MatchAssistantChat({
           {!isCard && (
             <button
               type="button"
-              className="assistant-header-btn"
+              className="assistant-header-btn assistant-minimize-btn"
               onClick={(e) => {
                 e.stopPropagation();
                 setMinimized((m) => !m);

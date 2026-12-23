@@ -42,6 +42,7 @@ export default function LawyerSidebar({
   onHelp,
 }: LawyerSidebarProps) {
   return (
+    <>
     <aside className="lawyer-dash-sidebar">
       <div className="lawyer-sidebar-top">
         <div className="lawyer-sidebar-logo">
@@ -166,5 +167,53 @@ export default function LawyerSidebar({
         </button>
       </div>
     </aside>
+    <nav className="mobile-bottom-nav" aria-label="Navegación móvil de abogado">
+      <button
+        type="button"
+        className={activeMenu === 'inicio' ? 'is-active' : ''}
+        onClick={() => onNavigate('inicio')}
+      >
+        <Home size={20} />
+        <span>Inicio</span>
+      </button>
+      <button
+        type="button"
+        className={activeMenu === 'casos' ? 'is-active' : ''}
+        onClick={() => onNavigate('casos')}
+      >
+        <FileText size={20} />
+        <span>Casos</span>
+      </button>
+      <button
+        type="button"
+        className={activeMenu === 'propuestas' ? 'is-active' : ''}
+        onClick={() => onNavigate('propuestas')}
+      >
+        <MessageSquare size={20} />
+        <span>Propuestas</span>
+      </button>
+      <button
+        type="button"
+        className={activeMenu === 'mensajes' ? 'is-active' : ''}
+        onClick={() => onNavigate('mensajes')}
+      >
+        <span className="mobile-tab-icon-wrap">
+          <MessageCircle size={20} />
+          {Boolean(unreadMessages && unreadMessages > 0) && (
+            <b className="mobile-tab-badge">{unreadMessages > 9 ? '9+' : unreadMessages}</b>
+          )}
+        </span>
+        <span>Mensajes</span>
+      </button>
+      <button
+        type="button"
+        className={activeMenu === 'perfil' ? 'is-active' : ''}
+        onClick={() => onNavigate('perfil')}
+      >
+        <User size={20} />
+        <span>Perfil</span>
+      </button>
+    </nav>
+    </>
   );
 }

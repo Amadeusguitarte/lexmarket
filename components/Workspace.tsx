@@ -123,6 +123,26 @@ export default function Workspace(props: WorkProps) {
     return 1;
   });
   const [unreadMsgCount, setUnreadMsgCount] = useState<number>(0);
+  const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
+  const mobileAccountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileAccountOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (mobileAccountRef.current && !mobileAccountRef.current.contains(e.target as Node)) {
+        setMobileAccountOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileAccountOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileAccountOpen]);
   const [directorySearch, setDirectorySearch] = useState('');
   const [directoryCategory, setDirectoryCategory] = useState('');
   const [selectedLawyerId, setSelectedLawyerId] = useState('');
@@ -640,6 +660,39 @@ export default function Workspace(props: WorkProps) {
 
       <div className={'workspace' + (!isLawyer && view === 'welcome' && !caseId ? ' is-landing' : '')}>
         <header className="workspace-top">
+          <div className="mobile-top-left">
+            {caseId ? (
+              <button
+                type="button"
+                className="mobile-top-back"
+                onClick={() => {
+                  navigate(isLawyer ? 'marketplace' : 'cases', '');
+                  setRevision((n) => n + 1);
+                }}
+              >
+                <ArrowLeft size={18} />
+                <span>Volver</span>
+              </button>
+            ) : view === 'directory' && selectedLawyerId ? (
+              <button
+                type="button"
+                className="mobile-top-back"
+                onClick={() => setSelectedLawyerId('')}
+              >
+                <ArrowLeft size={18} />
+                <span>Abogados</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="mobile-top-brand"
+                aria-label="Inicio"
+                onClick={() => navigate('welcome')}
+              >
+                <Brand />
+              </button>
+            )}
+          </div>
           <div className="workspace-breadcrumb" aria-label="Ubicación actual">
             <span className="workspace-breadcrumb-root">
               {caseId
@@ -686,10 +739,27 @@ export default function Workspace(props: WorkProps) {
             )}
           </div>
           <div className="workspace-top-right">
-            {!isLawyer && (
+            {!isLawyer ? (
               <button type="button" className="lp-top-cta" onClick={() => setCreate(true)}>
                 <Plus size={15} />
-                {userCasesCache.length > 0 ? 'Nuevo caso' : 'Empezar mi caso'}
+                <span className="cta-label-desktop">
+                  {userCasesCache.length > 0 ? 'Nuevo caso' : 'Empezar mi caso'}
+                </span>
+                <span className="cta-label-mobile">Caso</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="icon-button mobile-only-ai-btn"
+                aria-label="Abrir MatchAsistente IA"
+                title="MatchAsistente IA"
+                onClick={() => {
+                  setChatOpen(false);
+                  setChatTarget(null);
+                  setAssistantOpen((v) => !v);
+                }}
+              >
+                <Sparkles size={19} />
               </button>
             )}
             <Notifications
@@ -700,13 +770,79 @@ export default function Workspace(props: WorkProps) {
                 else navigate('profile');
               }}
             />
-            <div
-              className="header-user-avatar"
-              onClick={() => navigate('profile')}
-              style={{ cursor: 'pointer' }}
-              title={isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}
-            >
-              <Avatar name={p.name} url={avatar} />
+            <div className="header-account-wrap" ref={mobileAccountRef}>
+              <button
+                type="button"
+                className="header-user-avatar"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+                    setMobileAccountOpen((v) => !v);
+                  } else {
+                    navigate('profile');
+                  }
+                }}
+                aria-expanded={mobileAccountOpen}
+                aria-label={isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}
+                title={isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}
+              >
+                <Avatar name={p.name} url={avatar} />
+              </button>
+              {mobileAccountOpen && (
+                <div className="mobile-account-popover" role="menu">
+                  <div className="mobile-account-head">
+                    <strong>{p.name}</strong>
+                    <small>{isLawyer ? 'Cuenta de abogado' : 'Cuenta de cliente'}</small>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMobileAccountOpen(false);
+                      if (isLawyer) handleGoToProfile(profileTargetStep);
+                      else navigate('profile');
+                    }}
+                  >
+                    <Settings size={16} />
+                    <span>{isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}</span>
+                  </button>
+                  {Boolean(me.admin) && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMobileAccountOpen(false);
+                        navigate('admin');
+                      }}
+                    >
+                      <ShieldCheck size={16} />
+                      <span>Administración</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMobileAccountOpen(false);
+                      props.onInfo('help');
+                    }}
+                  >
+                    <CircleHelp size={16} />
+                    <span>Centro de ayuda</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="is-danger"
+                    onClick={() => {
+                      setMobileAccountOpen(false);
+                      props.onLogout();
+                    }}
+                  >
+                    <LogOut size={16} />
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -1778,6 +1914,87 @@ export default function Workspace(props: WorkProps) {
             setCreate(true);
           }}
         />
+      )}
+      {!isLawyer && (
+        <nav className="mobile-bottom-nav" aria-label="Navegación principal móvil">
+          <button
+            type="button"
+            className={!assistantOpen && view === 'welcome' && !caseId ? 'is-active' : ''}
+            onClick={() => {
+              setAssistantOpen(false);
+              setChatOpen(false);
+              setChatTarget(null);
+              navigate('welcome');
+            }}
+          >
+            <Home size={20} />
+            <span>Inicio</span>
+          </button>
+          <button
+            type="button"
+            className={!assistantOpen && (view === 'cases' || Boolean(caseId)) ? 'is-active' : ''}
+            onClick={() => {
+              setAssistantOpen(false);
+              setChatOpen(false);
+              setChatTarget(null);
+              navigate('cases');
+            }}
+          >
+            <span className="mobile-tab-icon-wrap">
+              <FolderOpen size={20} />
+              {userCasesCache.length > 0 && (
+                <b className="mobile-tab-badge soft">{userCasesCache.length}</b>
+              )}
+            </span>
+            <span>Casos</span>
+          </button>
+          <button
+            type="button"
+            className={!assistantOpen && view === 'directory' && !caseId ? 'is-active' : ''}
+            onClick={() => {
+              setAssistantOpen(false);
+              setChatOpen(false);
+              setChatTarget(null);
+              setSelectedLawyerId('');
+              setDirectorySearch('');
+              setDirectoryCategory('');
+              navigate('directory');
+            }}
+          >
+            <Users size={20} />
+            <span>Abogados</span>
+          </button>
+          <button
+            type="button"
+            className={!assistantOpen && view === 'messages' && !caseId ? 'is-active' : ''}
+            onClick={() => {
+              setAssistantOpen(false);
+              setChatOpen(false);
+              setChatTarget(null);
+              navigate('messages');
+            }}
+          >
+            <span className="mobile-tab-icon-wrap">
+              <MessageCircle size={20} />
+              {unreadMsgCount > 0 && (
+                <b className="mobile-tab-badge">{unreadMsgCount > 9 ? '9+' : unreadMsgCount}</b>
+              )}
+            </span>
+            <span>Mensajes</span>
+          </button>
+          <button
+            type="button"
+            className={assistantOpen ? 'is-active' : ''}
+            onClick={() => {
+              setChatOpen(false);
+              setChatTarget(null);
+              setAssistantOpen((v) => !v);
+            }}
+          >
+            <Sparkles size={20} />
+            <span>Asistente</span>
+          </button>
+        </nav>
       )}
       {floatingDock}
     </div>

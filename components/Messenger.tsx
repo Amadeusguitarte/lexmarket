@@ -674,6 +674,7 @@ export default function Messenger({
                   title="Minimizar conversación"
                   onClick={(e) => {
                     if ((e.target as HTMLElement).closest('button:not(.dock-title)')) return;
+                    if (typeof window !== 'undefined' && window.innerWidth <= 768) return;
                     setMinimized((m) => (m.includes(k) ? m : [...m, k]));
                   }}
                 >
@@ -683,6 +684,10 @@ export default function Messenger({
                       className="icon-button dock-back-btn"
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+                          setWindows((w) => w.filter((x) => key(x) !== k));
+                          if (target && key(target) === k) onSelect(null);
+                        }
                         onOpen();
                       }}
                       aria-label="Ver todas las conversaciones"
@@ -696,6 +701,7 @@ export default function Messenger({
                       className="dock-title"
                       aria-expanded={true}
                       onClick={() => {
+                        if (typeof window !== 'undefined' && window.innerWidth <= 768) return;
                         setMinimized((m) => (m.includes(k) ? m : [...m, k]));
                       }}
                     >
@@ -743,7 +749,7 @@ export default function Messenger({
                     </button>
                     <button
                       type="button"
-                      className="icon-button"
+                      className="icon-button dock-minimize-btn"
                       aria-label="Minimizar conversación"
                       title="Minimizar conversación (Esc)"
                       onClick={(e) => {
