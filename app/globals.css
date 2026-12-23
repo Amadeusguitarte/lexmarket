@@ -22653,3 +22653,309 @@ body,
     z-index: 950 !important;
   }
 }
+
+/* ==========================================================================
+   LAWYER DISCOVERY REDESIGN — COMPACT EDITORIAL CARDS (DESKTOP) &
+   UPWORK-STYLE BORDERLESS LIST (MOBILE)
+   ========================================================================== */
+.lawyer-card {
+  background: #ffffff;
+  border: 1px solid #e7ded3;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 2px 12px rgba(44, 37, 38, 0.035);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  min-width: 0;
+}
+
+.lawyer-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(44, 37, 38, 0.07);
+  border-color: #d6c8b9;
+}
+
+.lawyer-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.lawyer-card .lawyer-avatar-wrapper {
+  position: relative;
+  width: 52px !important;
+  height: 52px !important;
+  margin: 2px 0 0 !important;
+  border-radius: 50% !important;
+  overflow: visible !important;
+  background: #f1e6d8;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.lawyer-card .lawyer-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #6b2d3e;
+  background: #f1e6d8;
+}
+
+.lawyer-avatar-verified-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #1f7a4c;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lawyer-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lawyer-card .lawyer-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f191a;
+  margin: 0 0 2px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.lawyer-card .lawyer-specialty {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5b4c4e;
+  margin: 0 0 2px;
+  line-height: 1.3;
+}
+
+.lawyer-card .lawyer-city {
+  font-size: 12px;
+  color: #827675;
+  margin: 0;
+}
+
+.lawyer-profile-chevron {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #ebe2d8;
+  background: #faf7f3;
+  color: #6b2d3e;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.lawyer-profile-chevron:hover {
+  background: #f3e8dd;
+}
+
+.lawyer-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12.5px;
+  color: #594e50;
+}
+
+.lawyer-meta-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1f7a4c;
+  font-weight: 600;
+}
+
+.lawyer-meta-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1f191a;
+}
+
+.lawyer-meta-rating span {
+  color: #7c6f6d;
+}
+
+.lawyer-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #665a5b;
+}
+
+.lawyer-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lawyer-skill-chip {
+  font-size: 12px;
+  font-weight: 550;
+  color: #4a3f40;
+  background: #f5efe7;
+  border: 1px solid #ebe1d4;
+  border-radius: 999px;
+  padding: 4px 11px;
+  line-height: 1.3;
+}
+
+.lawyer-skill-chip.is-more {
+  color: #6b2d3e;
+  background: #f9f2ec;
+}
+
+.lawyer-card .lawyer-excerpt {
+  font-size: 13px;
+  font-style: normal;
+  color: #5a4f50;
+  line-height: 1.5;
+  margin: 0;
+  min-height: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lawyer-card .lawyer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.lawyer-card .lawyer-btn.primary {
+  background: #6b2d3e !important;
+  color: #ffffff !important;
+  border: 1px solid #6b2d3e !important;
+  box-shadow: 0 3px 10px rgba(107, 45, 62, 0.18) !important;
+}
+
+.lawyer-card .lawyer-btn.primary:hover {
+  background: #52222f !important;
+  border-color: #52222f !important;
+}
+
+/* Mobile: Upwork-style borderless editorial list (zero bloated card boxes) */
+@media (max-width: 768px) {
+  .featured-lawyers-section {
+    padding: 44px 0 54px;
+    background: #ffffff;
+  }
+
+  .featured-lawyers-section .wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 18px !important;
+  }
+
+  .featured-lawyers-heading {
+    text-align: left;
+    margin-bottom: 18px;
+  }
+
+  .featured-lawyers-heading h2 {
+    font-size: 26px !important;
+    margin-bottom: 6px;
+  }
+
+  .featured-lawyers-heading p {
+    margin: 0;
+    font-size: 14px;
+    max-width: 100%;
+  }
+
+  .lawyer-grid,
+  .lawyer-grid.count-2,
+  .lawyer-grid.count-1 {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    border-top: 1px solid #ece3d8;
+  }
+
+  .lawyer-grid .lawyer-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid #ece3d8 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 20px 0 !important;
+    gap: 12px;
+    transform: none !important;
+  }
+
+  .lawyer-grid .lawyer-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .lawyer-grid .lawyer-card .lawyer-profile-chevron {
+    display: inline-flex;
+  }
+
+  .lawyer-grid .lawyer-card .lawyer-actions {
+    grid-template-columns: 1fr !important;
+    padding-top: 2px;
+  }
+
+  .lawyer-grid .lawyer-card .lawyer-btn-profile {
+    display: none !important;
+  }
+
+  .lawyer-grid .lawyer-card .lawyer-btn.primary {
+    height: 44px;
+    border-radius: 22px;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  /* In-app client dashboard lawyer list: borderless Upwork-style list on mobile too */
+  .lawyer-cards-grid,
+  .lawyer-cards-grid.count-2,
+  .lawyer-cards-grid.count-1 {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    border-top: 1px solid #e8dfd4;
+  }
+
+  .lawyer-cards-grid .lawyer-profile-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e8dfd4 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 16px 2px !important;
+  }
+}
