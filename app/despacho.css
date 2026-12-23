@@ -191,3 +191,114 @@
   .lawyer-onboarding-grid .wizard-stepper .stepper-connector {display:none}
   .lawyer-dash-content .lawyer-onboarding-grid {grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Compact expand-on-hover floating launchers (Desktop >= 769px) */
+@media (min-width: 769px) {
+  .chat-launcher,
+  .assistant-floating-launcher {
+    height: 48px !important;
+    min-width: 48px !important;
+    padding: 0 13px !important;
+    gap: 0 !important;
+    border-radius: 999px !important;
+    justify-content: center;
+    overflow: visible;
+    transition:
+      padding 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      gap 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.2s ease,
+      background-color 0.2s ease !important;
+  }
+
+  .chat-launcher {
+    right: 26px !important;
+    bottom: 22px !important;
+  }
+
+  .assistant-floating-launcher {
+    right: 84px !important;
+    bottom: 22px !important;
+  }
+
+  .chat-launcher > svg,
+  .assistant-floating-launcher > svg {
+    flex-shrink: 0;
+  }
+
+  .chat-launcher > span,
+  .assistant-floating-launcher > span,
+  .assistant-floating-launcher .ai-launcher-pill {
+    display: inline-block;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    padding-inline: 0 !important;
+    margin: 0 !important;
+    transition:
+      max-width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.16s ease,
+      padding 0.22s ease;
+  }
+
+  .chat-launcher > b {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    font-size: 10.5px;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+
+  .chat-launcher:hover,
+  .chat-launcher:focus-visible {
+    padding: 0 18px 0 15px !important;
+    gap: 9px !important;
+    transform: translateY(-2px);
+  }
+
+  .chat-launcher:hover > span,
+  .chat-launcher:focus-visible > span {
+    max-width: 100px;
+    opacity: 1;
+  }
+
+  .assistant-floating-launcher:hover,
+  .assistant-floating-launcher:focus-visible {
+    padding: 0 14px 0 15px !important;
+    gap: 8px !important;
+    transform: translateY(-2px);
+  }
+
+  .assistant-floating-launcher:hover > span,
+  .assistant-floating-launcher:focus-visible > span {
+    max-width: 130px;
+    opacity: 1;
+  }
+
+  .assistant-floating-launcher:hover .ai-launcher-pill,
+  .assistant-floating-launcher:focus-visible .ai-launcher-pill {
+    max-width: 34px;
+    opacity: 1;
+    padding: 2px 7px !important;
+  }
+
+  body:has(.chat-launcher:hover) .assistant-floating-launcher,
+  body:has(.chat-launcher:focus-visible) .assistant-floating-launcher {
+    transform: translateX(-86px);
+  }
+
+  .chat-dock {
+    right: 152px;
+    max-width: calc(100vw - 172px);
+  }
+
+  .chat-dock.dock-offset-inbox {
+    right: 432px;
+    max-width: calc(100vw - 452px);
+  }
+}
