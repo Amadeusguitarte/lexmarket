@@ -412,19 +412,6 @@ export default function ClientAdaptiveDashboard({
             <h1>{firstName ? `Hola, ${firstName}` : 'Tu espacio legal'}</h1>
             <p>{activeSubtitle}</p>
           </div>
-          <form className="client-compact-search" onSubmit={handleSearch} role="search">
-            <Search size={16} />
-            <input
-              type="text"
-              placeholder="Buscar abogado o especialidad…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Buscar abogado o especialidad"
-            />
-            <button type="submit" aria-label="Buscar abogados">
-              <ArrowRight size={15} />
-            </button>
-          </form>
         </header>
       )}
 

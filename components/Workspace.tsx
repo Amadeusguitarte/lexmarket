@@ -123,6 +123,7 @@ export default function Workspace(props: WorkProps) {
     return 1;
   });
   const [unreadMsgCount, setUnreadMsgCount] = useState<number>(0);
+  const [topSearch, setTopSearch] = useState('');
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
   const mobileAccountRef = useRef<HTMLDivElement>(null);
 
@@ -693,51 +694,79 @@ export default function Workspace(props: WorkProps) {
               </button>
             )}
           </div>
-          <div className="workspace-breadcrumb" aria-label="Ubicación actual">
-            <span className="workspace-breadcrumb-root">
-              {caseId
-                ? isLawyer
-                  ? 'Casos'
-                  : 'Mis casos'
-                : view === 'welcome'
-                ? 'Inicio'
-                : view === 'cases'
-                ? 'Mis casos'
-                : view === 'marketplace'
-                ? 'Casos disponibles'
-                : view === 'propuestas'
-                ? 'Mis propuestas'
-                : view === 'directory'
-                ? 'Abogados verificados'
-                : view === 'messages'
-                ? 'Mensajes'
-                : view === 'pagos'
-                ? 'Honorarios y acuerdos'
-                : view === 'profile'
-                ? isLawyer
+          {caseId || (view === 'directory' && selectedLawyerId) ? (
+            <div className="workspace-breadcrumb" aria-label="Ubicación actual">
+              <span className="workspace-breadcrumb-root">
+                {caseId
+                  ? isLawyer
+                    ? 'Casos'
+                    : 'Mis casos'
+                  : 'Abogados verificados'}
+              </span>
+              {caseId && (
+                <>
+                  <ChevronRight size={14} className="workspace-breadcrumb-chev" />
+                  <span className="workspace-breadcrumb-code">
+                    Caso #MJ-{caseId.replace(/-/g, '').slice(0, 4).toUpperCase()}
+                  </span>
+                </>
+              )}
+              {view === 'directory' && selectedLawyerId && (
+                <>
+                  <ChevronRight size={14} className="workspace-breadcrumb-chev" />
+                  <span className="workspace-breadcrumb-code">Perfil profesional</span>
+                </>
+              )}
+            </div>
+          ) : !isLawyer ? (
+            <form
+              className="workspace-top-search"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSelectedLawyerId('');
+                setDirectoryCategory('');
+                setDirectorySearch(topSearch.trim());
+                navigate('directory');
+              }}
+            >
+              <Search size={15} className="workspace-top-search-icon" />
+              <input
+                type="text"
+                value={topSearch}
+                onChange={(e) => setTopSearch(e.target.value)}
+                placeholder="Buscar abogado o especialidad…"
+                aria-label="Buscar abogado o especialidad"
+              />
+              {topSearch.trim().length > 0 && (
+                <button type="submit" className="workspace-top-search-go" aria-label="Buscar">
+                  <ArrowRight size={14} />
+                </button>
+              )}
+            </form>
+          ) : (
+            <div className="workspace-breadcrumb" aria-label="Ubicación actual">
+              <span className="workspace-breadcrumb-root">
+                {view === 'marketplace'
+                  ? 'Casos disponibles'
+                  : view === 'propuestas'
+                  ? 'Mis propuestas'
+                  : view === 'cases'
+                  ? 'Mis casos'
+                  : view === 'messages'
+                  ? 'Mensajes'
+                  : view === 'pagos'
+                  ? 'Honorarios y acuerdos'
+                  : view === 'profile'
                   ? 'Perfil profesional'
-                  : 'Mi cuenta'
-                : view === 'configuracion'
-                ? 'Configuración'
-                : view === 'admin'
-                ? 'Administración'
-                : 'Tu espacio'}
-            </span>
-            {caseId && (
-              <>
-                <ChevronRight size={14} className="workspace-breadcrumb-chev" />
-                <span className="workspace-breadcrumb-code">
-                  Caso #MJ-{caseId.replace(/-/g, '').slice(0, 4).toUpperCase()}
-                </span>
-              </>
-            )}
-            {view === 'directory' && selectedLawyerId && (
-              <>
-                <ChevronRight size={14} className="workspace-breadcrumb-chev" />
-                <span className="workspace-breadcrumb-code">Perfil profesional</span>
-              </>
-            )}
-          </div>
+                  : view === 'configuracion'
+                  ? 'Configuración'
+                  : view === 'admin'
+                  ? 'Administración'
+                  : ''}
+              </span>
+            </div>
+          )}
           <div className="workspace-top-right">
             {!isLawyer ? (
               <button type="button" className="lp-top-cta" onClick={() => setCreate(true)}>
