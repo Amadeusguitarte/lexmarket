@@ -730,19 +730,21 @@ export default function Workspace(props: WorkProps) {
                 navigate('directory');
               }}
             >
-              <Search size={15} className="workspace-top-search-icon" />
               <input
                 type="text"
                 value={topSearch}
                 onChange={(e) => setTopSearch(e.target.value)}
-                placeholder="Buscar abogado o especialidad…"
-                aria-label="Buscar abogado o especialidad"
+                placeholder="Buscar abogado, especialidad o ciudad…"
+                aria-label="Buscar abogado, especialidad o ciudad"
               />
-              {topSearch.trim().length > 0 && (
-                <button type="submit" className="workspace-top-search-go" aria-label="Buscar">
-                  <ArrowRight size={14} />
-                </button>
-              )}
+              <button
+                type="submit"
+                className="workspace-top-search-go"
+                aria-label="Buscar abogados"
+                title="Buscar"
+              >
+                <Search size={15} strokeWidth={2.2} />
+              </button>
             </form>
           ) : (
             <div className="workspace-breadcrumb" aria-label="Ubicación actual">

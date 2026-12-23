@@ -895,17 +895,6 @@ function PublishedStateArea({
           </section>}
 
           <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
-
-          <AssistantQuickCard
-            title="¿Dudas sobre tu caso?"
-            subtitle="MatchAsistente te orienta con contexto de tu expediente"
-            prompts={[
-              '¿Qué preguntar antes de autorizar mi expediente?',
-              '¿Cómo comparar dos propuestas de abogados?',
-              '¿Qué documentos debo tener listos?',
-            ]}
-            onOpenAssistant={onOpenAssistant}
-          />
         </div>
       </div>
     </>
@@ -1446,54 +1435,47 @@ function RealLawyersGrid({
         return (
           <div
             key={l.id}
-            className={`lawyer-profile-card ${withActions ? 'has-actions' : ''}`}
+            className={`lawyer-profile-card lawyer-editorial-row ${withActions ? 'has-actions' : ''}`}
             onClick={!withActions ? goProfile : undefined}
             style={!withActions ? { cursor: 'pointer' } : undefined}
           >
-            <div className="lawyer-card-top">
-              <Avatar name={l.name} url={l.avatar_url} />
-              <div className="lawyer-title-info">
-                <div className="lawyer-name-verified">
-                  <h4>{l.name}</h4>
-                  <span
-                    className="candidate-verified-pill"
-                    title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
-                  >
-                    <ShieldCheck size={11} /> Abogado verificado
-                  </span>
-                </div>
-                <div className="rating-row">
-                  {hasRating && <Star size={13} className="star-gold" />}
-                  <span>{ratingText}</span>
+            <div className="lawyer-editorial-row-main">
+              <div className="lawyer-card-top">
+                <Avatar name={l.name} url={l.avatar_url} />
+                <div className="lawyer-title-info">
+                  <div className="lawyer-name-verified">
+                    <h4 onClick={goProfile} style={{ cursor: 'pointer' }}>{l.name}</h4>
+                    <span
+                      className="candidate-verified-pill"
+                      title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                    >
+                      <ShieldCheck size={11} /> Verificado
+                    </span>
+                  </div>
+                  <div className="rating-row">
+                    {hasRating && <Star size={13} className="star-gold" />}
+                    <span>{ratingText}</span>
+                    <span className="lawyer-meta-sep">·</span>
+                    <span>{l.city || 'Colombia'}</span>
+                    <span className="lawyer-meta-sep">·</span>
+                    <span>Virtual / Presencial</span>
+                  </div>
+                  <div className="lawyer-tags-row">
+                    {specs.map((t) => (
+                      <span key={t} className="lawyer-spec-tag">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="lawyer-tags-row">
-              {specs.map((t) => (
-                <span key={t} className="lawyer-spec-tag">
-                  {t}
-                </span>
-              ))}
-            </div>
-
-            <div className="lawyer-footer-row">
-              <span className="lawyer-city">{l.city || 'Colombia'}</span>
-              <span className="lawyer-price">Virtual / Presencial</span>
-            </div>
-
             {withActions && (
-              <div className="lawyer-actions-btns">
+              <div className="lawyer-editorial-row-actions">
                 <button
                   type="button"
-                  className="button button-burgundy small full-width-btn"
-                  onClick={goProfile}
-                >
-                  Ver perfil
-                </button>
-                <button
-                  type="button"
-                  className="button outline small full-width-btn"
+                  className="button button-burgundy small"
                   onClick={() => {
                     if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
                     else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
@@ -1501,7 +1483,14 @@ function RealLawyersGrid({
                     else onNavigate?.('messages');
                   }}
                 >
-                  Invitar al caso
+                  Invitar
+                </button>
+                <button
+                  type="button"
+                  className="button outline small"
+                  onClick={goProfile}
+                >
+                  Ver perfil
                 </button>
               </div>
             )}
