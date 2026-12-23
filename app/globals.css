@@ -5808,7 +5808,7 @@ input.auth-input-control.with-trailing {
   color: #52161f;
 }
 
-/* Responsive Modal Behavior */
+/* Responsive Modal Behavior (Mobile/Tablet <= 860px ONLY — Desktop untouched) */
 @media (max-width: 860px) {
   .auth-editorial-dialog {
     width: min(460px, calc(100vw - 24px)) !important;
@@ -5818,7 +5818,9 @@ input.auth-input-control.with-trailing {
     border-radius: 20px !important;
   }
   .auth-editorial-container {
-    grid-template-columns: 1fr;
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
     min-height: 0 !important;
   }
   .auth-editorial-bg-img,
@@ -5828,6 +5830,7 @@ input.auth-input-control.with-trailing {
     display: none !important;
   }
   .auth-editorial-left {
+    flex: 0 0 auto !important;
     background: #faf6f0 !important;
     min-height: 0 !important;
     height: auto !important;
@@ -5855,6 +5858,9 @@ input.auth-input-control.with-trailing {
     color: #5f5355 !important;
   }
   .auth-editorial-right {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    overflow: visible !important;
     padding: 20px 20px 26px !important;
   }
   .auth-editorial-close {
