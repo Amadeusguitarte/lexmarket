@@ -376,14 +376,7 @@ export default function ClientAdaptiveDashboard({
   }
 
   const firstName = (user?.name || '').trim().split(/\s+/)[0] || '';
-  const activeSubtitle =
-    activeMode === 'in_progress'
-      ? 'Aquí tienes el avance de tu acompañamiento legal, tus documentos y el contacto directo con tu abogado.'
-      : publishedCase?.status === 'review'
-      ? 'Estamos revisando tu caso. Cuando se apruebe podrás invitar abogados.'
-      : activeMode === 'published'
-      ? 'Tu caso ya está activo de forma anónima. Revisa interesados, compara propuestas o invita especialistas.'
-      : 'Retoma tu borrador cuando quieras y publícalo en pocos minutos para recibir propuestas.';
+  const activeSubtitle = 'Consulta el estado de tu caso y conecta con especialistas.';
 
   const greetingBlock = (
     <div className="client-active-greeting">
