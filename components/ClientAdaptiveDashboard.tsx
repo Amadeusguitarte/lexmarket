@@ -327,12 +327,17 @@ export default function ClientAdaptiveDashboard({
     }
   };
 
-  // Merge real notifications and real case events into one chronological activity feed
-  const realActivity: Array<{ id: string; title: string; detail: string; time: string; caseId?: string; kind?: string }> = [
+  // Merge and group real notifications + case events (collapse repeated "Tienes un mensaje nuevo", max 3 items)
+  const rawActivity: Array<{ id: string; title: string; detail: string; time: string; caseId?: string; kind?: string }> = [
     ...notifications.map((n) => ({
       id: 'notif-' + n.id,
       title: n.title || 'Actualización de tu espacio',
-      detail: n.kind === 'message' ? 'Nuevo mensaje en tu conversación' : n.kind === 'proposal' ? 'Recibiste una propuesta profesional' : 'Novedad en tu caso',
+      detail:
+        n.kind === 'message'
+          ? 'Nuevo mensaje en tu conversación'
+          : n.kind === 'proposal'
+          ? 'Recibiste una propuesta profesional'
+          : 'Novedad en tu caso',
       time: formatRelativeTime(n.created_at),
       caseId: n.case_id,
       kind: n.kind,
@@ -347,7 +352,28 @@ export default function ClientAdaptiveDashboard({
           kind: 'event',
         }))
       : []),
-  ].slice(0, 5);
+  ];
+
+  const realActivity: Array<{ id: string; title: string; detail: string; time: string; caseId?: string; kind?: string }> = [];
+  const groupedIndex = new Map<string, number>();
+  const groupedCounts = new Map<string, number>();
+  for (const item of rawActivity) {
+    const groupKey = `${item.kind || 'other'}::${item.caseId || ''}::${item.title.trim().toLowerCase()}`;
+    const existingIdx = groupedIndex.get(groupKey);
+    if (existingIdx !== undefined) {
+      const nextCount = (groupedCounts.get(groupKey) || 1) + 1;
+      groupedCounts.set(groupKey, nextCount);
+      const isMsg = item.kind === 'message' || item.title.toLowerCase().includes('mensaje');
+      realActivity[existingIdx] = {
+        ...realActivity[existingIdx],
+        title: isMsg ? `${nextCount} mensajes nuevos` : `${item.title} (${nextCount})`,
+      };
+    } else if (realActivity.length < 3) {
+      groupedIndex.set(groupKey, realActivity.length);
+      groupedCounts.set(groupKey, 1);
+      realActivity.push(item);
+    }
+  }
 
   const firstName = (user?.name || '').trim().split(/\s+/)[0] || '';
   const activeSubtitle =
@@ -708,24 +734,26 @@ function DraftStateArea({
             onCreateCase={onContinueDraft}
             onExploreDirectory={onExploreDirectory}
           />
-
-          <ResourcesSection onSelectArticle={onSelectArticle} count={3} />
         </div>
 
         <div className="assistant-column-content">
-          <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
+          <div className="client-right-unified-panel">
+            <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
 
-          <div className="escrow-security-card">
-            <div className="escrow-header-row">
-              <ShieldCheck size={18} className="shield-icon" />
-              <strong>Tu información está protegida</strong>
+            <div className="escrow-security-card unified-rail-sub">
+              <div className="escrow-header-row">
+                <ShieldCheck size={18} className="shield-icon" />
+                <strong>Tu información está protegida</strong>
+              </div>
+              <p>
+                Tus datos personales y documentos privados solo se comparten con los abogados que autorices expresamente.
+              </p>
             </div>
-            <p>
-              Tus datos personales y documentos privados solo se comparten con los abogados que autorices expresamente.
-            </p>
           </div>
         </div>
       </div>
+
+      <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
     </>
   );
 }
@@ -849,7 +877,7 @@ function PublishedStateArea({
           <RealLawyersGrid
             lawyers={lawyers}
             loaded={lawyersLoaded}
-            limit={3}
+            limit={4}
             withActions={!isInReview}
             caseId={caseId}
             onOpenChat={onOpenChat}
@@ -857,46 +885,50 @@ function PublishedStateArea({
             onExploreDirectory={onExploreDirectory}
             onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
           />
-
-          <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
         </div>
 
         <div className="assistant-column-content">
-          {!isInReview && <section className="ed-next-action-card" aria-label="Tu próxima acción">
-            <div className="ed-next-action-left">
-              <Zap size={18} className="ed-next-action-icon" />
-              <div>
-                <h3>Tu próxima acción</h3>
-                <p>
-                  {proposalsCount > 0
-                    ? `Tienes ${proposalsCount} ${proposalsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar.`
-                    : requestsCount > 0
-                    ? `${requestsCount} ${requestsCount === 1 ? 'abogado mostró' : 'abogados mostraron'} interés. Revisa su perfil o conversa primero.`
-                    : 'Invita especialistas verificados del directorio para acelerar propuestas.'}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="ed-next-action-cta"
-              onClick={() => {
-                if (proposalsCount > 0 || requestsCount > 0) {
-                  if (caseId) onOpenCase(caseId);
-                  else onNavigate('cases');
-                } else if (onExploreDirectory) {
-                  onExploreDirectory({ category: publishedCase?.category || '' });
-                } else if (caseId) {
-                  onOpenCase(caseId);
-                }
-              }}
-            >
-              {proposalsCount > 0 ? 'Ver propuesta' : requestsCount > 0 ? 'Ver caso' : 'Invitar'}
-            </button>
-          </section>}
+          <div className="client-right-unified-panel">
+            {!isInReview && (
+              <section className="ed-next-action-card unified-next-action" aria-label="Tu próxima acción">
+                <div className="ed-next-action-left">
+                  <Zap size={17} className="ed-next-action-icon" />
+                  <div>
+                    <h3>Tu próxima acción</h3>
+                    <p>
+                      {proposalsCount > 0
+                        ? `Tienes ${proposalsCount} ${proposalsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar.`
+                        : requestsCount > 0
+                        ? `${requestsCount} ${requestsCount === 1 ? 'abogado mostró' : 'abogados mostraron'} interés. Revisa su perfil o conversa primero.`
+                        : 'Invita especialistas verificados del directorio para acelerar propuestas.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="ed-next-action-cta"
+                  onClick={() => {
+                    if (proposalsCount > 0 || requestsCount > 0) {
+                      if (caseId) onOpenCase(caseId);
+                      else onNavigate('cases');
+                    } else if (onExploreDirectory) {
+                      onExploreDirectory({ category: publishedCase?.category || '' });
+                    } else if (caseId) {
+                      onOpenCase(caseId);
+                    }
+                  }}
+                >
+                  {proposalsCount > 0 ? 'Ver propuesta' : requestsCount > 0 ? 'Ver caso' : 'Invitar'}
+                </button>
+              </section>
+            )}
 
-          <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
+            <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
+          </div>
         </div>
       </div>
+
+      <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
     </>
   );
 }
@@ -1435,47 +1467,47 @@ function RealLawyersGrid({
         return (
           <div
             key={l.id}
-            className={`lawyer-profile-card lawyer-editorial-row ${withActions ? 'has-actions' : ''}`}
+            className={`lawyer-profile-card lawyer-light-card ${withActions ? 'has-actions' : ''}`}
             onClick={!withActions ? goProfile : undefined}
             style={!withActions ? { cursor: 'pointer' } : undefined}
           >
-            <div className="lawyer-editorial-row-main">
-              <div className="lawyer-card-top">
-                <Avatar name={l.name} url={l.avatar_url} />
-                <div className="lawyer-title-info">
-                  <div className="lawyer-name-verified">
-                    <h4 onClick={goProfile} style={{ cursor: 'pointer' }}>{l.name}</h4>
-                    <span
-                      className="candidate-verified-pill"
-                      title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
-                    >
-                      <ShieldCheck size={11} /> Verificado
-                    </span>
-                  </div>
-                  <div className="rating-row">
-                    {hasRating && <Star size={13} className="star-gold" />}
-                    <span>{ratingText}</span>
-                    <span className="lawyer-meta-sep">·</span>
-                    <span>{l.city || 'Colombia'}</span>
-                    <span className="lawyer-meta-sep">·</span>
-                    <span>Virtual / Presencial</span>
-                  </div>
-                  <div className="lawyer-tags-row">
-                    {specs.map((t) => (
-                      <span key={t} className="lawyer-spec-tag">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
+            <div className="lawyer-card-top">
+              <Avatar name={l.name} url={l.avatar_url} />
+              <div className="lawyer-title-info">
+                <div className="lawyer-name-verified">
+                  <button type="button" className="lawyer-name-link" onClick={goProfile}>
+                    {l.name}
+                  </button>
+                  <span
+                    className="candidate-verified-pill"
+                    title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                  >
+                    <ShieldCheck size={11} /> Verificado
+                  </span>
+                </div>
+                <div className="rating-row">
+                  {hasRating && <Star size={12} className="star-gold" />}
+                  <span>{ratingText}</span>
                 </div>
               </div>
             </div>
 
-            {withActions && (
-              <div className="lawyer-editorial-row-actions">
+            <div className="lawyer-tags-row">
+              {specs.map((t) => (
+                <span key={t} className="lawyer-spec-tag">
+                  {t}
+                </span>
+              ))}
+            </div>
+
+            <div className="lawyer-light-card-footer">
+              <span className="lawyer-light-meta">
+                {l.city || 'Colombia'} · Virtual / Presencial
+              </span>
+              {withActions && (
                 <button
                   type="button"
-                  className="button button-burgundy small"
+                  className="button button-burgundy small lawyer-light-invite-btn"
                   onClick={() => {
                     if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
                     else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
@@ -1485,15 +1517,8 @@ function RealLawyersGrid({
                 >
                   Invitar
                 </button>
-                <button
-                  type="button"
-                  className="button outline small"
-                  onClick={goProfile}
-                >
-                  Ver perfil
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         );
       })}

@@ -23220,160 +23220,249 @@ body,
 }
 
 /* ==========================================================================
-   CLIENT DASHBOARD EDITORIAL DECLUTTER — ONE HERO CARD, BORDERLESS CANVAS
+   CLIENT DASHBOARD — LAYERED EDITORIAL HIERARCHY:
+   1. Architectural colonnade cover + overlapping floating Case card
+   2. Light 2-column lawyer cards (52px avatar + clickable name + 1 Invitar CTA)
+   3. Single unified sticky right panel (Next Action + grouped Activity)
+   4. Full-width 4-column Guides row below (zero right-side void)
    ========================================================================== */
 
-/* 1. Unbox greeting header so it breathes directly on the warm canvas */
+/* 1. Architectural colonnade cover with overlapping Case hero card */
 .client-landing-root .client-active-command-header {
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
+  background: linear-gradient(90deg, #fffaf3 0% 38%, rgba(255, 250, 243, 0.82) 66%, rgba(255, 250, 243, 0.35) 100%),
+    url('/hero/hero-colonnade.webp') right center / 58% auto no-repeat, #fffaf3 !important;
+  border: 1px solid #eaded0 !important;
+  border-radius: 20px !important;
   box-shadow: none !important;
-  padding: 2px 0 14px !important;
-  margin-bottom: 14px !important;
+  padding: 28px 32px 66px !important;
+  margin-bottom: 0 !important;
 }
 
 .client-landing-root .client-active-greeting h1 {
-  font-size: clamp(26px, 2.3vw, 32px);
-  margin: 0 0 4px;
+  font-size: clamp(28px, 2.5vw, 34px);
+  margin: 0 0 6px;
 }
 
 .client-landing-root .client-active-greeting p {
   margin: 0;
-  color: #6b5f5d;
+  color: #5e5250;
   font-size: 14px;
+  max-width: 520px;
 }
 
-/* 2. Lawyers list: clean borderless editorial rows instead of heavy card soup */
+.client-landing-root :is(.status-published-stepper-box, .status-draft-stepper-box, .in-progress-full-card) {
+  position: relative;
+  z-index: 2;
+  margin: -42px 18px 28px !important;
+  background: #ffffff !important;
+  border: 1px solid #e6ddd2 !important;
+  border-left: 4px solid #6b2d3e !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 32px rgba(36, 28, 29, 0.08) !important;
+}
+
+/* 2. Lawyers: light 2-column cards with 52px avatar, name link & single primary CTA */
 .client-landing-root .lawyer-cards-grid:not(.four-columns) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  border-top: 0 !important;
+}
+
+.client-landing-root .lawyer-cards-grid.count-1:not(.four-columns) {
+  grid-template-columns: 1fr !important;
+}
+
+.client-landing-root .lawyer-light-card {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0 !important;
-  border-top: 1px solid #e6ddd2;
+  gap: 12px !important;
+  background: #ffffff !important;
+  border: 1px solid #e8dfd4 !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 2px 10px rgba(36, 28, 29, 0.03) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
-.client-landing-root .lawyer-editorial-row {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-bottom: 1px solid #e6ddd2 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 16px 8px !important;
-  transition: background-color 0.15s ease;
+.client-landing-root .lawyer-light-card:hover {
+  border-color: #d6c6b5 !important;
+  box-shadow: 0 8px 22px rgba(36, 28, 29, 0.065) !important;
+  transform: translateY(-2px);
 }
 
-.client-landing-root .lawyer-editorial-row:hover {
-  background: rgba(244, 236, 226, 0.45) !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-.lawyer-editorial-row-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.lawyer-editorial-row .lawyer-card-top {
+.lawyer-light-card .lawyer-card-top {
   align-items: flex-start;
   gap: 13px;
 }
 
-.lawyer-editorial-row .lawyer-card-top > .avatar {
-  width: 44px;
-  height: 44px;
+.lawyer-light-card .lawyer-card-top > .avatar {
+  width: 52px;
+  height: 52px;
   margin-top: 1px;
+  font-size: 18px;
 }
 
-.lawyer-editorial-row .lawyer-name-verified h4 {
-  font-size: 14.5px;
-  font-weight: 650;
+.lawyer-name-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f191a;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.25;
 }
 
-.lawyer-editorial-row .lawyer-name-verified h4:hover {
+.lawyer-name-link:hover {
   color: #6b2d3e;
   text-decoration: underline;
 }
 
-.lawyer-editorial-row .rating-row {
-  flex-wrap: wrap;
-  gap: 5px;
+.lawyer-light-card .rating-row {
   font-size: 12px;
   color: #6e6160;
   margin-top: 3px;
 }
 
-.lawyer-meta-sep {
-  color: #c2b5a8;
-}
-
-.lawyer-editorial-row .lawyer-tags-row {
-  margin-top: 8px;
+.lawyer-light-card .lawyer-tags-row {
+  margin: 0;
   gap: 6px;
 }
 
-.lawyer-editorial-row-actions {
+.lawyer-light-card-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f2ebe2;
+}
+
+.lawyer-light-meta {
+  font-size: 12px;
+  color: #776a68;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lawyer-light-invite-btn {
+  min-height: 34px !important;
+  padding: 6px 18px !important;
+  font-size: 12.5px !important;
+  border-radius: 999px !important;
   flex-shrink: 0;
 }
 
-.lawyer-editorial-row-actions .button.small {
-  min-height: 34px;
-  padding: 6px 14px;
-  font-size: 12.5px;
-  border-radius: 999px;
+/* 3. Unified Sticky Right Panel (Next Action + Grouped Activity in ONE surface) */
+.client-landing-root .assistant-column-content {
+  align-self: start;
+  position: sticky;
+  top: 86px;
 }
 
-@media (max-width: 680px) {
-  .client-landing-root .lawyer-editorial-row {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 16px 2px !important;
-  }
-
-  .lawyer-editorial-row-actions {
-    width: 100%;
-    padding-left: 57px;
-  }
-
-  .lawyer-editorial-row-actions .button.small {
-    flex: 1;
-  }
+.client-right-unified-panel {
+  background: #ffffff;
+  border: 1px solid #e8dfd4;
+  border-radius: 18px;
+  box-shadow: 0 2px 12px rgba(36, 28, 29, 0.035);
+  overflow: hidden;
 }
 
-/* 3. Right rail: unbox Actividad reciente so it breathes cleanly on canvas */
-.client-landing-root .landing-activity-box,
-.client-landing-root .ed-card.landing-activity-box {
-  background: transparent !important;
+.client-right-unified-panel .unified-next-action {
+  background: #faf2f4 !important;
   border: 0 !important;
-  border-top: 1px solid #e6ddd2 !important;
+  border-bottom: 1px solid #efe2e5 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 18px 2px 6px !important;
+  padding: 16px 18px !important;
+  margin: 0 !important;
 }
 
-/* 4. Legal guides: light borderless editorial tiles (photo + caption, zero heavy card frame) */
-.client-landing-root .resource-card {
+.client-right-unified-panel .landing-activity-box,
+.client-right-unified-panel .ed-card.landing-activity-box {
   background: transparent !important;
   border: 0 !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
-  border-radius: 12px !important;
-  padding: 0 !important;
+  padding: 18px 20px !important;
+  margin: 0 !important;
+}
+
+.client-right-unified-panel .unified-rail-sub {
+  background: #faf7f2 !important;
+  border: 0 !important;
+  border-top: 1px solid #efe6dc !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+/* 4. Full-width Legal Guides row below split columns (eliminates right-side void) */
+.client-landing-root > .legal-resources-section {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid #ebe2d7;
+}
+
+.client-landing-root > .legal-resources-section .resources-cards-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.client-landing-root .resource-card {
+  background: #ffffff !important;
+  border: 1px solid #e8dfd4 !important;
+  box-shadow: 0 2px 8px rgba(36, 28, 29, 0.03) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
 .client-landing-root .resource-card:hover {
-  box-shadow: none !important;
+  border-color: #d6c6b5 !important;
+  box-shadow: 0 8px 20px rgba(36, 28, 29, 0.06) !important;
   transform: translateY(-2px);
 }
 
-.client-landing-root .resource-card > div:first-child {
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(36, 28, 29, 0.06);
+@media (max-width: 960px) {
+  .client-landing-root .assistant-column-content {
+    position: static;
+  }
+
+  .client-landing-root > .legal-resources-section .resources-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .client-landing-root .client-active-command-header {
+    padding: 20px 18px 44px !important;
+    background: linear-gradient(90deg, #fffaf3 15%, rgba(255, 250, 243, 0.88) 65%, rgba(255, 250, 243, 0.65) 100%),
+      url('/hero/hero-colonnade.webp') right center / cover no-repeat, #fffaf3 !important;
+  }
+
+  .client-landing-root :is(.status-published-stepper-box, .status-draft-stepper-box, .in-progress-full-card) {
+    margin: -24px 0 20px !important;
+  }
+
+  .client-landing-root .lawyer-cards-grid:not(.four-columns) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    border-top: 1px solid #e8dfd4 !important;
+  }
+
+  .client-landing-root .lawyer-light-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e8dfd4 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 16px 2px !important;
+  }
 }
