@@ -492,8 +492,8 @@ img{max-width:100%}
   align-items: center;
 }
 .profile-avatar-wrapper {
-  width: 136px;
-  height: 136px;
+  width: 104px;
+  height: 104px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;

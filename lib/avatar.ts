@@ -17,6 +17,11 @@ export function safeAvatar(value:unknown):string|null {
      h==='media.licdn.com'||
      h.endsWith('.licdn.com')||
      h.endsWith('.linkedin.com');
-   return u.protocol==='https:'&&allowed?u.href:null;
+   if(u.protocol!=='https:'||!allowed) return null;
+   // Upgrade Google OAuth tiny 96x96 thumbnails (=s96-c) to crisp 400x400 HD
+   if(h==='lh3.googleusercontent.com'||h.endsWith('.googleusercontent.com')){
+     return u.href.replace(/=s\d+(-c)?$/i,'=s400-c');
+   }
+   return u.href;
  }catch{return null;}
 }

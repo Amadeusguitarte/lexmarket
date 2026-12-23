@@ -1155,7 +1155,9 @@ export default function LawyerOnboardingDashboard({
                             Foto de perfil profesional
                           </div>
                           <p className="profile-avatar-hint" style={{ fontSize: '12px', color: '#6a5e60', margin: '0 0 10px 0', lineHeight: 1.4 }}>
-                            Una foto profesional transmite confianza a tus clientes. Te recomendamos subir una fotografía clara y formal.
+                            {linkedInSynced || avatarUrl.includes('licdn.com')
+                              ? 'LinkedIn entrega una miniatura de 100×100 px. Si quieres máxima nitidez en tu perfil público, sube aquí tu foto original.'
+                              : 'Una foto profesional transmite confianza a tus clientes. Te recomendamos subir una fotografía clara y formal.'}
                           </p>
                           <div className="profile-avatar-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             <label

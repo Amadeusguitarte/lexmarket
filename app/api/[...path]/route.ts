@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { auth, db, ensureCaseFilesBucket, event, getCase, HttpError, isAdmin, lawyer, rate, result, type Context } from '@/lib/server';
 import { caseSchema, profileSchema, proposalSchema, safeName, validateFile } from '@/lib/shared';
 import { SEED_FEATURED_LAWYERS } from '@/lib/lawyers';
-import { fetchLinkedInPublicProfile, getLinkedInAuthUrl, exchangeLinkedInCode, fetchLinkedInUserInfo, normalizeLinkedInData } from '@/lib/linkedin';
+import { fetchLinkedInPublicProfile, getLinkedInAuthUrl, exchangeLinkedInCode, fetchLinkedInUserInfo, normalizeLinkedInData, persistLinkedInAvatar } from '@/lib/linkedin';
 import { analyzeNarrativeHeuristically, INTAKE_CATEGORIES } from '@/lib/intake-engine';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -330,6 +330,9 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
           const tokenData = await exchangeLinkedInCode(code, requestRedirectUri);
           const userInfo = await fetchLinkedInUserInfo(tokenData.access_token);
           const enriched = normalizeLinkedInData(userInfo);
+          if (enriched.avatar_url) {
+            enriched.avatar_url = await persistLinkedInAvatar(enriched.avatar_url);
+          }
           return new Response(renderLinkedInCallbackHtml({ ok: true, profile: enriched, requestOrigin }), {
             headers: { 'Content-Type': 'text/html; charset=utf-8' }
           });
@@ -673,7 +676,8 @@ Principios clave:
 
      if(path[1]==='linkedin-sync'&&method==='POST') {
       const data=await body(req);
-      const avatar=safeAvatar(data.avatar_url)||data.avatar_url||profile?.avatar_url||'';
+      const rawAvatar=safeAvatar(data.avatar_url)||data.avatar_url||profile?.avatar_url||'';
+      const avatar=rawAvatar ? await persistLinkedInAvatar(rawAvatar) : '';
       const profileUpdates: Record<string, any> = {
         id: user.id,
         name: data.name || profile?.name || 'Abogado',

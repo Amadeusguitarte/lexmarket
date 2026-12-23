@@ -120,6 +120,7 @@ export async function exchangeLinkedInCode(code: string, redirectUri?: string): 
 
 /**
  * Fetches user profile data from LinkedIn OpenID UserInfo endpoint
+ * and opportunistically upgrades profile picture to 400x400 / 800x800 when permitted.
  */
 export async function fetchLinkedInUserInfo(accessToken: string): Promise<any> {
   const response = await fetch('https://api.linkedin.com/v2/userinfo', {
@@ -132,7 +133,73 @@ export async function fetchLinkedInUserInfo(accessToken: string): Promise<any> {
     throw new Error('No se pudo obtener la información de perfil de LinkedIn.');
   }
 
-  return response.json();
+  const info = await response.json();
+
+  // Best-effort upgrade to higher-resolution LinkedIn avatar (400x400 / 800x800) if endpoint is authorized
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    const picRes = await fetch(
+      'https://api.linkedin.com/v2/me?projection=(profilePicture(displayImage~:playableStreams))',
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: ctrl.signal,
+      }
+    );
+    clearTimeout(timer);
+    if (picRes.ok) {
+      const picJson = await picRes.json();
+      const elements: any[] = picJson?.profilePicture?.['displayImage~']?.elements || [];
+      let bestUrl = '';
+      let bestWidth = 0;
+      for (const el of elements) {
+        const w = Number(el?.data?.['com.linkedin.digitalmedia.mediaartifact.StillImage']?.storageSize?.width || 0);
+        const url = el?.identifiers?.[0]?.identifier || '';
+        if (url && w > bestWidth && w <= 800) {
+          bestWidth = w;
+          bestUrl = url;
+        }
+      }
+      if (bestUrl) info.picture = bestUrl;
+    }
+  } catch {
+    // Non-fatal: OpenID-only apps keep info.picture from /v2/userinfo
+  }
+
+  return info;
+}
+
+/**
+ * Downloads a LinkedIn-hosted avatar once and persists it as a permanent data URL
+ * so LinkedIn's ~60-day expiring signed CDN URLs never break.
+ */
+export async function persistLinkedInAvatar(url?: string | null): Promise<string> {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('data:image/')) return raw;
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol !== 'https:' ||
+      (!parsed.hostname.endsWith('.licdn.com') &&
+        parsed.hostname !== 'media.licdn.com' &&
+        !parsed.hostname.endsWith('.linkedin.com'))
+    ) {
+      return raw;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const res = await fetch(parsed.href, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return raw;
+    const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(ct)) return raw;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > 500 * 1024) return raw;
+    return `data:${ct};base64,${buf.toString('base64')}`;
+  } catch {
+    return raw;
+  }
 }
 
 /**
