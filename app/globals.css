@@ -23254,10 +23254,10 @@ body,
 
 .client-hero-frame :is(.status-published-stepper-box, .status-draft-stepper-box, .in-progress-full-card) {
   margin: 0 !important;
-  background: rgba(255, 255, 255, 0.58) !important;
-  backdrop-filter: blur(10px) saturate(125%) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(14px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(120%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
   border-radius: 16px !important;
   box-shadow: 0 8px 28px rgba(36, 28, 29, 0.065), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
 }
@@ -23399,69 +23399,4 @@ body,
   border: 0 !important;
   border-top: 1px solid #efe6dc !important;
   border-radius: 0 !important;
-  box-shadow: none !important;
-  margin: 0 !important;
-}
-
-/* 4. Full-width Legal Guides row below split columns (eliminates right-side void) */
-.client-landing-root > .legal-resources-section {
-  margin-top: 30px;
-  padding-top: 24px;
-  border-top: 1px solid #ebe2d7;
-}
-
-.client-landing-root > .legal-resources-section .resources-cards-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 16px !important;
-}
-
-.client-landing-root .resource-card {
-  background: #ffffff !important;
-  border: 1px solid #e8dfd4 !important;
-  box-shadow: 0 2px 8px rgba(36, 28, 29, 0.03) !important;
-  border-radius: 14px !important;
-  overflow: hidden;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
-}
-
-.client-landing-root .resource-card:hover {
-  border-color: #d6c6b5 !important;
-  box-shadow: 0 8px 20px rgba(36, 28, 29, 0.06) !important;
-  transform: translateY(-2px);
-}
-
-@media (max-width: 960px) {
-  .client-landing-root .assistant-column-content {
-    position: static;
-  }
-
-  .client-landing-root > .legal-resources-section .resources-cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-}
-
-@media (max-width: 768px) {
-  .client-hero-frame {
-    padding: 18px 14px 16px;
-    border-radius: 18px;
-    gap: 14px;
-    background: linear-gradient(180deg, rgba(255, 250, 243, 0.9) 0%, #fffaf3 60%),
-      url('/hero/hero-colonnade.webp') right top / cover no-repeat, #fffaf3;
-  }
-
-  .client-landing-root .lawyer-cards-grid:not(.four-columns) {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0 !important;
-    border-top: 1px solid #e8dfd4 !important;
-  }
-
-  .client-landing-root .lawyer-light-card {
-    background: transparent !important;
-    border: 0 !important;
-    border-bottom: 1px solid #e8dfd4 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 16px 2px !important;
-  }
-}
+... [truncated for diff preview]
