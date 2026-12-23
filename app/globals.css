@@ -20241,7 +20241,7 @@ body,
 
 .workspace-top {
   height: 68px;
-  border-bottom: 1px solid var(--mj-border);
+  border-bottom: none;
   padding: 0 36px;
 }
 
