@@ -1482,68 +1482,35 @@ function RealLawyersGrid({
           );
         }
 
-        const bioText =
-          (l.bio || '').trim() ||
-          'Profesional verificado ante el Consejo Superior de la Judicatura para asesoría y representación jurídica.';
-        const headlineText = specs.slice(0, 2).join(' · ');
-
         return (
-          <article
+          <div
             key={l.id}
-            className={`lawyer-profile-card lawyer-upwork-row ${withActions ? 'has-actions' : ''}`}
+            className={`lawyer-profile-card lawyer-light-card ${withActions ? 'has-actions' : ''}`}
+            onClick={!withActions ? goProfile : undefined}
+            style={!withActions ? { cursor: 'pointer' } : undefined}
           >
-            {/* Row 1: Avatar + Identity on left, Primary CTA on right */}
-            <div className="lawyer-upwork-top">
-              <div className="lawyer-upwork-identity" onClick={goProfile} style={{ cursor: 'pointer' }}>
-                <Avatar name={l.name} url={l.avatar_url} />
-                <div className="lawyer-upwork-title-col">
-                  <button type="button" className="lawyer-upwork-name" onClick={goProfile}>
+            <div className="lawyer-card-top">
+              <Avatar name={l.name} url={l.avatar_url} />
+              <div className="lawyer-title-info">
+                <div className="lawyer-name-verified">
+                  <button type="button" className="lawyer-name-link" onClick={goProfile}>
                     {l.name}
                   </button>
-                  <p className="lawyer-upwork-headline">{headlineText}</p>
-                  <span className="lawyer-upwork-location">{l.city || 'Colombia'}</span>
+                  <span
+                    className="candidate-verified-pill"
+                    title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                  >
+                    <ShieldCheck size={11} /> Verificado
+                  </span>
+                </div>
+                <div className="rating-row">
+                  {hasRating && <Star size={12} className="star-gold" />}
+                  <span>{ratingText}</span>
                 </div>
               </div>
-
-              {withActions && (
-                <div className="lawyer-upwork-actions">
-                  <button
-                    type="button"
-                    className="button outline small lawyer-upwork-profile-btn"
-                    onClick={goProfile}
-                  >
-                    Ver perfil
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-burgundy small lawyer-upwork-invite-btn"
-                    onClick={() => {
-                      if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
-                      else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
-                      else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
-                      else onNavigate?.('messages');
-                    }}
-                  >
-                    Invitar al caso
-                  </button>
-                </div>
-              )}
             </div>
 
-            {/* Row 2: Trust signals & availability */}
-            <div className="lawyer-upwork-signals">
-              <span className="lawyer-upwork-verified">
-                <ShieldCheck size={14} /> Abogado verificado
-              </span>
-              <span className="lawyer-upwork-signal">
-                {hasRating && <Star size={13} className="star-gold" />}
-                <span>{ratingText}</span>
-              </span>
-              <span className="lawyer-upwork-signal">Virtual y presencial</span>
-            </div>
-
-            {/* Row 3: Specialty chips */}
-            <div className="lawyer-tags-row lawyer-upwork-chips">
+            <div className="lawyer-tags-row">
               {specs.map((t) => (
                 <span key={t} className="lawyer-spec-tag">
                   {t}
@@ -1551,9 +1518,26 @@ function RealLawyersGrid({
               ))}
             </div>
 
-            {/* Row 4: 2-line bio excerpt */}
-            <p className="lawyer-upwork-bio">{bioText}</p>
-          </article>
+            <div className="lawyer-light-card-footer">
+              <span className="lawyer-light-meta">
+                {l.city || 'Colombia'} · Virtual / Presencial
+              </span>
+              {withActions && (
+                <button
+                  type="button"
+                  className="button button-burgundy small lawyer-light-invite-btn"
+                  onClick={() => {
+                    if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+                    else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+                    else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
+                    else onNavigate?.('messages');
+                  }}
+                >
+                  Invitar
+                </button>
+              )}
+            </div>
+          </div>
         );
       })}
     </div>

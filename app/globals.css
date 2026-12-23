@@ -23223,28 +23223,32 @@ body,
    CLIENT DASHBOARD — ENCLOSED ARCHITECTURAL HERO + UPWORK-STYLE LAWYER LIST
    ========================================================================== */
 
-/* 1. Single enclosed colonnade frame wrapping BOTH greeting and Case card cleanly */
+/* 1. Single enclosed colonnade frame wrapping BOTH greeting and Case card tightly */
 .client-hero-frame {
-  background: linear-gradient(100deg, #fffaf3 0% 38%, rgba(255, 250, 243, 0.84) 64%, rgba(255, 250, 243, 0.42) 100%),
-    url('/hero/hero-colonnade.webp') right top / 56% auto no-repeat, #fffaf3;
+  background: linear-gradient(95deg, #fffaf3 0% 38%, rgba(255, 250, 243, 0.84) 64%, rgba(255, 250, 243, 0.36) 100%),
+    url('/hero/hero-colonnade.webp') right center / 58% auto no-repeat, #fffaf3;
   border: 1px solid #eaded0;
-  border-radius: 22px;
-  padding: 26px 26px 24px;
-  margin-bottom: 28px;
+  border-radius: 20px;
+  padding: 22px 24px 22px;
+  margin-bottom: 26px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+}
+
+.client-hero-frame .client-active-greeting {
+  flex: 0 0 auto !important;
 }
 
 .client-hero-frame .client-active-greeting h1 {
-  font-size: clamp(27px, 2.4vw, 33px);
-  margin: 0 0 6px;
+  font-size: clamp(26px, 2.3vw, 31px);
+  margin: 0 0 4px;
 }
 
 .client-hero-frame .client-active-greeting p {
   margin: 0;
   color: #5e5250;
-  font-size: 14px;
+  font-size: 13.5px;
   max-width: 540px;
 }
 
@@ -23254,147 +23258,104 @@ body,
   border: 1px solid #e6ddd2 !important;
   border-left: 4px solid #6b2d3e !important;
   border-radius: 16px !important;
-  box-shadow: 0 8px 26px rgba(36, 28, 29, 0.06) !important;
+  box-shadow: 0 6px 20px rgba(36, 28, 29, 0.055) !important;
 }
 
-/* 2. Lawyers: full-width Upwork-style side-to-side editorial rows */
+/* 2. Lawyers: clean 2-column light cards (52px avatar + clickable name + 1 Invitar CTA) */
 .client-landing-root .lawyer-cards-grid:not(.four-columns) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  border-top: 0 !important;
+}
+
+.client-landing-root .lawyer-cards-grid.count-1:not(.four-columns) {
+  grid-template-columns: 1fr !important;
+}
+
+.client-landing-root .lawyer-light-card {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0 !important;
-  border-top: 1px solid #e6ddd2 !important;
+  gap: 12px !important;
+  background: #ffffff !important;
+  border: 1px solid #e8dfd4 !important;
+  border-radius: 16px !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 2px 10px rgba(36, 28, 29, 0.03) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
-.client-landing-root .lawyer-upwork-row {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 11px !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-bottom: 1px solid #e6ddd2 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 20px 6px !important;
-  transition: background-color 0.15s ease;
+.client-landing-root .lawyer-light-card:hover {
+  border-color: #d6c6b5 !important;
+  box-shadow: 0 8px 22px rgba(36, 28, 29, 0.065) !important;
+  transform: translateY(-2px);
 }
 
-.client-landing-root .lawyer-upwork-row:hover {
-  background: rgba(244, 236, 226, 0.42) !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-.lawyer-upwork-top {
-  display: flex;
+.lawyer-light-card .lawyer-card-top {
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 13px;
 }
 
-.lawyer-upwork-identity {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  min-width: 0;
-  flex: 1;
+.lawyer-light-card .lawyer-card-top > .avatar {
+  width: 52px;
+  height: 52px;
+  margin-top: 1px;
+  font-size: 18px;
 }
 
-.lawyer-upwork-identity > .avatar {
-  width: 54px;
-  height: 54px;
-  margin-top: 2px;
-  font-size: 19px;
-}
-
-.lawyer-upwork-title-col {
-  min-width: 0;
-  flex: 1;
-}
-
-.lawyer-upwork-name {
+.lawyer-name-link {
   background: none;
   border: 0;
   padding: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #1f191a;
   text-align: left;
   cursor: pointer;
   line-height: 1.25;
-  display: block;
 }
 
-.lawyer-upwork-name:hover {
+.lawyer-name-link:hover {
   color: #6b2d3e;
   text-decoration: underline;
 }
 
-.lawyer-upwork-headline {
-  margin: 2px 0 2px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #463a3c;
-  line-height: 1.3;
-}
-
-.lawyer-upwork-location {
+.lawyer-light-card .rating-row {
   font-size: 12px;
-  color: #827573;
-  display: block;
+  color: #6e6160;
+  margin-top: 3px;
 }
 
-.lawyer-upwork-actions {
+.lawyer-light-card .lawyer-tags-row {
+  margin: 0;
+  gap: 6px;
+}
+
+.lawyer-light-card-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f2ebe2;
 }
 
-.lawyer-upwork-actions .button.small {
-  min-height: 36px !important;
-  padding: 6px 16px !important;
-  font-size: 12.5px !important;
-  border-radius: 999px !important;
+.lawyer-light-meta {
+  font-size: 12px;
+  color: #776a68;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.lawyer-upwork-signals {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  font-size: 12.5px;
-  color: #5b4f51;
-}
-
-.lawyer-upwork-verified {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #1f7a4c;
-  font-weight: 600;
-}
-
-.lawyer-upwork-signal {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.lawyer-upwork-chips {
-  margin: 0 !important;
-  gap: 6px !important;
-}
-
-.lawyer-upwork-bio {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #5a4e50;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.lawyer-light-invite-btn {
+  min-height: 34px !important;
+  padding: 6px 18px !important;
+  font-size: 12.5px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0;
 }
 
 /* 3. Unified Sticky Right Panel (Next Action + Grouped Activity in ONE surface) */
@@ -23487,20 +23448,19 @@ body,
       url('/hero/hero-colonnade.webp') right top / cover no-repeat, #fffaf3;
   }
 
-  .lawyer-upwork-top {
-    flex-direction: column;
-    gap: 12px;
+  .client-landing-root .lawyer-cards-grid:not(.four-columns) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    border-top: 1px solid #e8dfd4 !important;
   }
 
-  .lawyer-upwork-actions {
-    width: 100%;
-  }
-
-  .lawyer-upwork-actions .button.small {
-    flex: 1;
-  }
-
-  .lawyer-upwork-profile-btn {
-    display: none !important;
+  .client-landing-root .lawyer-light-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e8dfd4 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 16px 2px !important;
   }
 }
