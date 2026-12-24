@@ -497,27 +497,60 @@
   color: #716463;
 }
 
-/* Flat crisp white Activity band (no rounded corners, architectural top/bottom hairlines) */
+/* 2-column bottom split: Blog jurídico (2 cols left) + Flat white Activity rail (right) */
+.client-lawyers-strip {
+  min-width: 0;
+}
+
+.client-blog-activity-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(290px, 0.95fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+.client-blog-col,
+.client-activity-rail {
+  min-width: 0;
+}
+
+.client-blog-col .legal-resources-section {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+
+.resources-cards-grid.blog-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+
+.blog-card-excerpt {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #5f5355;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Flat crisp white Activity rail on the right (no rounded corners) */
 .client-activity-cardless {
   background: #ffffff;
   border-radius: 0;
-  border-top: 1px solid #ece3d8;
-  border-bottom: 1px solid #ece3d8;
-  padding: 24px 28px;
-  display: grid;
-  grid-template-columns: minmax(240px, 0.42fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
-}
-
-.client-activity-cardless:not(:has(.cardless-next-action)) {
-  grid-template-columns: 1fr;
+  border: 1px solid #ece3d8;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .cardless-next-action {
-  padding-right: 28px;
-  border-right: 1px solid #e4d9cb;
-  height: 100%;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ece3d8;
 }
 
 .cardless-next-head {
@@ -554,18 +587,9 @@
     min-width: 260px;
   }
 
-  .client-activity-cardless {
+  .client-blog-activity-split {
     grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 20px;
-  }
-
-  .cardless-next-action {
-    padding-right: 0;
-    padding-bottom: 16px;
-    border-right: 0;
-    border-bottom: 1px solid #e4d9cb;
-    height: auto;
+    gap: 24px;
   }
 }
 
@@ -577,5 +601,9 @@
 
   .lawyers-carousel-controls .lawyers-carousel-arrow {
     display: none;
+  }
+
+  .resources-cards-grid.blog-cols-2 {
+    grid-template-columns: 1fr !important;
   }
 }

@@ -900,29 +900,33 @@ function PublishedStateArea({
         </div>
       </section>
 
-      <div className="client-split-body">
-        <div className="client-split-main">
-          <RealLawyersGrid
-            lawyers={lawyers}
-            loaded={lawyersLoaded}
-            limit={10}
-            carousel
-            carouselTitle="Abogados verificados disponibles"
-            carouselSubtitle={
-              isInReview
-                ? 'Explora perfiles mientras revisamos tu caso.'
-                : 'Invita a un abogado a revisar el resumen de tu caso.'
-            }
-            withActions={!isInReview}
-            caseId={caseId}
-            onOpenChat={onOpenChat}
-            onNavigate={onNavigate}
-            onExploreDirectory={onExploreDirectory}
-            onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
-          />
+      <section className="client-lawyers-strip" aria-label="Abogados verificados disponibles">
+        <RealLawyersGrid
+          lawyers={lawyers}
+          loaded={lawyersLoaded}
+          limit={10}
+          carousel
+          carouselTitle="Abogados verificados disponibles"
+          carouselSubtitle={
+            isInReview
+              ? 'Explora perfiles mientras revisamos tu caso.'
+              : 'Invita a un abogado a revisar el resumen de tu caso.'
+          }
+          withActions={!isInReview}
+          caseId={caseId}
+          onOpenChat={onOpenChat}
+          onNavigate={onNavigate}
+          onExploreDirectory={onExploreDirectory}
+          onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
+        />
+      </section>
+
+      <div className="client-blog-activity-split">
+        <div className="client-blog-col">
+          <ResourcesSection onSelectArticle={onSelectArticle} count={4} columns={2} />
         </div>
 
-        <aside className="client-split-rail" aria-label="Próxima acción y actividad reciente">
+        <aside className="client-activity-rail" aria-label="Próxima acción y actividad reciente">
           <div className="client-activity-cardless">
             {!isInReview && (
               <div className="cardless-next-action">
@@ -943,8 +947,6 @@ function PublishedStateArea({
           </div>
         </aside>
       </div>
-
-      <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
     </>
   );
 }
@@ -1669,30 +1671,37 @@ function RealLawyersGrid({
 function ResourcesSection({
   onSelectArticle,
   count = 4,
+  columns,
 }: {
   onSelectArticle: (article: ResourceArticle) => void;
   count?: number;
+  columns?: number;
 }) {
   return (
     <section className="legal-resources-section" id="recursos" aria-labelledby="resources-heading">
       <div className="section-header-row">
-        <h3 id="resources-heading" className="section-title">
-          Guías legales prácticas
-        </h3>
+        <div>
+          <h3 id="resources-heading" className="section-title">
+            Blog jurídico
+          </h3>
+          <p className="section-subtitle">
+            Artículos y análisis prácticos escritos por especialistas para resolver dudas legales en Colombia.
+          </p>
+        </div>
         <button
           type="button"
           className="section-link-button"
           onClick={() => onSelectArticle(ARTICLES[0])}
         >
-          Leer guía destacada →
+          Leer artículo destacado →
         </button>
       </div>
 
-      <div className={`resources-cards-grid count-${count}`}>
+      <div className={`resources-cards-grid count-${count}${columns === 2 ? ' blog-cols-2' : ''}`}>
         {ARTICLES.slice(0, count).map((art) => (
           <article
             key={art.title}
-            className="resource-card"
+            className="resource-card blog-article-card"
             role="button"
             tabIndex={0}
             onClick={() => onSelectArticle(art)}
@@ -1711,6 +1720,7 @@ function ResourcesSection({
             </div>
             <div className="resource-info">
               <h4>{art.title}</h4>
+              <p className="blog-card-excerpt">{art.summary}</p>
               <span className="resource-reading-time">
                 {art.author} · {art.readingTime}
               </span>
