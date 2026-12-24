@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   CircleHelp,
   FolderOpen,
@@ -812,25 +813,21 @@ export default function Workspace(props: WorkProps) {
             <div className="header-account-wrap" ref={mobileAccountRef}>
               <button
                 type="button"
-                className="header-user-avatar"
-                onClick={() => {
-                  if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-                    setMobileAccountOpen((v) => !v);
-                  } else {
-                    navigate('profile');
-                  }
-                }}
+                className={'header-user-avatar is-dropdown-trigger' + (mobileAccountOpen ? ' is-open' : '')}
+                onClick={() => setMobileAccountOpen((v) => !v)}
                 aria-expanded={mobileAccountOpen}
-                aria-label={isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}
-                title={isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}
+                aria-haspopup="menu"
+                aria-label="Menú rápido de cuenta"
+                title="Acceso rápido de cuenta"
               >
                 <Avatar name={p.name} url={avatar} />
+                <ChevronDown size={14} className="header-account-chev" />
               </button>
               {mobileAccountOpen && (
                 <div className="mobile-account-popover" role="menu">
                   <div className="mobile-account-head">
                     <strong>{p.name}</strong>
-                    <small>{isLawyer ? 'Cuenta de abogado' : 'Cuenta de cliente'}</small>
+                    <small>{props.session.user.email || (isLawyer ? 'Cuenta de abogado' : 'Cuenta de cliente')}</small>
                   </div>
                   <button
                     type="button"
@@ -843,6 +840,28 @@ export default function Workspace(props: WorkProps) {
                   >
                     <Settings size={16} />
                     <span>{isLawyer ? 'Perfil profesional' : 'Mi cuenta y perfil'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMobileAccountOpen(false);
+                      navigate(isLawyer ? 'explore' : 'cases');
+                    }}
+                  >
+                    <FolderOpen size={16} />
+                    <span>{isLawyer ? 'Casos disponibles' : 'Mis casos'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMobileAccountOpen(false);
+                      navigate('messages');
+                    }}
+                  >
+                    <MessageCircle size={16} />
+                    <span>Mensajes</span>
                   </button>
                   {Boolean(me.admin) && (
                     <button

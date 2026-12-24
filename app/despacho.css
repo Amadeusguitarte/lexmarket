@@ -1223,6 +1223,53 @@ a.resource-card.blog-article-card {
   }
 }
 
+/* Quick-access account dropdown trigger in top header (desktop + mobile) */
+.header-user-avatar.is-dropdown-trigger {
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  border-radius: 999px !important;
+  padding: 2px 8px 2px 2px !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.header-user-avatar.is-dropdown-trigger:hover,
+.header-user-avatar.is-dropdown-trigger.is-open {
+  background: rgba(107, 45, 62, 0.06) !important;
+  border-color: #e4d8ca !important;
+}
+
+.header-account-chev {
+  color: #6d5f5d;
+  transition: transform 0.18s ease, color 0.16s ease;
+}
+
+.header-user-avatar.is-dropdown-trigger.is-open .header-account-chev {
+  transform: rotate(180deg);
+  color: #6b2d3e;
+}
+
+.header-account-wrap {
+  position: relative;
+}
+
+.header-account-wrap .mobile-account-popover {
+  width: 256px;
+  z-index: 140;
+  animation: mj-smooth-enter 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.header-account-wrap .mobile-account-head small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Fix /como-funciona comparison table (prevent global 2-col grid collision on .comparison-table-wrapper) */
 .how-comparison-section .comparison-table-wrapper {
   display: block !important;
