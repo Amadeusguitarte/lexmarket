@@ -1361,7 +1361,7 @@ function RealLawyersGrid({
     const el = trackRef.current;
     if (!el) return;
     const firstCard = el.querySelector<HTMLElement>('.lawyer-light-card');
-    const step = firstCard ? firstCard.offsetWidth + 14 : Math.max(280, el.clientWidth * 0.85);
+    const step = firstCard ? (firstCard.offsetWidth + 14) * 2 : Math.max(560, el.clientWidth * 0.85);
     el.scrollBy({ left: dir * step, behavior: 'smooth' });
   };
 

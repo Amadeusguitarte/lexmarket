@@ -421,27 +421,13 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
-  padding: 2px 2px 14px;
-  scrollbar-width: thin;
-  scrollbar-color: #d6c8b8 transparent;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .lawyers-carousel-track::-webkit-scrollbar {
-  height: 6px;
-}
-
-.lawyers-carousel-track::-webkit-scrollbar-track {
-  background: rgba(214, 200, 184, 0.25);
-  border-radius: 999px;
-}
-
-.lawyers-carousel-track::-webkit-scrollbar-thumb {
-  background: #cbbba9;
-  border-radius: 999px;
-}
-
-.lawyers-carousel-track::-webkit-scrollbar-thumb:hover {
-  background: #a58f7a;
+  display: none;
 }
 
 .lawyers-carousel-track > .lawyer-light-card {
