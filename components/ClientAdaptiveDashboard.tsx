@@ -527,40 +527,26 @@ function EmptyStateArea({
         <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} emptyMode />
       </div>
 
-      <div className="lawyers-assistant-split-row">
-        <div className="lawyers-column-content">
-          <div className="section-header-row">
-            <div>
-              <h3 className="section-title">Abogados destacados</h3>
-              <p className="section-subtitle">
-                Profesionales verificados con tarjeta profesional activa en Colombia.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="section-link-button"
-              onClick={() => {
-                if (onExploreDirectory) onExploreDirectory();
-                else if (typeof window !== 'undefined') window.location.href = '/abogados';
-                else onNavigate('cases');
-              }}
-            >
-              Ver todos los abogados →
-            </button>
-          </div>
+      <section className="client-lawyers-strip" aria-label="Abogados destacados">
+        <RealLawyersGrid
+          lawyers={lawyers}
+          loaded={lawyersLoaded}
+          limit={10}
+          carousel
+          carouselTitle="Abogados destacados"
+          carouselSubtitle="Profesionales verificados con tarjeta profesional activa en Colombia."
+          onNavigate={onNavigate}
+          onCreateCase={onCreateCase}
+          onExploreDirectory={onExploreDirectory}
+        />
+      </section>
 
-          <RealLawyersGrid
-            lawyers={lawyers}
-            loaded={lawyersLoaded}
-            limit={3}
-            onCreateCase={onCreateCase}
-            onExploreDirectory={onExploreDirectory}
-          />
-
-          <ResourcesSection count={4} />
+      <div className="client-blog-activity-split">
+        <div className="client-blog-col">
+          <ResourcesSection count={4} columns={2} />
         </div>
 
-        <div className="assistant-column-content">
+        <aside className="client-activity-rail" aria-label="Orientación rápida con MatchAsistente">
           <AssistantQuickCard
             title="¿En qué necesitas ayuda?"
             subtitle="Oriéntate antes de dar el primer paso"
@@ -571,7 +557,7 @@ function EmptyStateArea({
             ]}
             onOpenAssistant={onOpenAssistant}
           />
-        </div>
+        </aside>
       </div>
     </>
   );
