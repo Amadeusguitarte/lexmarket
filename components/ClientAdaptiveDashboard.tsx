@@ -18,7 +18,8 @@ import {
   X,
   BookOpen,
   Zap,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { Row } from './Forms';
 import Avatar from './Avatar';
@@ -825,26 +826,6 @@ function PublishedStateArea({
   const isInReview = publishedCase?.status === 'review';
   const requestsCount = Number(publishedCase?.requests_count || 0);
   const proposalsCount = Number(publishedCase?.proposals_count || 0);
-  const [activityOpen, setActivityOpen] = useState(false);
-  const activityPopoverRef = React.useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!activityOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (activityPopoverRef.current && !activityPopoverRef.current.contains(e.target as Node)) {
-        setActivityOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActivityOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [activityOpen]);
 
   const nextActionText = isInReview
     ? 'Estamos validando el resumen anónimo de tu caso.'
@@ -907,7 +888,7 @@ function PublishedStateArea({
             </div>
           </div>
 
-          <div className="status-action-btns-row status-actions-with-activity" ref={activityPopoverRef}>
+          <div className="status-action-btns-row">
             <button
               type="button"
               className="button button-burgundy"
@@ -915,126 +896,53 @@ function PublishedStateArea({
             >
               Ver mi caso →
             </button>
+          </div>
+        </div>
+      </section>
 
-            <button
-              type="button"
-              className={`case-activity-pill-btn ${activityOpen ? 'is-open' : ''}`}
-              aria-expanded={activityOpen}
-              onClick={() => setActivityOpen((v) => !v)}
-            >
-              <Clock size={14} />
-              <span>Actividad{activity.length > 0 ? ` (${activity.length})` : ''}</span>
-              <ChevronDown size={14} className="case-activity-chev" />
-            </button>
+      <div className="client-split-body">
+        <div className="client-split-main">
+          <RealLawyersGrid
+            lawyers={lawyers}
+            loaded={lawyersLoaded}
+            limit={10}
+            carousel
+            carouselTitle="Abogados verificados disponibles"
+            carouselSubtitle={
+              isInReview
+                ? 'Explora perfiles mientras revisamos tu caso.'
+                : 'Invita a un abogado a revisar el resumen de tu caso.'
+            }
+            withActions={!isInReview}
+            caseId={caseId}
+            onOpenChat={onOpenChat}
+            onNavigate={onNavigate}
+            onExploreDirectory={onExploreDirectory}
+            onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
+          />
+        </div>
 
-            {activityOpen && (
-              <div className="case-activity-popover" role="dialog" aria-label="Próxima acción y actividad reciente">
-                {!isInReview && (
-                  <div className="case-popover-next">
-                    <div className="case-popover-next-head">
-                      <Zap size={14} />
-                      <strong>Tu próxima acción</strong>
-                    </div>
-                    <p>{nextActionText}</p>
-                    <button
-                      type="button"
-                      className="case-popover-next-cta"
-                      onClick={() => {
-                        setActivityOpen(false);
-                        if (proposalsCount > 0 || requestsCount > 0) {
-                          if (caseId) onOpenCase(caseId);
-                          else onNavigate('cases');
-                        } else if (onExploreDirectory) {
-                          onExploreDirectory({ category: publishedCase?.category || '' });
-                        } else if (caseId) {
-                          onOpenCase(caseId);
-                        }
-                      }}
-                    >
-                      {proposalsCount > 0 ? 'Ver propuestas →' : requestsCount > 0 ? 'Revisar interesados →' : 'Invitar abogados →'}
-                    </button>
-                  </div>
-                )}
-
-                <div className="case-popover-body">
-                  <div className="case-popover-title-row">
-                    <span>Actividad reciente</span>
-                    <button
-                      type="button"
-                      className="ed-card-link"
-                      onClick={() => {
-                        setActivityOpen(false);
-                        onNavigate('cases');
-                      }}
-                    >
-                      Ver casos
-                    </button>
-                  </div>
-                  {activity.length === 0 ? (
-                    <p className="case-activity-empty">
-                      Sin novedades por ahora. Aquí aparecerán mensajes, solicitudes y propuestas.
-                    </p>
-                  ) : (
-                    <ul className="case-activity-list">
-                      {activity.map((ev) => (
-                        <li
-                          key={ev.id}
-                          className="case-activity-item"
-                          style={{ cursor: ev.caseId ? 'pointer' : 'default' }}
-                          onClick={() => {
-                            setActivityOpen(false);
-                            if (ev.caseId) onOpenCase(ev.caseId);
-                          }}
-                        >
-                          <span className="case-activity-dot" aria-hidden="true" />
-                          <div className="case-activity-copy">
-                            <strong>{ev.title}</strong>
-                            <span>{ev.detail} · {ev.time}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+        <aside className="client-split-rail" aria-label="Próxima acción y actividad reciente">
+          <div className="client-activity-cardless">
+            {!isInReview && (
+              <div className="cardless-next-action">
+                <div className="cardless-next-head">
+                  <Zap size={14} />
+                  <strong>Tu próxima acción</strong>
                 </div>
+                <p>{nextActionText}</p>
               </div>
             )}
-          </div>
-        </div>
-      </section>
 
-      <section className="client-fullwidth-lawyers" aria-label="Abogados verificados disponibles">
-        <div className="section-header-row">
-          <div>
-            <h3 className="section-title">Abogados verificados disponibles</h3>
-            <p className="section-subtitle">
-              {isInReview ? 'Explora perfiles mientras revisamos tu caso.' : 'Invita a un abogado a revisar el resumen de tu caso.'}
-            </p>
+            <RealActivityBox
+              activity={activity}
+              onOpenCase={onOpenCase}
+              onNavigate={onNavigate}
+              cardless
+            />
           </div>
-          <button
-            type="button"
-            className="section-link-button"
-            onClick={() => {
-              if (onExploreDirectory) onExploreDirectory();
-              else if (typeof window !== 'undefined') window.location.href = '/abogados';
-              else onNavigate('cases');
-            }}
-          >
-            Ver todos los abogados →
-          </button>
-        </div>
-
-        <RealLawyersGrid
-          lawyers={lawyers}
-          loaded={lawyersLoaded}
-          limit={9}
-          withActions={!isInReview}
-          caseId={caseId}
-          onOpenChat={onOpenChat}
-          onNavigate={onNavigate}
-          onExploreDirectory={onExploreDirectory}
-          onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
-        />
-      </section>
+        </aside>
+      </div>
 
       <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
     </>
@@ -1335,20 +1243,22 @@ function RealActivityBox({
   onOpenCase,
   onNavigate,
   emptyMode = false,
+  cardless = false,
 }: {
   activity: Array<{ id: string; title: string; detail: string; time: string; caseId?: string; kind?: string }>;
   onOpenCase: (id: string) => void;
   onNavigate: (view: NavTarget) => void;
   emptyMode?: boolean;
+  cardless?: boolean;
 }) {
   if (activity.length === 0) {
     return (
-      <div className={`landing-activity-box ${emptyMode ? 'empty-activity-box' : ''}`}>
+      <div className={`${cardless ? 'cardless-activity-section' : `landing-activity-box ${emptyMode ? 'empty-activity-box' : ''}`}`}>
         <div className="activity-box-header">
           <h3>Actividad reciente</h3>
         </div>
         <div className="empty-activity-content">
-          <img src="/despacho/carta.svg" width="86" height="67" alt="" />
+          {!cardless && <img src="/despacho/carta.svg" width="86" height="67" alt="" />}
           <h4>Sin novedades por ahora</h4>
           <p>Aquí llegarán las solicitudes de acceso, los mensajes y las propuestas.</p>
         </div>
@@ -1357,7 +1267,10 @@ function RealActivityBox({
   }
 
   return (
-    <div className="ed-card landing-activity-box" style={{ padding: '20px 22px' }}>
+    <div
+      className={cardless ? 'cardless-activity-section' : 'ed-card landing-activity-box'}
+      style={cardless ? undefined : { padding: '20px 22px' }}
+    >
       <div className="ed-card-head" style={{ marginBottom: '14px' }}>
         <h3 className="ed-card-title" style={{ fontSize: '15px' }}>
           <Clock size={15} /> Actividad reciente
@@ -1394,6 +1307,9 @@ function RealLawyersGrid({
   loaded,
   limit = 3,
   compact = false,
+  carousel = false,
+  carouselTitle,
+  carouselSubtitle,
   withActions = false,
   caseId,
   onOpenChat,
@@ -1405,6 +1321,9 @@ function RealLawyersGrid({
   loaded: boolean;
   limit?: number;
   compact?: boolean;
+  carousel?: boolean;
+  carouselTitle?: string;
+  carouselSubtitle?: string;
   withActions?: boolean;
   caseId?: string;
   onOpenChat?: (caseId: string, lawyerId: string) => void;
@@ -1412,26 +1331,99 @@ function RealLawyersGrid({
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onCreateCase: () => void;
 }) {
+  const trackRef = React.useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const syncCarouselArrows = React.useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  useEffect(() => {
+    if (!carousel) return;
+    syncCarouselArrows();
+    const el = trackRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', syncCarouselArrows, { passive: true });
+    window.addEventListener('resize', syncCarouselArrows);
+    return () => {
+      el.removeEventListener('scroll', syncCarouselArrows);
+      window.removeEventListener('resize', syncCarouselArrows);
+    };
+  }, [carousel, lawyers.length, loaded, syncCarouselArrows]);
+
+  const scrollByStep = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const firstCard = el.querySelector<HTMLElement>('.lawyer-light-card');
+    const step = firstCard ? firstCard.offsetWidth + 14 : Math.max(280, el.clientWidth * 0.85);
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
+
+  const goAllLawyers = () => {
+    if (onExploreDirectory) onExploreDirectory();
+    else if (typeof window !== 'undefined') window.location.href = '/abogados';
+    else onNavigate?.('cases');
+  };
+
+  const carouselHeader = carousel && carouselTitle ? (
+    <div className="section-header-row lawyers-carousel-header">
+      <div>
+        <h3 className="section-title">{carouselTitle}</h3>
+        {carouselSubtitle && <p className="section-subtitle">{carouselSubtitle}</p>}
+      </div>
+      <div className="lawyers-carousel-controls">
+        <button
+          type="button"
+          className="lawyers-carousel-arrow"
+          aria-label="Abogados anteriores"
+          disabled={!canScrollLeft}
+          onClick={() => scrollByStep(-1)}
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <button
+          type="button"
+          className="lawyers-carousel-arrow"
+          aria-label="Siguientes abogados"
+          disabled={!canScrollRight}
+          onClick={() => scrollByStep(1)}
+        >
+          <ChevronRight size={16} />
+        </button>
+        <button type="button" className="section-link-button" onClick={goAllLawyers}>
+          Ver todos →
+        </button>
+      </div>
+    </div>
+  ) : null;
+
   if (!loaded) {
     return (
-      <div className="lawyer-cards-grid count-2" aria-busy="true" aria-label="Cargando abogados verificados">
-        {[0, 1].map((i) => (
-          <div key={i} className="lawyer-light-card lawyer-card-skeleton" aria-hidden="true">
-            <div className="lawyer-skel-row">
-              <span className="lawyer-skel-avatar" />
-              <div className="lawyer-skel-lines">
-                <span className="lawyer-skel-line w-60" />
-                <span className="lawyer-skel-line w-40" />
+      <>
+        {carouselHeader}
+        <div className="lawyer-cards-grid count-2" aria-busy="true" aria-label="Cargando abogados verificados">
+          {[0, 1].map((i) => (
+            <div key={i} className="lawyer-light-card lawyer-card-skeleton" aria-hidden="true">
+              <div className="lawyer-skel-row">
+                <span className="lawyer-skel-avatar" />
+                <div className="lawyer-skel-lines">
+                  <span className="lawyer-skel-line w-60" />
+                  <span className="lawyer-skel-line w-40" />
+                </div>
+              </div>
+              <span className="lawyer-skel-line w-50" />
+              <div className="lawyer-skel-foot">
+                <span className="lawyer-skel-line w-45" />
+                <span className="lawyer-skel-btn" />
               </div>
             </div>
-            <span className="lawyer-skel-line w-50" />
-            <div className="lawyer-skel-foot">
-              <span className="lawyer-skel-line w-45" />
-              <span className="lawyer-skel-btn" />
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </>
     );
   }
 
@@ -1560,97 +1552,117 @@ function RealLawyersGrid({
   }
 
   return (
-    <div className={`lawyer-cards-grid ${compact ? 'four-columns' : ''} ${visible.length === 2 ? 'count-2' : visible.length === 1 ? 'count-1' : ''}`}>
-      {visible.map((l) => {
-        const goProfile = () => {
-          if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
-          else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
-        };
-        const specs = Array.isArray(l.specialties) && l.specialties.length > 0 ? l.specialties.slice(0, 3) : ['Derecho General'];
-        const hasRating = typeof l.rating === 'number' && (l.review_count || 0) > 0;
-        const ratingText = hasRating
-          ? `${l.rating!.toFixed(1)} (${l.review_count} ${l.review_count === 1 ? 'reseña' : 'reseñas'})`
-          : l.years_of_experience
-          ? `${l.years_of_experience} años de experiencia`
-          : 'Disponible para consultas';
+    <>
+      {carouselHeader}
+      <div
+        ref={carousel ? trackRef : undefined}
+        className={
+          carousel
+            ? 'lawyers-carousel-track'
+            : `lawyer-cards-grid ${compact ? 'four-columns' : ''} ${visible.length === 2 ? 'count-2' : visible.length === 1 ? 'count-1' : ''}`
+        }
+      >
+        {visible.map((l) => {
+          const goProfile = () => {
+            if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+            else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+          };
+          const specs = Array.isArray(l.specialties) && l.specialties.length > 0 ? l.specialties.slice(0, 3) : ['Derecho General'];
+          const hasRating = typeof l.rating === 'number' && (l.review_count || 0) > 0;
+          const ratingText = hasRating
+            ? `${l.rating!.toFixed(1)} (${l.review_count} ${l.review_count === 1 ? 'reseña' : 'reseñas'})`
+            : l.years_of_experience
+            ? `${l.years_of_experience} años de experiencia`
+            : 'Disponible para consultas';
 
-        if (compact) {
+          if (compact) {
+            return (
+              <div key={l.id} className="lawyer-profile-card compact" onClick={goProfile} style={{ cursor: 'pointer' }}>
+                <div className="lawyer-card-top">
+                  <Avatar name={l.name} url={l.avatar_url} />
+                  <div className="lawyer-title-info">
+                    <h4>{l.name}</h4>
+                    <div className="rating-row">
+                      {hasRating && <Star size={12} className="star-gold" />}
+                      <span>{ratingText}</span>
+                    </div>
+                    <p className="compact-tags">{specs.slice(0, 2).join(' · ')}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
           return (
-            <div key={l.id} className="lawyer-profile-card compact" onClick={goProfile} style={{ cursor: 'pointer' }}>
+            <div
+              key={l.id}
+              className={`lawyer-profile-card lawyer-light-card ${withActions ? 'has-actions' : ''}`}
+              onClick={!withActions ? goProfile : undefined}
+              style={!withActions ? { cursor: 'pointer' } : undefined}
+            >
               <div className="lawyer-card-top">
                 <Avatar name={l.name} url={l.avatar_url} />
                 <div className="lawyer-title-info">
-                  <h4>{l.name}</h4>
+                  <div className="lawyer-name-verified">
+                    <button type="button" className="lawyer-name-link" onClick={goProfile}>
+                      {l.name}
+                    </button>
+                    <span
+                      className="candidate-verified-pill"
+                      title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
+                    >
+                      <ShieldCheck size={11} /> Verificado
+                    </span>
+                  </div>
                   <div className="rating-row">
                     {hasRating && <Star size={12} className="star-gold" />}
                     <span>{ratingText}</span>
                   </div>
-                  <p className="compact-tags">{specs.slice(0, 2).join(' · ')}</p>
                 </div>
+              </div>
+
+              <div className="lawyer-tags-row">
+                {specs.map((t) => (
+                  <span key={t} className="lawyer-spec-tag">
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <div className="lawyer-light-card-footer">
+                <span className="lawyer-light-meta">
+                  {l.city || 'Colombia'} · Virtual / Presencial
+                </span>
+                {withActions && (
+                  <button
+                    type="button"
+                    className="button button-burgundy small lawyer-light-invite-btn"
+                    onClick={() => {
+                      if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
+                      else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
+                      else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
+                      else onNavigate?.('messages');
+                    }}
+                  >
+                    Invitar
+                  </button>
+                )}
               </div>
             </div>
           );
-        }
+        })}
 
-        return (
-          <div
-            key={l.id}
-            className={`lawyer-profile-card lawyer-light-card ${withActions ? 'has-actions' : ''}`}
-            onClick={!withActions ? goProfile : undefined}
-            style={!withActions ? { cursor: 'pointer' } : undefined}
-          >
-            <div className="lawyer-card-top">
-              <Avatar name={l.name} url={l.avatar_url} />
-              <div className="lawyer-title-info">
-                <div className="lawyer-name-verified">
-                  <button type="button" className="lawyer-name-link" onClick={goProfile}>
-                    {l.name}
-                  </button>
-                  <span
-                    className="candidate-verified-pill"
-                    title="Tarjeta profesional validada ante el Consejo Superior de la Judicatura"
-                  >
-                    <ShieldCheck size={11} /> Verificado
-                  </span>
-                </div>
-                <div className="rating-row">
-                  {hasRating && <Star size={12} className="star-gold" />}
-                  <span>{ratingText}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="lawyer-tags-row">
-              {specs.map((t) => (
-                <span key={t} className="lawyer-spec-tag">
-                  {t}
-                </span>
-              ))}
-            </div>
-
-            <div className="lawyer-light-card-footer">
-              <span className="lawyer-light-meta">
-                {l.city || 'Colombia'} · Virtual / Presencial
-              </span>
-              {withActions && (
-                <button
-                  type="button"
-                  className="button button-burgundy small lawyer-light-invite-btn"
-                  onClick={() => {
-                    if (onExploreDirectory) onExploreDirectory({ lawyerId: l.id });
-                    else if (typeof window !== 'undefined') window.location.href = `/abogados/${l.id}`;
-                    else if (onOpenChat && caseId) onOpenChat(caseId, l.id);
-                    else onNavigate?.('messages');
-                  }}
-                >
-                  Invitar
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
+        {carousel && (
+          <button type="button" className="lawyers-carousel-see-all" onClick={goAllLawyers}>
+            <span className="see-all-icon">
+              <ArrowRight size={20} />
+            </span>
+            <strong>Ver todos los abogados</strong>
+            <span>Explora el directorio completo por especialidad y ciudad</span>
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 

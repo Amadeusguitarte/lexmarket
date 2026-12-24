@@ -366,197 +366,188 @@
 }
 
 
-/* Floating Activity & Next-Action Popup anchored to Case Card actions (never resizes hero!) */
-.status-actions-with-activity {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+/* Horizontal lawyers carousel with arrows + scrollbar + cardless right activity column */
+.client-split-main,
+.client-split-rail {
+  min-width: 0;
 }
 
-.case-activity-pill-btn {
+.lawyers-carousel-header {
+  align-items: flex-end !important;
+  gap: 12px;
+}
+
+.lawyers-carousel-controls {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid #e1d4c5;
-  background: rgba(255, 255, 255, 0.88);
-  color: #4f4143;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-.case-activity-pill-btn:hover,
-.case-activity-pill-btn.is-open {
+.lawyers-carousel-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #dfd3c5;
   background: #ffffff;
-  border-color: #c5b09f;
-  color: #6b2d3e;
-}
-
-.case-activity-chev {
-  transition: transform 0.18s ease;
-}
-
-.case-activity-pill-btn.is-open .case-activity-chev {
-  transform: rotate(180deg);
-}
-
-.case-activity-popover {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  width: min(370px, calc(100vw - 32px));
-  background: #ffffff;
-  border: 1px solid #e5dad0;
-  border-radius: 16px;
-  box-shadow: 0 18px 46px rgba(36, 28, 29, 0.18);
-  z-index: 55;
-  overflow: hidden;
-  text-align: left;
-  animation: pdf-modal-in 0.14s ease-out;
-}
-
-.case-popover-next {
-  background: #faf2f4;
-  border-bottom: 1px solid #efe2e5;
-  padding: 14px 16px;
-}
-
-.case-popover-next-head {
-  display: flex;
+  color: #3c3133;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #6b2d3e;
-  font-size: 12.5px;
-  margin-bottom: 4px;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
 }
 
-.case-popover-next p {
-  margin: 0 0 10px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #4c3d40;
-}
-
-.case-popover-next-cta {
+.lawyers-carousel-arrow:hover:not(:disabled) {
   background: #6b2d3e;
+  border-color: #6b2d3e;
   color: #ffffff;
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.case-popover-next-cta:hover {
-  background: #52222f;
+.lawyers-carousel-arrow:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
 }
 
-.case-popover-body {
-  padding: 14px 16px 16px;
-}
-
-.case-popover-title-row {
+.lawyers-carousel-track {
   display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 2px 2px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #d6c8b8 transparent;
+}
+
+.lawyers-carousel-track::-webkit-scrollbar {
+  height: 6px;
+}
+
+.lawyers-carousel-track::-webkit-scrollbar-track {
+  background: rgba(214, 200, 184, 0.25);
+  border-radius: 999px;
+}
+
+.lawyers-carousel-track::-webkit-scrollbar-thumb {
+  background: #cbbba9;
+  border-radius: 999px;
+}
+
+.lawyers-carousel-track::-webkit-scrollbar-thumb:hover {
+  background: #a58f7a;
+}
+
+.lawyers-carousel-track > .lawyer-light-card {
+  flex: 0 0 calc((100% - 14px) / 2);
+  min-width: 268px;
+  scroll-snap-align: start;
+}
+
+.lawyers-carousel-see-all {
+  flex: 0 0 210px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 13px;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px 18px;
+  border-radius: 16px;
+  border: 1.5px dashed #d8cab9;
+  background: rgba(255, 250, 243, 0.65);
+  color: #3c3032;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.lawyers-carousel-see-all:hover {
+  background: #ffffff;
+  border-color: #6b2d3e;
+  transform: translateY(-1px);
+}
+
+.lawyers-carousel-see-all .see-all-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f5ecee;
+  color: #6b2d3e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lawyers-carousel-see-all strong {
+  font-size: 14px;
   font-weight: 700;
   color: #1f191a;
 }
 
-.case-activity-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.lawyers-carousel-see-all span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #716463;
+}
+
+/* Cardless right activity column (no card box/border/shadow — sits directly on canvas) */
+.client-activity-cardless {
+  border-left: 1px solid #eadfd4;
+  padding: 4px 0 4px 24px;
   display: flex;
   flex-direction: column;
+  gap: 18px;
+}
+
+.cardless-next-action {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ece3d8;
+}
+
+.cardless-next-head {
+  display: flex;
+  align-items: center;
   gap: 6px;
+  color: #6b2d3e;
+  font-size: 13.5px;
+  margin-bottom: 6px;
 }
 
-.case-activity-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 7px 8px;
-  border-radius: 10px;
-  transition: background-color 0.14s ease;
-}
-
-.case-activity-item:hover {
-  background: #faf5ee;
-}
-
-.case-activity-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6b2d3e;
-  margin-top: 5px;
-  flex-shrink: 0;
-}
-
-.case-activity-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.case-activity-copy strong {
-  font-size: 13px;
-  font-weight: 650;
-  color: #1f191a;
-  line-height: 1.25;
-}
-
-.case-activity-copy span {
-  font-size: 11.5px;
-  color: #776a68;
-}
-
-.case-activity-empty {
+.cardless-next-action p {
   margin: 0;
-  font-size: 12.5px;
-  color: #6f6260;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4f4244;
 }
 
-/* Full-width verified lawyers strip (no side column split) */
-.client-fullwidth-lawyers {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 4px;
+.cardless-activity-section {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
-.client-fullwidth-lawyers .lawyer-cards-grid:not(.count-1):not(.count-2):not(.four-columns) {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+.cardless-activity-section .empty-activity-content {
+  text-align: left;
+  padding: 6px 0 0;
 }
 
-@media (max-width: 960px) {
-  .client-fullwidth-lawyers .lawyer-cards-grid:not(.count-1):not(.four-columns) {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+@media (max-width: 1024px) {
+  .client-activity-cardless {
+    border-left: 0;
+    border-top: 1px solid #eadfd4;
+    padding: 20px 0 0;
   }
 }
 
 @media (max-width: 768px) {
-  .status-actions-with-activity {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
+  .lawyers-carousel-track > .lawyer-light-card {
+    flex: 0 0 84%;
+    min-width: 250px;
   }
 
-  .case-activity-popover {
-    left: 0;
-    right: 0;
-    width: 100%;
+  .lawyers-carousel-controls .lawyers-carousel-arrow {
+    display: none;
   }
 }
