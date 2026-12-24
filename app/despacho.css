@@ -364,3 +364,221 @@
   height: 34px;
   border-radius: 999px;
 }
+
+
+/* Collapsible Next Action & Recent Activity drawer inside frosted glass Case Card */
+.status-published-stepper-box.has-activity-drawer {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.status-card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 26px 20px;
+}
+
+.case-activity-drawer {
+  border-top: 1px solid rgba(107, 45, 62, 0.1);
+  background: rgba(250, 245, 240, 0.58);
+}
+
+.case-activity-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 26px;
+  flex-wrap: wrap;
+}
+
+.case-next-action-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: #3a2b2e;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  flex: 1;
+}
+
+.case-next-action-inline:hover .case-next-action-text {
+  color: #6b2d3e;
+  text-decoration: underline;
+}
+
+.case-next-action-zap {
+  color: #6b2d3e;
+  flex-shrink: 0;
+}
+
+.case-next-action-label {
+  font-weight: 700;
+  color: #6b2d3e;
+  white-space: nowrap;
+}
+
+.case-next-action-text {
+  color: #4a3f40;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.case-activity-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #e3d6c8;
+  background: rgba(255, 255, 255, 0.85);
+  color: #4b3e40;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.case-activity-toggle:hover,
+.case-activity-toggle.is-open {
+  background: #ffffff;
+  border-color: #c9b5a6;
+  color: #6b2d3e;
+}
+
+.case-activity-chev {
+  transition: transform 0.18s ease;
+}
+
+.case-activity-toggle.is-open .case-activity-chev {
+  transform: rotate(180deg);
+}
+
+.case-activity-panel {
+  border-top: 1px solid rgba(107, 45, 62, 0.08);
+  padding: 14px 26px 16px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.case-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.case-activity-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  transition: background-color 0.14s ease;
+}
+
+.case-activity-item:hover {
+  background: rgba(244, 236, 226, 0.55);
+}
+
+.case-activity-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6b2d3e;
+  flex-shrink: 0;
+}
+
+.case-activity-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.case-activity-copy strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: #1f191a;
+}
+
+.case-activity-copy span {
+  font-size: 12px;
+  color: #746765;
+}
+
+.case-activity-time {
+  font-size: 11.5px;
+  color: #8c7f7c;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.case-activity-empty {
+  margin: 0;
+  font-size: 13px;
+  color: #6f6260;
+}
+
+.case-activity-panel-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f0e8df;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Full-width verified lawyers strip (no side column split) */
+.client-fullwidth-lawyers {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.client-fullwidth-lawyers .lawyer-cards-grid:not(.count-1):not(.count-2):not(.four-columns) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 960px) {
+  .client-fullwidth-lawyers .lawyer-cards-grid:not(.count-1):not(.four-columns) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .status-card-top-row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .case-activity-bar {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .case-next-action-text {
+    white-space: normal;
+  }
+
+  .case-activity-panel {
+    padding: 12px 16px 14px;
+  }
+}

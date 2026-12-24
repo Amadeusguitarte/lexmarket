@@ -18,6 +18,7 @@ import {
   X,
   BookOpen,
   Zap,
+  ChevronDown,
 } from 'lucide-react';
 import type { Row } from './Forms';
 import Avatar from './Avatar';
@@ -824,147 +825,187 @@ function PublishedStateArea({
   const isInReview = publishedCase?.status === 'review';
   const requestsCount = Number(publishedCase?.requests_count || 0);
   const proposalsCount = Number(publishedCase?.proposals_count || 0);
+  const [activityOpen, setActivityOpen] = useState(false);
+
+  const nextActionText = isInReview
+    ? 'Estamos validando el resumen anónimo de tu caso.'
+    : proposalsCount > 0
+    ? `Tienes ${proposalsCount} ${proposalsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar.`
+    : requestsCount > 0
+    ? `${requestsCount} ${requestsCount === 1 ? 'abogado mostró' : 'abogados mostraron'} interés. Revisa su perfil o conversa primero.`
+    : 'Invita especialistas verificados del directorio para acelerar propuestas.';
 
   return (
     <>
       <section className="client-hero-frame">
         {greeting}
-        <div className="landing-status-box status-published-stepper-box">
-        <div className="status-box-main-col">
-          <span className="status-eyebrow-text">Tu caso más reciente</span>
-          <div className="status-title-badge-row">
-            <h2 className="status-case-name">{caseTitle}</h2>
-            <span className={isInReview ? "mj-revision" : "status-pill-green"}>
-              {isInReview ? '● En revisión' : '● Publicado'}
-            </span>
-            <span className="status-pill-muted">
-              {isInReview
-                ? 'Validando resumen anónimo'
-                : requestsCount === 0
-                ? 'Esperando interés de abogados'
-                : `${requestsCount} ${requestsCount === 1 ? 'abogado interesado' : 'abogados interesados'}`}
-            </span>
+        <div className="landing-status-box status-published-stepper-box has-activity-drawer">
+          <div className="status-card-top-row">
+            <div className="status-box-main-col">
+              <span className="status-eyebrow-text">Tu caso más reciente</span>
+              <div className="status-title-badge-row">
+                <h2 className="status-case-name">{caseTitle}</h2>
+                <span className={isInReview ? 'mj-revision' : 'status-pill-green'}>
+                  {isInReview ? '● En revisión' : '● Publicado'}
+                </span>
+                <span className="status-pill-muted">
+                  {isInReview
+                    ? 'Validando resumen anónimo'
+                    : requestsCount === 0
+                    ? 'Esperando interés de abogados'
+                    : `${requestsCount} ${requestsCount === 1 ? 'abogado interesado' : 'abogados interesados'}`}
+                </span>
+              </div>
+
+              <div className="horizontal-stepper-track published-track">
+                <div className="stepper-step completed">
+                  <div className="stepper-dot">
+                    <Check size={11} strokeWidth={3} />
+                  </div>
+                  <span className="stepper-label">Preparado</span>
+                </div>
+                <div className="stepper-line completed" />
+                <div className={`stepper-step ${isInReview ? 'active' : 'completed'}`}>
+                  <div className="stepper-dot">
+                    {isInReview ? <span className="inner-dot" /> : <Check size={11} strokeWidth={3} />}
+                  </div>
+                  <span className="stepper-label">{isInReview ? 'En revisión' : 'Publicado'}</span>
+                </div>
+                <div className={`stepper-line ${!isInReview ? 'completed' : ''}`} />
+                <div className={`stepper-step ${!isInReview ? 'active' : ''}`}>
+                  {isInReview ? <div className="stepper-dot" /> : <div className="stepper-dot-badge">{proposalsCount}</div>}
+                  <span className="stepper-label">Propuestas</span>
+                </div>
+                <div className="stepper-line" />
+                <div className="stepper-step">
+                  <div className="stepper-dot" />
+                  <span className="stepper-label">Abogado elegido</span>
+                </div>
+                <div className="stepper-line" />
+                <div className="stepper-step">
+                  <div className="stepper-dot" />
+                  <span className="stepper-label">En curso</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="status-action-btns-row">
+              <button
+                type="button"
+                className="button button-burgundy"
+                onClick={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
+              >
+                Ver mi caso →
+              </button>
+            </div>
           </div>
 
-          <div className="horizontal-stepper-track published-track">
-            <div className="stepper-step completed">
-              <div className="stepper-dot">
-                <Check size={11} strokeWidth={3} />
+          <div className="case-activity-drawer">
+            <div className="case-activity-bar">
+              <button
+                type="button"
+                className="case-next-action-inline"
+                onClick={() => {
+                  if (proposalsCount > 0 || requestsCount > 0) {
+                    if (caseId) onOpenCase(caseId);
+                    else onNavigate('cases');
+                  } else if (onExploreDirectory) {
+                    onExploreDirectory({ category: publishedCase?.category || '' });
+                  } else if (caseId) {
+                    onOpenCase(caseId);
+                  }
+                }}
+              >
+                <Zap size={14} className="case-next-action-zap" />
+                <span className="case-next-action-label">Próxima acción:</span>
+                <span className="case-next-action-text">{nextActionText}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`case-activity-toggle ${activityOpen ? 'is-open' : ''}`}
+                aria-expanded={activityOpen}
+                onClick={() => setActivityOpen((v) => !v)}
+              >
+                <Clock size={14} />
+                <span>
+                  Actividad reciente{activity.length > 0 ? ` (${activity.length})` : ''}
+                </span>
+                <ChevronDown size={15} className="case-activity-chev" />
+              </button>
+            </div>
+
+            {activityOpen && (
+              <div className="case-activity-panel">
+                {activity.length === 0 ? (
+                  <p className="case-activity-empty">
+                    Sin novedades por ahora. Aquí aparecerán mensajes, solicitudes y propuestas.
+                  </p>
+                ) : (
+                  <ul className="case-activity-list">
+                    {activity.map((ev) => (
+                      <li
+                        key={ev.id}
+                        className="case-activity-item"
+                        style={{ cursor: ev.caseId ? 'pointer' : 'default' }}
+                        onClick={() => {
+                          if (ev.caseId) onOpenCase(ev.caseId);
+                        }}
+                      >
+                        <span className="case-activity-dot" aria-hidden="true" />
+                        <div className="case-activity-copy">
+                          <strong>{ev.title}</strong>
+                          <span>{ev.detail}</span>
+                        </div>
+                        <time className="case-activity-time">{ev.time}</time>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="case-activity-panel-foot">
+                  <button type="button" className="ed-card-link" onClick={() => onNavigate('cases')}>
+                    Ver todos mis casos →
+                  </button>
+                </div>
               </div>
-              <span className="stepper-label">Preparado</span>
-            </div>
-            <div className="stepper-line completed" />
-            <div className={`stepper-step ${isInReview ? 'active' : 'completed'}`}>
-              <div className="stepper-dot">
-                {isInReview ? <span className="inner-dot" /> : <Check size={11} strokeWidth={3} />}
-              </div>
-              <span className="stepper-label">{isInReview ? 'En revisión' : 'Publicado'}</span>
-            </div>
-            <div className={`stepper-line ${!isInReview ? 'completed' : ''}`} />
-            <div className={`stepper-step ${!isInReview ? 'active' : ''}`}>
-              {isInReview ? <div className="stepper-dot" /> : <div className="stepper-dot-badge">{proposalsCount}</div>}
-              <span className="stepper-label">Propuestas</span>
-            </div>
-            <div className="stepper-line" />
-            <div className="stepper-step">
-              <div className="stepper-dot" />
-              <span className="stepper-label">Abogado elegido</span>
-            </div>
-            <div className="stepper-line" />
-            <div className="stepper-step">
-              <div className="stepper-dot" />
-              <span className="stepper-label">En curso</span>
-            </div>
+            )}
           </div>
         </div>
-
-        <div className="status-action-btns-row">
-          <button
-            type="button"
-            className="button button-burgundy"
-            onClick={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
-          >
-            Ver mi caso →
-          </button>
-        </div>
-      </div>
       </section>
 
-      <div className="lawyers-assistant-split-row">
-        <div className="lawyers-column-content">
-          <div className="section-header-row">
-            <div>
-              <h3 className="section-title">Abogados verificados disponibles</h3>
-              <p className="section-subtitle">
-                {isInReview ? 'Explora perfiles mientras revisamos tu caso.' : 'Invita a un abogado a revisar el resumen de tu caso.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="section-link-button"
-              onClick={() => {
-                if (onExploreDirectory) onExploreDirectory();
-                else if (typeof window !== 'undefined') window.location.href = '/abogados';
-                else onNavigate('cases');
-              }}
-            >
-              Ver todos los abogados →
-            </button>
+      <section className="client-fullwidth-lawyers" aria-label="Abogados verificados disponibles">
+        <div className="section-header-row">
+          <div>
+            <h3 className="section-title">Abogados verificados disponibles</h3>
+            <p className="section-subtitle">
+              {isInReview ? 'Explora perfiles mientras revisamos tu caso.' : 'Invita a un abogado a revisar el resumen de tu caso.'}
+            </p>
           </div>
-
-          <RealLawyersGrid
-            lawyers={lawyers}
-            loaded={lawyersLoaded}
-            limit={4}
-            withActions={!isInReview}
-            caseId={caseId}
-            onOpenChat={onOpenChat}
-            onNavigate={onNavigate}
-            onExploreDirectory={onExploreDirectory}
-            onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
-          />
+          <button
+            type="button"
+            className="section-link-button"
+            onClick={() => {
+              if (onExploreDirectory) onExploreDirectory();
+              else if (typeof window !== 'undefined') window.location.href = '/abogados';
+              else onNavigate('cases');
+            }}
+          >
+            Ver todos los abogados →
+          </button>
         </div>
 
-        <div className="assistant-column-content">
-          <div className="client-right-unified-panel">
-            {!isInReview && (
-              <section className="ed-next-action-card unified-next-action" aria-label="Tu próxima acción">
-                <div className="ed-next-action-left">
-                  <Zap size={17} className="ed-next-action-icon" />
-                  <div>
-                    <h3>Tu próxima acción</h3>
-                    <p>
-                      {proposalsCount > 0
-                        ? `Tienes ${proposalsCount} ${proposalsCount === 1 ? 'propuesta lista' : 'propuestas listas'} para comparar.`
-                        : requestsCount > 0
-                        ? `${requestsCount} ${requestsCount === 1 ? 'abogado mostró' : 'abogados mostraron'} interés. Revisa su perfil o conversa primero.`
-                        : 'Invita especialistas verificados del directorio para acelerar propuestas.'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="ed-next-action-cta"
-                  onClick={() => {
-                    if (proposalsCount > 0 || requestsCount > 0) {
-                      if (caseId) onOpenCase(caseId);
-                      else onNavigate('cases');
-                    } else if (onExploreDirectory) {
-                      onExploreDirectory({ category: publishedCase?.category || '' });
-                    } else if (caseId) {
-                      onOpenCase(caseId);
-                    }
-                  }}
-                >
-                  {proposalsCount > 0 ? 'Ver propuesta' : requestsCount > 0 ? 'Ver caso' : 'Invitar'}
-                </button>
-              </section>
-            )}
-
-            <RealActivityBox activity={activity} onOpenCase={onOpenCase} onNavigate={onNavigate} />
-          </div>
-        </div>
-      </div>
+        <RealLawyersGrid
+          lawyers={lawyers}
+          loaded={lawyersLoaded}
+          limit={6}
+          withActions={!isInReview}
+          caseId={caseId}
+          onOpenChat={onOpenChat}
+          onNavigate={onNavigate}
+          onExploreDirectory={onExploreDirectory}
+          onCreateCase={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
+        />
+      </section>
 
       <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
     </>
