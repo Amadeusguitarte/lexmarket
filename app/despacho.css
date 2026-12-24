@@ -366,7 +366,13 @@
 }
 
 
-/* Horizontal lawyers carousel with arrows + scrollbar + cardless right activity column */
+/* Horizontal lawyers carousel (3 visible at once) + warm tonal Activity band below */
+.client-split-body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
 .client-split-main,
 .client-split-rail {
   min-width: 0;
@@ -439,13 +445,13 @@
 }
 
 .lawyers-carousel-track > .lawyer-light-card {
-  flex: 0 0 calc((100% - 14px) / 2);
-  min-width: 268px;
+  flex: 0 0 calc((100% - 28px) / 3);
+  min-width: 280px;
   scroll-snap-align: start;
 }
 
 .lawyers-carousel-see-all {
-  flex: 0 0 210px;
+  flex: 0 0 240px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -491,18 +497,25 @@
   color: #716463;
 }
 
-/* Cardless right activity column (no card box/border/shadow — sits directly on canvas) */
+/* Subtle warm-linen tonal band for Next Action + Recent Activity (no hard card border/shadow) */
 .client-activity-cardless {
-  border-left: 1px solid #eadfd4;
-  padding: 4px 0 4px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  background: #f4eee6;
+  border-radius: 18px;
+  padding: 24px 28px;
+  display: grid;
+  grid-template-columns: minmax(240px, 0.42fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.client-activity-cardless:not(:has(.cardless-next-action)) {
+  grid-template-columns: 1fr;
 }
 
 .cardless-next-action {
-  padding-bottom: 16px;
-  border-bottom: 1px solid #ece3d8;
+  padding-right: 28px;
+  border-right: 1px solid #e4d9cb;
+  height: 100%;
 }
 
 .cardless-next-head {
@@ -510,14 +523,14 @@
   align-items: center;
   gap: 6px;
   color: #6b2d3e;
-  font-size: 13.5px;
-  margin-bottom: 6px;
+  font-size: 14px;
+  margin-bottom: 8px;
 }
 
 .cardless-next-action p {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: #4f4244;
 }
 
@@ -534,10 +547,23 @@
 }
 
 @media (max-width: 1024px) {
+  .lawyers-carousel-track > .lawyer-light-card {
+    flex: 0 0 calc((100% - 14px) / 2);
+    min-width: 260px;
+  }
+
   .client-activity-cardless {
-    border-left: 0;
-    border-top: 1px solid #eadfd4;
-    padding: 20px 0 0;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .cardless-next-action {
+    padding-right: 0;
+    padding-bottom: 16px;
+    border-right: 0;
+    border-bottom: 1px solid #e4d9cb;
+    height: auto;
   }
 }
 
