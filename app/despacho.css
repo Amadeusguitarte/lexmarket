@@ -303,3 +303,64 @@
     max-width: calc(100vw - 452px);
   }
 }
+
+
+/* Shimmering skeleton cards for cold first load of verified lawyers */
+.lawyer-card-skeleton {
+  min-height: 186px;
+  pointer-events: none;
+}
+
+.lawyer-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.lawyer-skel-avatar,
+.lawyer-skel-line,
+.lawyer-skel-btn {
+  display: block;
+  background: linear-gradient(110deg, #f3ebe0 25%, #faf6f1 50%, #f3ebe0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.lawyer-skel-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lawyer-skel-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lawyer-skel-line {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.lawyer-skel-line.w-60 { width: 62%; }
+.lawyer-skel-line.w-50 { width: 48%; }
+.lawyer-skel-line.w-45 { width: 44%; }
+.lawyer-skel-line.w-40 { width: 38%; }
+
+.lawyer-skel-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f2ebe2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lawyer-skel-btn {
+  width: 78px;
+  height: 34px;
+  border-radius: 999px;
+}

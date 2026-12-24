@@ -249,9 +249,35 @@ export default function ClientAdaptiveDashboard({
   onOpenAssistant,
 }: ClientAdaptiveDashboardProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [lawyers, setLawyers] = useState<RealLawyer[]>(() => cachedClientLawyers || []);
+  const [lawyers, setLawyers] = useState<RealLawyer[]>(() => {
+    if (cachedClientLawyers) return cachedClientLawyers;
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem('lexmarket.client_lawyers.v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            cachedClientLawyers = parsed;
+            return parsed;
+          }
+        }
+      } catch {}
+    }
+    return [];
+  });
   const [lawyersLoaded, setLawyersLoaded] = useState(() => cachedClientLawyers !== null);
-  const [notifications, setNotifications] = useState<Row[]>([]);
+  const [notifications, setNotifications] = useState<Row[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem('lexmarket.client_notifs.v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+    }
+    return [];
+  });
   const [selectedArticle, setSelectedArticle] = useState<ResourceArticle | null>(null);
 
   useEffect(() => {
@@ -264,6 +290,9 @@ export default function ClientAdaptiveDashboard({
         cachedClientLawyers = list;
         setLawyers(list);
         setLawyersLoaded(true);
+        try {
+          sessionStorage.setItem('lexmarket.client_lawyers.v1', JSON.stringify(list));
+        } catch {}
       })
       .catch(() => {
         if (active) setLawyersLoaded(true);
@@ -273,8 +302,11 @@ export default function ClientAdaptiveDashboard({
       api('notifications')
         .then((d) => {
           if (active && Array.isArray(d?.items)) {
-            const list = d.items.slice(0, 6);
+            const list = d.items.slice(0, 12);
             setNotifications(list);
+            try {
+              sessionStorage.setItem('lexmarket.client_notifs.v1', JSON.stringify(list));
+            } catch {}
           }
         })
         .catch(() => {});
@@ -1312,8 +1344,23 @@ function RealLawyersGrid({
 }) {
   if (!loaded) {
     return (
-      <div className="mj-loading-directory" role="status">
-        <Users size={20} /> Consultando el directorio de abogados…
+      <div className="lawyer-cards-grid count-2" aria-busy="true" aria-label="Cargando abogados verificados">
+        {[0, 1].map((i) => (
+          <div key={i} className="lawyer-light-card lawyer-card-skeleton" aria-hidden="true">
+            <div className="lawyer-skel-row">
+              <span className="lawyer-skel-avatar" />
+              <div className="lawyer-skel-lines">
+                <span className="lawyer-skel-line w-60" />
+                <span className="lawyer-skel-line w-40" />
+              </div>
+            </div>
+            <span className="lawyer-skel-line w-50" />
+            <div className="lawyer-skel-foot">
+              <span className="lawyer-skel-line w-45" />
+              <span className="lawyer-skel-btn" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
