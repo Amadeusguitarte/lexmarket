@@ -647,58 +647,169 @@
   margin-top: 2px;
 }
 
-/* Minimalist workspace editorial footer */
-.client-workspace-footer {
-  margin-top: 48px;
-  padding-top: 20px;
-  border-top: 1px solid #e8dfd5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  color: #776a68;
+/* Smooth, gentle entrance transitions across workspace & pages (eliminates abrupt pop/flicker) */
+@keyframes mj-smooth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.client-footer-brand {
+.workspace-main > *,
+.blog-page-shell main {
+  animation: mj-smooth-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.client-landing-root .client-hero-frame {
+  animation: mj-smooth-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.client-landing-root .client-lawyers-strip {
+  animation: mj-smooth-enter 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.client-landing-root .client-blog-activity-split {
+  animation: mj-smooth-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.client-landing-root .client-workspace-footer {
+  animation: mj-smooth-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-main > *,
+  .blog-page-shell main,
+  .client-landing-root .client-hero-frame,
+  .client-landing-root .client-lawyers-strip,
+  .client-landing-root .client-blog-activity-split,
+  .client-landing-root .client-workspace-footer {
+    animation: none !important;
+  }
+}
+
+/* Structured editorial workspace footer (aligned edge-to-edge with 1160px content) */
+.client-workspace-footer {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 56px;
+  padding: 36px 0 10px;
+  border-top: 1px solid #e6ddd2;
+  color: #6d605e;
+}
+
+.cwf-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.65fr) repeat(3, minmax(120px, 1fr));
+  gap: 28px 32px;
+  align-items: start;
+}
+
+.cwf-brand-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 320px;
+}
+
+.cwf-logo {
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  color: #1f191a;
+  line-height: 1.1;
+}
+
+.cwf-logo > span:not(.brand-dot) {
+  font-weight: 430;
+}
+
+.cwf-tagline {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #6e615f;
+}
+
+.cwf-verified-note {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  font-size: 12px;
+  color: #554849;
+  margin-top: 2px;
 }
 
-.client-footer-brand svg {
-  color: #6b2d3e;
+.cwf-verified-note svg {
+  color: #2d6a4f;
   flex-shrink: 0;
 }
 
-.client-footer-brand strong {
-  color: #2c2425;
-  font-weight: 650;
+.cwf-col h4 {
+  margin: 0 0 12px;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8b7d7a;
 }
 
-.client-footer-links {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
+.cwf-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.client-footer-links a,
-.client-footer-links button {
-  color: #6b5e5c;
-  text-decoration: none;
+.cwf-col a,
+.cwf-col button {
   background: none;
   border: 0;
   padding: 0;
   font: inherit;
+  font-size: 13px;
+  color: #4d4143;
+  text-decoration: none;
   cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
 }
 
-.client-footer-links a:hover,
-.client-footer-links button:hover {
+.cwf-col a:hover,
+.cwf-col button:hover {
   color: #6b2d3e;
   text-decoration: underline;
+}
+
+.cwf-bottom {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #efe7dd;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #8c7e7b;
+}
+
+@media (max-width: 860px) {
+  .cwf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 20px;
+  }
+
+  .cwf-brand-col {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
 }
 
 /* Blog cards rendered as real <Link> elements */

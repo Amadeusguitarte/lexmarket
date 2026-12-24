@@ -394,24 +394,89 @@ export default function ClientAdaptiveDashboard({
         />
       )}
 
-      <footer className="client-workspace-footer" aria-label="Pie de página del espacio">
-        <div className="client-footer-brand">
-          <ShieldCheck size={14} />
-          <span>
-            <strong>MatchJurídico</strong> · Abogados verificados ante el Consejo Superior de la Judicatura
-          </span>
+      <section className="client-workspace-footer" role="contentinfo" aria-label="Pie de página del espacio">
+        <div className="cwf-grid">
+          <div className="cwf-brand-col">
+            <div className="cwf-logo">
+              Match<span>Jurídico</span><span className="brand-dot">.</span>
+            </div>
+            <p className="cwf-tagline">
+              Conexión jurídica confidencial con especialistas verificados en Colombia.
+            </p>
+            <span className="cwf-verified-note">
+              <ShieldCheck size={14} /> Validación activa ante el Consejo Superior de la Judicatura
+            </span>
+          </div>
+
+          <div className="cwf-col">
+            <h4>Plataforma</h4>
+            <ul>
+              <li>
+                <button type="button" onClick={() => onNavigate('cases')}>
+                  Mis casos
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onExploreDirectory) onExploreDirectory();
+                    else if (typeof window !== 'undefined') window.location.href = '/abogados';
+                  }}
+                >
+                  Explorar abogados
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('messages')}>
+                  Mensajes
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="cwf-col">
+            <h4>Recursos</h4>
+            <ul>
+              <li>
+                <Link href="/blog">Blog jurídico</Link>
+              </li>
+              <li>
+                <Link href="/como-funciona">Cómo funciona</Link>
+              </li>
+              {onOpenAssistant && (
+                <li>
+                  <button type="button" onClick={onOpenAssistant}>
+                    MatchAsistente IA
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <div className="cwf-col">
+            <h4>Confianza</h4>
+            <ul>
+              <li>
+                <Link href="/privacidad">Política de privacidad</Link>
+              </li>
+              <li>
+                <Link href="/para-abogados">Para abogados</Link>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('profile')}>
+                  Mi cuenta y perfil
+                </button>
+              </li>
+            </ul>
+          </div>
         </div>
-        <nav className="client-footer-links" aria-label="Enlaces de ayuda">
-          <Link href="/blog">Blog</Link>
-          <Link href="/como-funciona">Cómo funciona</Link>
-          <Link href="/privacidad">Privacidad</Link>
-          {onOpenAssistant && (
-            <button type="button" onClick={onOpenAssistant}>
-              Asistente IA
-            </button>
-          )}
-        </nav>
-      </footer>
+
+        <div className="cwf-bottom">
+          <span>© {new Date().getFullYear()} MatchJurídico · Colombia</span>
+          <span>Tu información y documentos se protegen bajo confidencialidad</span>
+        </div>
+      </section>
     </div>
   );
 }
