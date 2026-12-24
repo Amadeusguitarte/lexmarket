@@ -102,7 +102,15 @@ export default function Workspace(props: WorkProps) {
     [admin, setAdmin] = useState<Row | null>(null);
   const [chatOpen, setChatOpen] = useState(false),
     [chatTarget, setChatTarget] = useState<ChatTarget | null>(null),
-    [assistantOpen, setAssistantOpen] = useState(false);
+    [assistantOpen, setAssistantOpen] = useState(false),
+    [headerScrolled, setHeaderScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setHeaderScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [draftCase, setDraftCase] = useState<{
     title?: string;
     category?: string;
@@ -660,7 +668,7 @@ export default function Workspace(props: WorkProps) {
       )}
 
       <div className={'workspace' + (!isLawyer && view === 'welcome' && !caseId ? ' is-landing' : '')}>
-        <header className="workspace-top">
+        <header className={'workspace-top' + (headerScrolled ? ' is-scrolled' : '')}>
           <div className="mobile-top-left">
             {caseId ? (
               <button

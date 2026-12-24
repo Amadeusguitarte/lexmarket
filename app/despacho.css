@@ -497,14 +497,14 @@
   color: #716463;
 }
 
-/* Clean modern sans-serif for workspace section headings (reserving serif for Hero + Case Title) */
-.client-landing-root .section-title {
-  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
-  color: #1f191a;
+/* Scroll-reactive hairline divider on workspace header (borderless at top, crisp line on scroll) */
+.workspace-top {
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.18s ease;
+}
+
+.workspace-top.is-scrolled {
+  border-bottom-color: #e8dfd5;
 }
 
 /* 2-column bottom split: Blog jurídico (2 cols left) + Flat white Activity rail (right) */
