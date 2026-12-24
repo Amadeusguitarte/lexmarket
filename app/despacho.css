@@ -497,17 +497,32 @@
   color: #716463;
 }
 
+/* Clean modern sans-serif for workspace section headings (reserving serif for Hero + Case Title) */
+.client-landing-root .section-title {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: #1f191a;
+}
+
 /* 2-column bottom split: Blog jurídico (2 cols left) + Flat white Activity rail (right) */
 .client-lawyers-strip {
   min-width: 0;
+  margin-top: 34px;
+}
+
+.client-lawyers-strip .lawyers-carousel-header {
+  margin-bottom: 16px;
 }
 
 .client-blog-activity-split {
   display: grid;
   grid-template-columns: minmax(0, 1.95fr) minmax(290px, 0.95fr);
-  gap: 28px;
+  gap: 30px;
   align-items: start;
-  margin-top: 24px;
+  margin-top: 40px;
 }
 
 .client-blog-col,
