@@ -826,6 +826,25 @@ function PublishedStateArea({
   const requestsCount = Number(publishedCase?.requests_count || 0);
   const proposalsCount = Number(publishedCase?.proposals_count || 0);
   const [activityOpen, setActivityOpen] = useState(false);
+  const activityPopoverRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activityOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (activityPopoverRef.current && !activityPopoverRef.current.contains(e.target as Node)) {
+        setActivityOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActivityOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [activityOpen]);
 
   const nextActionText = isInReview
     ? 'Estamos validando el resumen anónimo de tu caso.'
@@ -839,133 +858,143 @@ function PublishedStateArea({
     <>
       <section className="client-hero-frame">
         {greeting}
-        <div className="landing-status-box status-published-stepper-box has-activity-drawer">
-          <div className="status-card-top-row">
-            <div className="status-box-main-col">
-              <span className="status-eyebrow-text">Tu caso más reciente</span>
-              <div className="status-title-badge-row">
-                <h2 className="status-case-name">{caseTitle}</h2>
-                <span className={isInReview ? 'mj-revision' : 'status-pill-green'}>
-                  {isInReview ? '● En revisión' : '● Publicado'}
-                </span>
-                <span className="status-pill-muted">
-                  {isInReview
-                    ? 'Validando resumen anónimo'
-                    : requestsCount === 0
-                    ? 'Esperando interés de abogados'
-                    : `${requestsCount} ${requestsCount === 1 ? 'abogado interesado' : 'abogados interesados'}`}
-                </span>
-              </div>
-
-              <div className="horizontal-stepper-track published-track">
-                <div className="stepper-step completed">
-                  <div className="stepper-dot">
-                    <Check size={11} strokeWidth={3} />
-                  </div>
-                  <span className="stepper-label">Preparado</span>
-                </div>
-                <div className="stepper-line completed" />
-                <div className={`stepper-step ${isInReview ? 'active' : 'completed'}`}>
-                  <div className="stepper-dot">
-                    {isInReview ? <span className="inner-dot" /> : <Check size={11} strokeWidth={3} />}
-                  </div>
-                  <span className="stepper-label">{isInReview ? 'En revisión' : 'Publicado'}</span>
-                </div>
-                <div className={`stepper-line ${!isInReview ? 'completed' : ''}`} />
-                <div className={`stepper-step ${!isInReview ? 'active' : ''}`}>
-                  {isInReview ? <div className="stepper-dot" /> : <div className="stepper-dot-badge">{proposalsCount}</div>}
-                  <span className="stepper-label">Propuestas</span>
-                </div>
-                <div className="stepper-line" />
-                <div className="stepper-step">
-                  <div className="stepper-dot" />
-                  <span className="stepper-label">Abogado elegido</span>
-                </div>
-                <div className="stepper-line" />
-                <div className="stepper-step">
-                  <div className="stepper-dot" />
-                  <span className="stepper-label">En curso</span>
-                </div>
-              </div>
+        <div className="landing-status-box status-published-stepper-box">
+          <div className="status-box-main-col">
+            <span className="status-eyebrow-text">Tu caso más reciente</span>
+            <div className="status-title-badge-row">
+              <h2 className="status-case-name">{caseTitle}</h2>
+              <span className={isInReview ? 'mj-revision' : 'status-pill-green'}>
+                {isInReview ? '● En revisión' : '● Publicado'}
+              </span>
+              <span className="status-pill-muted">
+                {isInReview
+                  ? 'Validando resumen anónimo'
+                  : requestsCount === 0
+                  ? 'Esperando interés de abogados'
+                  : `${requestsCount} ${requestsCount === 1 ? 'abogado interesado' : 'abogados interesados'}`}
+              </span>
             </div>
 
-            <div className="status-action-btns-row">
-              <button
-                type="button"
-                className="button button-burgundy"
-                onClick={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
-              >
-                Ver mi caso →
-              </button>
+            <div className="horizontal-stepper-track published-track">
+              <div className="stepper-step completed">
+                <div className="stepper-dot">
+                  <Check size={11} strokeWidth={3} />
+                </div>
+                <span className="stepper-label">Preparado</span>
+              </div>
+              <div className="stepper-line completed" />
+              <div className={`stepper-step ${isInReview ? 'active' : 'completed'}`}>
+                <div className="stepper-dot">
+                  {isInReview ? <span className="inner-dot" /> : <Check size={11} strokeWidth={3} />}
+                </div>
+                <span className="stepper-label">{isInReview ? 'En revisión' : 'Publicado'}</span>
+              </div>
+              <div className={`stepper-line ${!isInReview ? 'completed' : ''}`} />
+              <div className={`stepper-step ${!isInReview ? 'active' : ''}`}>
+                {isInReview ? <div className="stepper-dot" /> : <div className="stepper-dot-badge">{proposalsCount}</div>}
+                <span className="stepper-label">Propuestas</span>
+              </div>
+              <div className="stepper-line" />
+              <div className="stepper-step">
+                <div className="stepper-dot" />
+                <span className="stepper-label">Abogado elegido</span>
+              </div>
+              <div className="stepper-line" />
+              <div className="stepper-step">
+                <div className="stepper-dot" />
+                <span className="stepper-label">En curso</span>
+              </div>
             </div>
           </div>
 
-          <div className="case-activity-drawer">
-            <div className="case-activity-bar">
-              <button
-                type="button"
-                className="case-next-action-inline"
-                onClick={() => {
-                  if (proposalsCount > 0 || requestsCount > 0) {
-                    if (caseId) onOpenCase(caseId);
-                    else onNavigate('cases');
-                  } else if (onExploreDirectory) {
-                    onExploreDirectory({ category: publishedCase?.category || '' });
-                  } else if (caseId) {
-                    onOpenCase(caseId);
-                  }
-                }}
-              >
-                <Zap size={14} className="case-next-action-zap" />
-                <span className="case-next-action-label">Próxima acción:</span>
-                <span className="case-next-action-text">{nextActionText}</span>
-              </button>
+          <div className="status-action-btns-row status-actions-with-activity" ref={activityPopoverRef}>
+            <button
+              type="button"
+              className="button button-burgundy"
+              onClick={() => (caseId ? onOpenCase(caseId) : onNavigate('cases'))}
+            >
+              Ver mi caso →
+            </button>
 
-              <button
-                type="button"
-                className={`case-activity-toggle ${activityOpen ? 'is-open' : ''}`}
-                aria-expanded={activityOpen}
-                onClick={() => setActivityOpen((v) => !v)}
-              >
-                <Clock size={14} />
-                <span>
-                  Actividad reciente{activity.length > 0 ? ` (${activity.length})` : ''}
-                </span>
-                <ChevronDown size={15} className="case-activity-chev" />
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`case-activity-pill-btn ${activityOpen ? 'is-open' : ''}`}
+              aria-expanded={activityOpen}
+              onClick={() => setActivityOpen((v) => !v)}
+            >
+              <Clock size={14} />
+              <span>Actividad{activity.length > 0 ? ` (${activity.length})` : ''}</span>
+              <ChevronDown size={14} className="case-activity-chev" />
+            </button>
 
             {activityOpen && (
-              <div className="case-activity-panel">
-                {activity.length === 0 ? (
-                  <p className="case-activity-empty">
-                    Sin novedades por ahora. Aquí aparecerán mensajes, solicitudes y propuestas.
-                  </p>
-                ) : (
-                  <ul className="case-activity-list">
-                    {activity.map((ev) => (
-                      <li
-                        key={ev.id}
-                        className="case-activity-item"
-                        style={{ cursor: ev.caseId ? 'pointer' : 'default' }}
-                        onClick={() => {
-                          if (ev.caseId) onOpenCase(ev.caseId);
-                        }}
-                      >
-                        <span className="case-activity-dot" aria-hidden="true" />
-                        <div className="case-activity-copy">
-                          <strong>{ev.title}</strong>
-                          <span>{ev.detail}</span>
-                        </div>
-                        <time className="case-activity-time">{ev.time}</time>
-                      </li>
-                    ))}
-                  </ul>
+              <div className="case-activity-popover" role="dialog" aria-label="Próxima acción y actividad reciente">
+                {!isInReview && (
+                  <div className="case-popover-next">
+                    <div className="case-popover-next-head">
+                      <Zap size={14} />
+                      <strong>Tu próxima acción</strong>
+                    </div>
+                    <p>{nextActionText}</p>
+                    <button
+                      type="button"
+                      className="case-popover-next-cta"
+                      onClick={() => {
+                        setActivityOpen(false);
+                        if (proposalsCount > 0 || requestsCount > 0) {
+                          if (caseId) onOpenCase(caseId);
+                          else onNavigate('cases');
+                        } else if (onExploreDirectory) {
+                          onExploreDirectory({ category: publishedCase?.category || '' });
+                        } else if (caseId) {
+                          onOpenCase(caseId);
+                        }
+                      }}
+                    >
+                      {proposalsCount > 0 ? 'Ver propuestas →' : requestsCount > 0 ? 'Revisar interesados →' : 'Invitar abogados →'}
+                    </button>
+                  </div>
                 )}
-                <div className="case-activity-panel-foot">
-                  <button type="button" className="ed-card-link" onClick={() => onNavigate('cases')}>
-                    Ver todos mis casos →
-                  </button>
+
+                <div className="case-popover-body">
+                  <div className="case-popover-title-row">
+                    <span>Actividad reciente</span>
+                    <button
+                      type="button"
+                      className="ed-card-link"
+                      onClick={() => {
+                        setActivityOpen(false);
+                        onNavigate('cases');
+                      }}
+                    >
+                      Ver casos
+                    </button>
+                  </div>
+                  {activity.length === 0 ? (
+                    <p className="case-activity-empty">
+                      Sin novedades por ahora. Aquí aparecerán mensajes, solicitudes y propuestas.
+                    </p>
+                  ) : (
+                    <ul className="case-activity-list">
+                      {activity.map((ev) => (
+                        <li
+                          key={ev.id}
+                          className="case-activity-item"
+                          style={{ cursor: ev.caseId ? 'pointer' : 'default' }}
+                          onClick={() => {
+                            setActivityOpen(false);
+                            if (ev.caseId) onOpenCase(ev.caseId);
+                          }}
+                        >
+                          <span className="case-activity-dot" aria-hidden="true" />
+                          <div className="case-activity-copy">
+                            <strong>{ev.title}</strong>
+                            <span>{ev.detail} · {ev.time}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             )}
@@ -997,7 +1026,7 @@ function PublishedStateArea({
         <RealLawyersGrid
           lawyers={lawyers}
           loaded={lawyersLoaded}
-          limit={6}
+          limit={9}
           withActions={!isInReview}
           caseId={caseId}
           onOpenChat={onOpenChat}

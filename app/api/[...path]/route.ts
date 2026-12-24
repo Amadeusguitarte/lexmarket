@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { auth, db, ensureCaseFilesBucket, event, getCase, HttpError, isAdmin, lawyer, rate, result, type Context } from '@/lib/server';
 import { caseSchema, profileSchema, proposalSchema, safeName, validateFile } from '@/lib/shared';
-import { SEED_FEATURED_LAWYERS } from '@/lib/lawyers';
+import { SEED_FEATURED_LAWYERS, EXTRA_GENERIC_LAWYERS, ALL_GENERIC_LAWYERS } from '@/lib/lawyers';
 import { fetchLinkedInPublicProfile, getLinkedInAuthUrl, exchangeLinkedInCode, fetchLinkedInUserInfo, normalizeLinkedInData, persistLinkedInAvatar } from '@/lib/linkedin';
 import { analyzeNarrativeHeuristically, INTAKE_CATEGORIES } from '@/lib/intake-engine';
 export const runtime='nodejs';
@@ -229,8 +229,11 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
       });
     }
 
-    // Always serve real verified lawyers from DB only (never demo/seed profiles)
-    let all:any[]=dbProfiles;
+    // Serve real verified DB lawyers first, complemented with generic placeholder profiles while onboarding grows
+    let all:any[]=[
+      ...dbProfiles,
+      ...EXTRA_GENERIC_LAWYERS.map(s=>({...s,is_demo:true})),
+    ];
 
     const seen=new Set();
     all=all.filter(p=>{
@@ -255,7 +258,7 @@ async function handler(req:Request,{params}:{params:Promise<{path:string[]}>}) {
 
    // Public single professional query
    if(path[0]==='professionals'&&path[1]&&method==='GET'&&!path[2]) {
-    const seed=SEED_FEATURED_LAWYERS.find(s=>s.id===path[1]);
+    const seed=ALL_GENERIC_LAWYERS.find(s=>s.id===path[1]);
     const clientDb=db();
     let p=null;
     try {
