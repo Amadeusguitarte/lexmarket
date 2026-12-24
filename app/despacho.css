@@ -497,10 +497,12 @@
   color: #716463;
 }
 
-/* Subtle warm-linen tonal band for Next Action + Recent Activity (no hard card border/shadow) */
+/* Flat crisp white Activity band (no rounded corners, architectural top/bottom hairlines) */
 .client-activity-cardless {
-  background: #f4eee6;
-  border-radius: 18px;
+  background: #ffffff;
+  border-radius: 0;
+  border-top: 1px solid #ece3d8;
+  border-bottom: 1px solid #ece3d8;
   padding: 24px 28px;
   display: grid;
   grid-template-columns: minmax(240px, 0.42fr) minmax(0, 1fr);
