@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Search,
   ArrowRight,
@@ -15,15 +16,17 @@ import {
   MoreVertical,
   ShieldCheck,
   Sparkles,
-  X,
   BookOpen,
   Zap,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  HelpCircle,
 } from 'lucide-react';
 import type { Row } from './Forms';
 import Avatar from './Avatar';
 import { api, browserDB } from '@/lib/browser';
+import { BLOG_ARTICLES } from '@/lib/blog';
 
 export type DashboardMode = 'draft' | 'published' | 'empty' | 'in_progress';
 type NavTarget = 'welcome' | 'messages' | 'cases' | 'documents' | 'profile';
@@ -66,18 +69,6 @@ interface RealLawyer {
   is_demo?: boolean;
 }
 
-interface ResourceArticle {
-  tag: string;
-  title: string;
-  author: string;
-  readingTime: string;
-  bgClass: string;
-  img: string;
-  summary: string;
-  sections: Array<{ heading: string; body: string }>;
-  checklist: string[];
-}
-
 const CATEGORIES = [
   'Derecho civil',
   'Arrendamientos',
@@ -86,127 +77,6 @@ const CATEGORIES = [
   'Contratos',
   'Vivienda',
   'Herencias',
-];
-
-const ARTICLES: ResourceArticle[] = [
-  {
-    tag: 'ARRENDAMIENTOS',
-    title: '¿Qué hacer si el arrendador no devuelve el depósito?',
-    author: 'Por MatchJurídico',
-    readingTime: '5 min de lectura',
-    bgClass: 'thumb-deposito',
-    img: '/resources/deposito.webp',
-    summary:
-      'En Colombia, la Ley 820 de 2003 prohíbe exigir depósitos en efectivo como garantía en vivienda urbana. Si entregaste dinero en garantía o tienes saldos a favor al entregar el inmueble, así puedes reclamarlos formalmente.',
-    sections: [
-      {
-        heading: '1. Qué dice la Ley 820 de 2003',
-        body: 'El artículo 16 de la Ley 820 de 2003 establece expresamente que en los contratos de arrendamiento para vivienda urbana no se pueden exigir depósitos en dinero efectivo u otra clase de cauciones reales para garantizar el cumplimiento de las obligaciones del arrendatario.',
-      },
-      {
-        heading: '2. Reúne la evidencia antes de reclamar',
-        body: 'Conserva el contrato firmado, el acta de entrega del inmueble con registro fotográfico del estado en que lo devolviste, los comprobantes de pago de cánones y servicios públicos al día, y el soporte de transferencia del depósito.',
-      },
-      {
-        heading: '3. Ruta práctica de reclamación',
-        body: 'Inicia con una reclamación escrita clara otorgando un plazo razonable (5 a 10 días hábiles). Si no hay respuesta, puedes acudir a una audiencia de conciliación extrajudicial en derecho (Ley 2220 de 2022) o a un proceso civil con acompañamiento de un abogado.',
-      },
-    ],
-    checklist: [
-      'Copia del contrato de arrendamiento y sus otrosíes',
-      'Comprobante de transferencia o recibo del dinero entregado',
-      'Acta de entrega del inmueble y paz y salvo de servicios públicos',
-      'Conversaciones de WhatsApp o correos donde se solicitó la devolución',
-    ],
-  },
-  {
-    tag: 'CONTRATOS',
-    title: 'Cómo redactar un contrato de arrendamiento',
-    author: 'Por Equipo Jurídico',
-    readingTime: '6 min de lectura',
-    bgClass: 'thumb-contrato',
-    img: '/resources/contrato.webp',
-    summary:
-      'Un contrato claro previene el 90% de los conflictos futuros entre propietario e inquilino. Revisa las cláusulas esenciales que debe incluir un contrato en Colombia.',
-    sections: [
-      {
-        heading: '1. Identificación precisa y destinación',
-        body: 'Incluye nombres completos, cédulas, dirección exacta del inmueble, matrícula inmobiliaria y si el uso es exclusivamente de vivienda urbana o local comercial (ya que el régimen legal cambia entre Ley 820 de 2003 y Código de Comercio).',
-      },
-      {
-        heading: '2. Canon, reajuste anual y servicios',
-        body: 'Define el valor mensual, fecha límite de pago, cuenta bancaria autorizada y que el incremento anual en vivienda urbana no puede superar el 100% del IPC del año calendario anterior.',
-      },
-      {
-        heading: '3. Inventario detallado al inicio',
-        body: 'Anexa un inventario escrito y fotográfico firmado por ambas partes el día de entrega de llaves. Es la prueba clave al finalizar el contrato para evitar discusiones sobre daños o desgaste normal.',
-      },
-    ],
-    checklist: [
-      'Datos de identificación y notificación de arrendador, arrendatario y codeudor',
-      'Duración, prórrogas y preaviso de terminación (3 meses en vivienda)',
-      'Inventario físico y fotográfico firmado al recibir el inmueble',
-      'Cláusula clara sobre reparaciones locativas vs. estructurales',
-    ],
-  },
-  {
-    tag: 'PROCESOS',
-    title: 'Errores comunes en contratos de arrendamiento',
-    author: 'Por Equipo Jurídico',
-    readingTime: '4 min de lectura',
-    bgClass: 'thumb-proceso',
-    img: '/resources/proceso.webp',
-    summary:
-      'Usar plantillas genéricas de internet suele dejar vacíos que complican una restitución de inmueble o un cobro ejecutivo. Conoce los errores más frecuentes.',
-    sections: [
-      {
-        heading: '1. Mezclar reglas de vivienda y comercio',
-        body: 'Los locales comerciales tienen reglas propias de renovación (artículos 518 a 524 del Código de Comercio) y no se rigen por los topes de IPC ni prohibiciones de la Ley 820 de 2003.',
-      },
-      {
-        heading: '2. Omitir firmas de codeudores o claridad en mérito ejecutivo',
-        body: 'Si necesitas cobrar cánones atrasados o cláusula penal, el contrato debe dejar obligaciones claras, expresas y exigibles. Un abogado puede revisar en minutos si tu contrato presta mérito ejecutivo.',
-      },
-      {
-        heading: '3. Terminar el contrato verbalmente sin preaviso escrito',
-        body: 'Tanto para el arrendador como para el arrendatario, las notificaciones de no renovación deben enviarse por correo certificado o el medio pactado dentro del término legal para evitar prórrogas automáticas.',
-      },
-    ],
-    checklist: [
-      'Verificar que el tipo de contrato coincida con el uso real del inmueble',
-      'Guardar constancias de envío de cualquier preaviso o notificación',
-      'Documentar acuerdos de pago o descuentos mediante otrosí firmado',
-    ],
-  },
-  {
-    tag: 'VIVIENDA',
-    title: 'Derechos del arrendatario en Colombia',
-    author: 'Por MatchJurídico',
-    readingTime: '7 min de lectura',
-    bgClass: 'thumb-derechos',
-    img: '/resources/vivienda.webp',
-    summary:
-      'Conoce tus garantías legales como inquilino en Colombia: incrementos regulados, reparaciones necesarias, tranquilidad en la tenencia y reglas de desalojo.',
-    sections: [
-      {
-        heading: '1. Tope legal al incremento anual',
-        body: 'En vivienda urbana el canon solo puede subir una vez cada 12 meses de ejecución y hasta el porcentaje oficial del IPC certificado por el DANE para el año inmediatamente anterior.',
-      },
-      {
-        heading: '2. Nadie puede desalojarte por las vías de hecho',
-        body: 'El arrendador no puede cambiar guardas, suspender servicios públicos ni sacar tus pertenencias por cuenta propia. Toda restitución sin acuerdo requiere orden judicial.',
-      },
-      {
-        heading: '3. Reparaciones necesarias vs. locativas',
-        body: 'Las reparaciones estructurales o por deterioro normal (humedades de tubería interna, techos, daños previos) corresponden al propietario; el mantenimiento menor por uso diario corresponde al inquilino.',
-      },
-    ],
-    checklist: [
-      'Solicitar siempre recibo o soporte de pago de cada canon mensual',
-      'Notificar por escrito cualquier daño estructural apenas aparezca',
-      'Revisar el porcentaje oficial del IPC antes de aceptar un reajuste',
-    ],
-  },
 ];
 
 function formatRelativeTime(iso?: string): string {
@@ -280,7 +150,6 @@ export default function ClientAdaptiveDashboard({
     }
     return [];
   });
-  const [selectedArticle, setSelectedArticle] = useState<ResourceArticle | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -479,7 +348,6 @@ export default function ClientAdaptiveDashboard({
           onNavigate={onNavigate}
           onExploreDirectory={onExploreDirectory}
           onOpenAssistant={onOpenAssistant}
-          onSelectArticle={setSelectedArticle}
         />
       )}
 
@@ -495,7 +363,6 @@ export default function ClientAdaptiveDashboard({
           onOpenCase={onOpenCase}
           onNavigate={onNavigate}
           onExploreDirectory={onExploreDirectory}
-          onSelectArticle={setSelectedArticle}
         />
       )}
 
@@ -511,7 +378,6 @@ export default function ClientAdaptiveDashboard({
           onOpenChat={onOpenChat}
           onExploreDirectory={onExploreDirectory}
           onOpenAssistant={onOpenAssistant}
-          onSelectArticle={setSelectedArticle}
         />
       )}
 
@@ -525,20 +391,27 @@ export default function ClientAdaptiveDashboard({
           onOpenChat={onOpenChat}
           onExploreDirectory={onExploreDirectory}
           onOpenAssistant={onOpenAssistant}
-          onSelectArticle={setSelectedArticle}
         />
       )}
 
-      {selectedArticle && (
-        <ArticleReaderModal
-          article={selectedArticle}
-          onClose={() => setSelectedArticle(null)}
-          onStartCase={() => {
-            setSelectedArticle(null);
-            onCreateCase();
-          }}
-        />
-      )}
+      <footer className="client-workspace-footer" aria-label="Pie de página del espacio">
+        <div className="client-footer-brand">
+          <ShieldCheck size={14} />
+          <span>
+            <strong>MatchJurídico</strong> · Abogados verificados ante el Consejo Superior de la Judicatura
+          </span>
+        </div>
+        <nav className="client-footer-links" aria-label="Enlaces de ayuda">
+          <Link href="/blog">Blog</Link>
+          <Link href="/como-funciona">Cómo funciona</Link>
+          <Link href="/privacidad">Privacidad</Link>
+          {onOpenAssistant && (
+            <button type="button" onClick={onOpenAssistant}>
+              Asistente IA
+            </button>
+          )}
+        </nav>
+      </footer>
     </div>
   );
 }
@@ -555,7 +428,6 @@ function EmptyStateArea({
   onNavigate,
   onExploreDirectory,
   onOpenAssistant,
-  onSelectArticle,
 }: {
   lawyers: RealLawyer[];
   lawyersLoaded: boolean;
@@ -565,7 +437,6 @@ function EmptyStateArea({
   onNavigate: (view: NavTarget) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onOpenAssistant?: () => void;
-  onSelectArticle: (art: ResourceArticle) => void;
 }) {
   return (
     <>
@@ -621,7 +492,7 @@ function EmptyStateArea({
             onExploreDirectory={onExploreDirectory}
           />
 
-          <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
+          <ResourcesSection count={4} />
         </div>
 
         <div className="assistant-column-content">
@@ -655,7 +526,6 @@ function DraftStateArea({
   onOpenCase,
   onNavigate,
   onExploreDirectory,
-  onSelectArticle,
 }: {
   greeting?: React.ReactNode;
   draft: any;
@@ -667,7 +537,6 @@ function DraftStateArea({
   onOpenCase: (id: string) => void;
   onNavigate: (view: NavTarget) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
-  onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const hasSummary = Boolean(draft?.summary && draft.summary.trim().length >= 30);
   const hasDocs = Boolean(draftItem?.documents_count && draftItem.documents_count > 0);
@@ -788,7 +657,7 @@ function DraftStateArea({
         </div>
       </div>
 
-      <ResourcesSection onSelectArticle={onSelectArticle} count={4} />
+      <ResourcesSection count={4} />
     </>
   );
 }
@@ -807,7 +676,6 @@ function PublishedStateArea({
   onOpenChat,
   onExploreDirectory,
   onOpenAssistant,
-  onSelectArticle,
 }: {
   greeting?: React.ReactNode;
   publishedCase: Row | null;
@@ -819,7 +687,6 @@ function PublishedStateArea({
   onOpenChat?: (caseId: string, lawyerId: string) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onOpenAssistant?: () => void;
-  onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const caseTitle = publishedCase?.title || 'Tu caso activo';
   const caseId = publishedCase?.id || '';
@@ -923,10 +790,10 @@ function PublishedStateArea({
 
       <div className="client-blog-activity-split">
         <div className="client-blog-col">
-          <ResourcesSection onSelectArticle={onSelectArticle} count={4} columns={2} />
+          <ResourcesSection count={4} columns={2} />
         </div>
 
-        <aside className="client-activity-rail" aria-label="Próxima acción y actividad reciente">
+        <aside className="client-activity-rail" aria-label="Próxima acción, actividad y preguntas frecuentes">
           <div className="client-activity-cardless">
             {!isInReview && (
               <div className="cardless-next-action">
@@ -945,6 +812,46 @@ function PublishedStateArea({
               cardless
             />
           </div>
+
+          <section className="client-faq-rail" aria-label="Preguntas clave del proceso">
+            <div className="client-faq-head">
+              <HelpCircle size={15} />
+              <span>Preguntas clave del proceso</span>
+            </div>
+            <div className="client-faq-list">
+              <details className="client-faq-item">
+                <summary>
+                  <span>¿Cuándo ven los abogados mis datos personales?</span>
+                  <ChevronDown size={15} />
+                </summary>
+                <p>
+                  Tu caso se publica de forma anónima. Solo compartimos tu nombre, contacto y documentos privados con el abogado al que tú autorices acceso.
+                </p>
+              </details>
+              <details className="client-faq-item">
+                <summary>
+                  <span>¿Tiene algún costo conversar o recibir propuestas?</span>
+                  <ChevronDown size={15} />
+                </summary>
+                <p>
+                  No. Puedes invitar especialistas, chatear y comparar propuestas por escrito sin costo antes de decidir con quién trabajar.
+                </p>
+              </details>
+              <details className="client-faq-item">
+                <summary>
+                  <span>¿Qué pasa cuando acepto una propuesta?</span>
+                  <ChevronDown size={15} />
+                </summary>
+                <p>
+                  Tu caso pasa a estado en curso y tendrás seguimiento de hitos, documentos y comunicación directa con tu abogado desde este espacio.
+                </p>
+              </details>
+            </div>
+            <div className="client-faq-privacy-note">
+              <ShieldCheck size={15} />
+              <span>Tu identidad y documentos permanecen ocultos hasta que tú autorices el acceso.</span>
+            </div>
+          </section>
         </aside>
       </div>
     </>
@@ -963,7 +870,6 @@ function InProgressStateArea({
   onOpenChat,
   onExploreDirectory,
   onOpenAssistant,
-  onSelectArticle,
 }: {
   greeting?: React.ReactNode;
   inProgressCase: Row | null;
@@ -973,7 +879,6 @@ function InProgressStateArea({
   onOpenChat?: (caseId: string, lawyerId: string) => void;
   onExploreDirectory?: (opts?: { search?: string; category?: string; lawyerId?: string }) => void;
   onOpenAssistant?: () => void;
-  onSelectArticle: (art: ResourceArticle) => void;
 }) {
   const caseTitle = inProgressCase?.title || 'Tu caso en acompañamiento';
   const caseId = inProgressCase?.id || '';
@@ -1166,7 +1071,7 @@ function InProgressStateArea({
             </div>
           </div>
 
-          <ResourcesSection onSelectArticle={onSelectArticle} count={3} />
+          <ResourcesSection count={3} />
         </div>
 
         <div className="details-col right-details-col">
@@ -1669,11 +1574,9 @@ function RealLawyersGrid({
 }
 
 function ResourcesSection({
-  onSelectArticle,
   count = 4,
   columns,
 }: {
-  onSelectArticle: (article: ResourceArticle) => void;
   count?: number;
   columns?: number;
 }) {
@@ -1688,29 +1591,17 @@ function ResourcesSection({
             Artículos y análisis prácticos escritos por especialistas para resolver dudas legales en Colombia.
           </p>
         </div>
-        <button
-          type="button"
-          className="section-link-button"
-          onClick={() => onSelectArticle(ARTICLES[0])}
-        >
-          Leer artículo destacado →
-        </button>
+        <Link href="/blog" className="section-link-button">
+          Ver todo el blog →
+        </Link>
       </div>
 
       <div className={`resources-cards-grid count-${count}${columns === 2 ? ' blog-cols-2' : ''}`}>
-        {ARTICLES.slice(0, count).map((art) => (
-          <article
-            key={art.title}
+        {BLOG_ARTICLES.slice(0, count).map((art) => (
+          <Link
+            key={art.slug}
+            href={`/blog/${art.slug}`}
             className="resource-card blog-article-card"
-            role="button"
-            tabIndex={0}
-            onClick={() => onSelectArticle(art)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelectArticle(art);
-              }
-            }}
           >
             <div
               className={`resource-thumb-box ${art.bgClass}`}
@@ -1725,91 +1616,10 @@ function ResourcesSection({
                 {art.author} · {art.readingTime}
               </span>
             </div>
-          </article>
+          </Link>
         ))}
       </div>
     </section>
-  );
-}
-
-function ArticleReaderModal({
-  article,
-  onClose,
-  onStartCase,
-}: {
-  article: ResourceArticle;
-  onClose: () => void;
-  onStartCase: () => void;
-}) {
-  return (
-    <div
-      className="pdf-preview-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={article.title}
-      onClick={onClose}
-    >
-      <div
-        className="pdf-preview-modal"
-        style={{ height: 'auto', maxHeight: '86vh', width: 'min(720px, 95vw)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="pdf-preview-header">
-          <div className="pdf-preview-title">
-            <BookOpen size={18} />
-            <strong>{article.tag} · {article.readingTime}</strong>
-          </div>
-          <button
-            type="button"
-            className="icon-button"
-            onClick={onClose}
-            aria-label="Cerrar artículo"
-          >
-            <X size={20} />
-          </button>
-        </header>
-        <div style={{ padding: '24px 28px', overflowY: 'auto', lineHeight: 1.65, color: '#2c2526' }}>
-          <h2 style={{ margin: '0 0 10px', fontFamily: 'Georgia, serif', fontSize: '24px', color: '#1e191a' }}>
-            {article.title}
-          </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '14.5px', color: '#5c5254' }}>{article.summary}</p>
-          {article.sections.map((sec) => (
-            <div key={sec.heading} style={{ marginBottom: '16px' }}>
-              <h3 style={{ margin: '0 0 6px', fontSize: '15.5px', color: '#722f37' }}>{sec.heading}</h3>
-              <p style={{ margin: 0, fontSize: '14px', color: '#3b3335' }}>{sec.body}</p>
-            </div>
-          ))}
-          <div
-            style={{
-              marginTop: '20px',
-              padding: '16px 18px',
-              borderRadius: '14px',
-              background: '#fbf8f3',
-              border: '1px solid #ebdccc',
-            }}
-          >
-            <strong style={{ display: 'block', marginBottom: '8px', fontSize: '13.5px', color: '#1e191a' }}>
-              Documentos recomendados para tener a la mano
-            </strong>
-            <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13.5px', color: '#4a4344' }}>
-              {article.checklist.map((item) => (
-                <li key={item} style={{ marginBottom: '4px' }}>
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '22px', gap: '12px', flexWrap: 'wrap' }}>
-            <small style={{ color: '#796c6e', fontSize: '12px' }}>
-              Guía informativa para Colombia. Para tu caso concreto consulta a un abogado verificado.
-            </small>
-            <button type="button" className="button button-burgundy small" onClick={onStartCase}>
-              Consultar mi caso con un abogado →
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
