@@ -1270,6 +1270,27 @@ a.resource-card.blog-article-card {
   white-space: nowrap;
 }
 
+/* Keep lawyer directory grid at 3 cards per row on desktop (more spacious cards) */
+.lawyer-grid:not(.count-1):not(.count-2),
+.directory-skeleton {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+}
+
+@media (max-width: 980px) {
+  .lawyer-grid:not(.count-1),
+  .directory-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .lawyer-grid,
+  .directory-skeleton {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 /* Fix /como-funciona comparison table (prevent global 2-col grid collision on .comparison-table-wrapper) */
 .how-comparison-section .comparison-table-wrapper {
   display: block !important;
