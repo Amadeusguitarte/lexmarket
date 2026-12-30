@@ -469,7 +469,7 @@ Principios clave:
         try {
           const aiResponse=await fetch('https://api.openai.com/v1/chat/completions',{
             method:'POST',
-            signal:AbortSignal.timeout(25000),
+            signal:AbortSignal.timeout(12000),
             headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
             body:JSON.stringify({
               model,
@@ -512,8 +512,8 @@ Principios clave:
 
           const geminiModelsToTry = Array.from(new Set([
             process.env.GEMINI_MODEL,
-            'gemini-3.5-flash',
-            'gemini-3.5-flash-lite',
+            'gemini-2.5-flash',
+            'gemini-2.0-flash',
             'gemini-1.5-flash'
           ].filter(Boolean) as string[]));
 
@@ -521,7 +521,7 @@ Principios clave:
             try {
               const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${geminiKey}`, {
                 method: 'POST',
-                signal: AbortSignal.timeout(25000),
+                signal: AbortSignal.timeout(12000),
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   system_instruction: {
@@ -677,6 +677,18 @@ Principios clave:
        return result(res);
      }
 
+     if(path[1]==='switch-role'&&method==='POST') {
+      const p=z.object({role:z.enum(['client','lawyer'])}).parse(await body(req));
+      if(!profile) throw new HttpError(403,'Completa tu perfil antes de cambiar de modo.');
+      if(profile.role===p.role) return json({ok:true,role:p.role});
+      const updates: Record<string, any> = { role: p.role };
+      if(p.role==='lawyer' && !(profile.license||'').trim()) {
+        updates.verification='pending';
+        updates.verified_at=null;
+      }
+      result(await client.from('profiles').update(updates).eq('id',user.id));
+      return json({ok:true,role:p.role,needsVerification:p.role==='lawyer'&&(updates.verification==='pending'||profile.verification!=='verified')});
+     }
      if(path[1]==='linkedin-sync'&&method==='POST') {
       const data=await body(req);
       const rawAvatar=safeAvatar(data.avatar_url)||data.avatar_url||profile?.avatar_url||'';
@@ -794,7 +806,10 @@ Principios clave:
     let q=client.from('listings').select('*').order('created_at',{ascending:false}).limit(100);
     if(category) q=q.eq('category',category);
     const listings=result(await q)||[];
-    const caseIds=listings.map((l:any)=>l.case_id).filter(Boolean);
+    const ownCasesRes=await client.from('cases').select('id').eq('client_id',user.id);
+    const ownCaseIds=new Set(((ownCasesRes.data||[]) as any[]).map((c:any)=>c.id));
+    const filteredListings=listings.filter((l:any)=>!ownCaseIds.has(l.case_id||l.id));
+    const caseIds=filteredListings.map((l:any)=>l.case_id).filter(Boolean);
     const propCounts:Record<string,number>={};
     const docCounts:Record<string,number>={};
     if(caseIds.length) {
@@ -807,7 +822,7 @@ Principios clave:
       for(const pr of props) propCounts[pr.case_id]=(propCounts[pr.case_id]||0)+1;
       for(const dc of docs) docCounts[dc.case_id]=(docCounts[dc.case_id]||0)+1;
     }
-    return json({items:listings.map((l:any)=>({...l,id:l.case_id||l.id,proposals_count:propCounts[l.case_id]||0,documents_count:docCounts[l.case_id]||0}))});
+    return json({items:filteredListings.map((l:any)=>({...l,id:l.case_id||l.id,proposals_count:propCounts[l.case_id]||0,documents_count:docCounts[l.case_id]||0}))});
    }
    if(path[0]==='admin') {
      if(!isAdmin(user)) throw new HttpError(403,'Acceso restringido.');
@@ -1134,6 +1149,8 @@ Principios clave:
    if(action==='access'&&method==='POST') {
     lawyer(ctx);await rate(ctx,'request-access',30,86400);
     const p=z.object({note:z.string().trim().min(20).max(1000),conflict_checked:z.literal(true)}).parse(await body(req));
+    const own=result(await client.from('cases').select('client_id').eq('id',id).maybeSingle());
+    if(own?.client_id===user.id) throw new HttpError(403,'No puedes solicitar acceso a tu propio caso.');
     const listing=result(await client.from('listings').select('case_id').eq('case_id',id).maybeSingle());
     if(!listing) throw new HttpError(404,'Este caso ya no recibe solicitudes.');
     result(await client.from('access_requests').insert({case_id:id,lawyer_id:user.id,note:p.note}));return json({ok:true});
@@ -1150,7 +1167,9 @@ Principios clave:
     result(await client.from('messages').insert({case_id:id,lawyer_id:p.lawyer_id,sender_id:user.id,body:p.body}));return json({ok:true});
    }
    if(action==='proposals'&&method==='POST') {
-    lawyer(ctx);await getCase(ctx,id);const p=proposalSchema.parse(await body(req));
+    lawyer(ctx);const c=await getCase(ctx,id);
+    if(c.client_id===user.id) throw new HttpError(403,'No puedes enviar una propuesta a tu propio caso.');
+    const p=proposalSchema.parse(await body(req));
     result(await client.rpc('submit_proposal',{p_case:id,p_lawyer:user.id,p_payload:p}));return json({ok:true});
    }
    if(action==='accept'&&method==='POST') {

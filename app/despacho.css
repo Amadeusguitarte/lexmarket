@@ -1270,6 +1270,55 @@ a.resource-card.blog-article-card {
   white-space: nowrap;
 }
 
+.mobile-account-popover button.account-switch-role-btn {
+  color: #6b2d3e;
+  background: #faf3f5;
+  border-radius: 10px;
+  font-weight: 600;
+  margin: 4px 0;
+}
+
+.mobile-account-popover button.account-switch-role-btn:hover {
+  background: #f3e4e8;
+}
+
+/* Fix MatchAsistente typing dots inside LawyerHomeDashboard modal */
+@keyframes mj-dot-bounce {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.assistant-typing-dots {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.assistant-typing-dots span {
+  display: inline-block !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50%;
+  background: #6b2d3e !important;
+  animation: mj-dot-bounce 1.2s ease-in-out infinite !important;
+}
+
+.assistant-typing-dots span:nth-child(2) {
+  animation-delay: 0.16s !important;
+}
+
+.assistant-typing-dots span:nth-child(3) {
+  animation-delay: 0.32s !important;
+}
+
 /* Keep lawyer directory grid at 3 cards per row on desktop (more spacious cards) */
 .lawyer-grid:not(.count-1):not(.count-2),
 .directory-skeleton {

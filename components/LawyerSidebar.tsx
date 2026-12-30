@@ -11,6 +11,7 @@ import {
   Settings,
   CircleHelp,
   ShieldCheck,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { Brand } from './Landing';
 
@@ -24,7 +25,8 @@ export type LawyerNavOption =
   | 'perfil'
   | 'configuracion'
   | 'admin'
-  | 'help';
+  | 'help'
+  | 'switch-client';
 
 export interface LawyerSidebarProps {
   activeMenu: string;
@@ -154,6 +156,14 @@ export default function LawyerSidebar({
       </div>
 
       <div className="lawyer-sidebar-bottom">
+        <button
+          type="button"
+          className="lawyer-nav-item switch-mode-link"
+          onClick={() => onNavigate('switch-client')}
+        >
+          <ArrowLeftRight size={18} strokeWidth={1.8} />
+          <span>Modo Cliente</span>
+        </button>
         <button
           type="button"
           className="lawyer-nav-item help-link" aria-label="Centro de ayuda"

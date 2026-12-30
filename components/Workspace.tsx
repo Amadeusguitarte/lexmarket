@@ -104,7 +104,37 @@ export default function Workspace(props: WorkProps) {
   const [chatOpen, setChatOpen] = useState(false),
     [chatTarget, setChatTarget] = useState<ChatTarget | null>(null),
     [assistantOpen, setAssistantOpen] = useState(false),
-    [headerScrolled, setHeaderScrolled] = useState(false);
+    [headerScrolled, setHeaderScrolled] = useState(false),
+    [switchingRole, setSwitchingRole] = useState(false);
+
+  const handleSwitchRole = async (nextRole: 'client' | 'lawyer') => {
+    if (switchingRole) return;
+    setSwitchingRole(true);
+    setMobileAccountOpen(false);
+    try {
+      await run(async () => {
+        const res = await api('me/switch-role', 'POST', { role: nextRole });
+        try {
+          sessionStorage.removeItem(cacheKey);
+        } catch {}
+        dataCacheRef.current = {};
+        setCaseId('');
+        setView('welcome');
+        await props.onRefreshMe();
+        if (nextRole === 'lawyer') {
+          onNotice(
+            res?.needsVerification
+              ? 'Perfil de abogado activado. Completa tu verificación profesional.'
+              : 'Cambiaste a modo Abogado.'
+          );
+        } else {
+          onNotice('Cambiaste a modo Cliente.');
+        }
+      });
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => setHeaderScrolled(window.scrollY > 8);
@@ -506,6 +536,7 @@ export default function Workspace(props: WorkProps) {
             else if (route === 'configuracion') navigate('configuracion');
             else if (route === 'admin') navigate('admin');
             else if (route === 'help') props.onInfo('help');
+            else if (route === 'switch-client') handleSwitchRole('client');
             else navigate('welcome');
           }}
           onOpenCase={(cId) => {
@@ -550,6 +581,7 @@ export default function Workspace(props: WorkProps) {
             else if (route === 'configuracion') navigate('configuracion');
             else if (route === 'admin') navigate('admin');
             else if (route === 'help') props.onInfo('help');
+            else if (route === 'switch-client') handleSwitchRole('client');
             else navigate('welcome');
           }}
           onSaveProfile={async (data) => {
@@ -602,6 +634,7 @@ export default function Workspace(props: WorkProps) {
             else if (route === 'configuracion') navigate('configuracion');
             else if (route === 'admin') navigate('admin');
             else if (route === 'help') props.onInfo('help');
+            else if (route === 'switch-client') handleSwitchRole('client');
           }}
           isAdmin={Boolean(me.admin)}
           onHelp={() => props.onInfo('help')}
@@ -876,6 +909,24 @@ export default function Workspace(props: WorkProps) {
                       <span>Administración</span>
                     </button>
                   )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="account-switch-role-btn"
+                    disabled={switchingRole}
+                    onClick={() => handleSwitchRole(isLawyer ? 'client' : 'lawyer')}
+                  >
+                    {isLawyer ? <Home size={16} /> : <BriefcaseBusiness size={16} />}
+                    <span>
+                      {switchingRole
+                        ? 'Cambiando modo…'
+                        : isLawyer
+                        ? 'Cambiar a modo Cliente'
+                        : (p.license || '').trim()
+                        ? 'Cambiar a modo Abogado'
+                        : 'Activar perfil de abogado'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     role="menuitem"
