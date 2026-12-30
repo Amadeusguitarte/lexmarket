@@ -1319,6 +1319,63 @@ a.resource-card.blog-article-card {
   animation-delay: 0.32s !important;
 }
 
+/* Public landing page Featured Lawyers horizontal 3-card carousel (up to 9 + Ver todos) */
+.featured-carousel-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.featured-carousel-nav-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.featured-carousel-track {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 4px 2px 8px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.featured-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.featured-carousel-track > .lawyer-card {
+  flex: 0 0 calc((100% - 40px) / 3);
+  min-width: 300px;
+  scroll-snap-align: start;
+}
+
+.featured-carousel-track > .featured-see-all-card {
+  flex: 0 0 260px;
+  text-decoration: none;
+}
+
+@media (max-width: 1024px) {
+  .featured-carousel-track > .lawyer-card {
+    flex: 0 0 calc((100% - 20px) / 2);
+    min-width: 270px;
+  }
+}
+
+@media (max-width: 680px) {
+  .featured-carousel-nav-row {
+    display: none;
+  }
+
+  .featured-carousel-track > .lawyer-card {
+    flex: 0 0 86%;
+    min-width: 260px;
+  }
+}
+
 /* Keep lawyer directory grid at 3 cards per row on desktop (more spacious cards) */
 .lawyer-grid:not(.count-1):not(.count-2),
 .directory-skeleton {
